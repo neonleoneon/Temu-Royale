@@ -272,7 +272,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(result["cardCount"], 70)
+            self.assertEqual(result["cardCount"], 80)
             self.assertEqual(result["deckLen"], 8)
             self.assertEqual(result["playerName"], "TestKing")
             self.assertTrue(result["freeChestClaimed"])
@@ -570,7 +570,7 @@ class CrownArenaTests(unittest.TestCase):
                 return count;
             }""")
 
-            self.assertEqual(deployed_count, 70)
+            self.assertEqual(deployed_count, 80)
             self._assert_clean(errors, failed_local)
         finally:
             if owns:
@@ -1237,7 +1237,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 70)
+            self.assertEqual(res["totalCards"], 80)
             self.assertEqual(res["missing"], [])
             self.assertGreaterEqual(res["voiceLineCount"], 38)
             self.assertTrue(res["toggledVoice"])
@@ -1705,7 +1705,7 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["replied"])
             self.assertTrue(res["playerSeesReply"])
             self.assertTrue(res["toolsVisible"])
-            self.assertEqual(res["cardSelectOptions"], 71)
+            self.assertEqual(res["cardSelectOptions"], 81)
             self.assertTrue(res["selfGiftSent"])
             self.assertTrue(res["popupOpen"])
             self.assertIn("Admin-Geschenk", res["popupMsg"])
@@ -2385,6 +2385,166 @@ class CrownArenaTests(unittest.TestCase):
             self.assertEqual(res["lv1PrincessHp"], 1400)
             self.assertEqual(res["lv16KingHp"], 7704)
             self.assertEqual(res["lv16Dmg"], 173)
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_ten_new_cards_champions_and_yellow_slots(self):
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS } = await import('./js/cards.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                g.switchTab('cards');
+
+                // 1. Verify 80 cards, Elite Barbarians, and 2 Champions
+                const newIds = [
+                    'elitebarbarians', 'royalhogs', 'snowball', 'bats', 'rage',
+                    'flyingmachine', 'electrogiant', 'motherwitch', 'goldenknight', 'archerqueen'
+                ];
+                const allPresent = newIds.every(id => CARD_DEFS.some(c => c.id === id));
+                const champions = CARD_DEFS.filter(c => c.rarity === 'champion');
+                const gkStartLv = g.getCardProg('goldenknight').level;
+                const aqStartLv = g.getCardProg('archerqueen').level;
+
+                // 2. Verify 2 yellow Champion slots in #active-deck-grid (indices 0 & 1)
+                const champSlotCount = document.querySelectorAll('#active-deck-grid .cr-champion-slot').length;
+
+                // Try equipping Golden Knight: when slots 0 & 1 are full, it enters swap mode and blocks slots >= 2
+                g.openCardDetail('goldenknight');
+                g.useInspectedCard();
+                const blockedNonChampSlot = g.handleDeckCardTap(g.selectedDeckIds[3], 3);
+                const allowedChampSlot0 = g.handleDeckCardTap(g.selectedDeckIds[0], 0);
+                const gkInSlot0 = g.selectedDeckIds[0] === 'goldenknight';
+
+                // Put Archer Queen in slot 1 (second yellow slot)
+                g.openCardDetail('archerqueen');
+                g.useInspectedCard();
+                const allowedChampSlot1 = g.handleDeckCardTap(g.selectedDeckIds[1], 1);
+                const aqInSlot1 = g.selectedDeckIds[1] === 'archerqueen';
+
+                // Regular card (Elite Barbarians) CAN also be placed in yellow slot 0
+                g.openCardDetail('elitebarbarians');
+                g.useInspectedCard();
+                const ebInSlot0Ok = g.handleDeckCardTap(g.selectedDeckIds[0], 0);
+                const ebInSlot0 = g.selectedDeckIds[0] === 'elitebarbarians';
+
+                // 3. In-battle: Golden Knight Dashing Dash, Archer Queen Cloaking Cape,
+                //    Elite Barbarians (2), Snowball, Rage, Electro Giant Zap-Reflect, Mother Witch Cursed Hog
+                g.startMatch();
+                g.units = [];
+                g.playerElixir = 10;
+
+                const ebCard = CARD_DEFS.find(c => c.id === 'elitebarbarians');
+                g.deployCard('player', ebCard, 9, 22);
+                const ebSpawned = g.units.filter(u => u.def.id === 'elitebarbarians').length;
+
+                // Golden Knight ability test
+                g.units = [];
+                const gkCard = CARD_DEFS.find(c => c.id === 'goldenknight');
+                const knightCard = CARD_DEFS.find(c => c.id === 'knight');
+                const gk = g.spawnUnit('player', gkCard, 9, 20, 11);
+                gk.deployTimer = 0;
+                const e1 = g.spawnUnit('enemy', knightCard, 9, 17, 11);
+                const e2 = g.spawnUnit('enemy', knightCard, 10, 15, 11);
+                const e1HpBefore = e1.hp;
+                g.updateChampionAbilityHUD();
+                const btnVisibleForGk = !document.getElementById('champion-ability-btn').classList.contains('hidden');
+                const elixirBeforeGk = g.playerElixir;
+                const gkActivated = g.activateChampionAbility('player');
+                const gkDamagedEnemies = e1.hp < e1HpBefore && e2.hp < e2.maxHp;
+                const gkOnCooldown = gk.abilityCooldownTimer > 5;
+                const gkElixirSpent = elixirBeforeGk - g.playerElixir;
+
+                // Archer Queen Cloaking Cape test
+                g.units = [];
+                const aqCard = CARD_DEFS.find(c => c.id === 'archerqueen');
+                const aq = g.spawnUnit('player', aqCard, 9, 20, 11);
+                aq.deployTimer = 0;
+                const aqActivated = g.activateChampionAbility('player');
+                const aqCloaked = aq.cloakTimer > 2.5 && aq.isHidden === true;
+
+                // Electro Giant Zap-Reflect test
+                const egCard = CARD_DEFS.find(c => c.id === 'electrogiant');
+                const eg = g.spawnUnit('player', egCard, 9, 18, 11);
+                const attacker = g.spawnUnit('enemy', knightCard, 9, 17, 11);
+                const attackerHpBefore = attacker.hp;
+                g.damageEntity(eg, 100, attacker);
+                const egReflectedZap = attacker.hp < attackerHpBefore && attacker.stunTimer > 0;
+
+                // Mother Witch Curse -> Cursed Hog on death test
+                const victim = g.spawnUnit('enemy', knightCard, 5, 15, 11);
+                victim.cursedTimer = 3.5;
+                victim.cursedByTeam = 'player';
+                victim.cursedLevel = 11;
+                g.damageEntity(victim, 99999);
+                const spawnedCursedHog = g.units.some(u => u.team === 'player' && u.def.id === 'cursedhog');
+
+                // Rage & Snowball spells
+                const rageBefore = g.rageZones.length;
+                g.deployCard('player', CARD_DEFS.find(c => c.id === 'rage'), 9, 20);
+                const rageCreated = g.rageZones.length === rageBefore + 1;
+                const sbTarget = g.spawnUnit('enemy', knightCard, 12, 16, 11);
+                g.deployCard('player', CARD_DEFS.find(c => c.id === 'snowball'), 12, 16);
+                const sbSlowed = sbTarget.slowTimer > 1.5;
+
+                g.running = false;
+                return {
+                    totalCards: CARD_DEFS.length,
+                    allPresent,
+                    championCount: champions.length,
+                    gkStartLv,
+                    aqStartLv,
+                    champSlotCount,
+                    blockedNonChampSlot,
+                    allowedChampSlot0,
+                    gkInSlot0,
+                    allowedChampSlot1,
+                    aqInSlot1,
+                    ebInSlot0Ok,
+                    ebInSlot0,
+                    ebSpawned,
+                    btnVisibleForGk,
+                    gkActivated,
+                    gkDamagedEnemies,
+                    gkOnCooldown,
+                    gkElixirSpent,
+                    aqActivated,
+                    aqCloaked,
+                    egReflectedZap,
+                    spawnedCursedHog,
+                    rageCreated,
+                    sbSlowed
+                };
+            }""")
+
+            self.assertEqual(res["totalCards"], 80)
+            self.assertTrue(res["allPresent"])
+            self.assertEqual(res["championCount"], 2)
+            self.assertEqual(res["gkStartLv"], 11)
+            self.assertEqual(res["aqStartLv"], 11)
+            self.assertEqual(res["champSlotCount"], 2)
+            self.assertFalse(res["blockedNonChampSlot"])
+            self.assertTrue(res["allowedChampSlot0"])
+            self.assertTrue(res["gkInSlot0"])
+            self.assertTrue(res["allowedChampSlot1"])
+            self.assertTrue(res["aqInSlot1"])
+            self.assertTrue(res["ebInSlot0Ok"])
+            self.assertTrue(res["ebInSlot0"])
+            self.assertEqual(res["ebSpawned"], 2)
+            self.assertTrue(res["btnVisibleForGk"])
+            self.assertTrue(res["gkActivated"])
+            self.assertTrue(res["gkDamagedEnemies"])
+            self.assertTrue(res["gkOnCooldown"])
+            self.assertEqual(res["gkElixirSpent"], 1)
+            self.assertTrue(res["aqActivated"])
+            self.assertTrue(res["aqCloaked"])
+            self.assertTrue(res["egReflectedZap"])
+            self.assertTrue(res["spawnedCursedHog"])
+            self.assertTrue(res["rageCreated"])
+            self.assertTrue(res["sbSlowed"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

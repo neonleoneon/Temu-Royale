@@ -14,7 +14,8 @@ export const RARITY_START_LEVEL = {
     common: 1,
     rare: 3,
     epic: 6,
-    legendary: 9
+    legendary: 9,
+    champion: 11
 };
 
 // Exact official Clash Royale Princess Tower & King Tower stats (Levels 1–16)

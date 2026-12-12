@@ -894,6 +894,105 @@ export const CARD_AUDIO_PROFILES = {
             sfx.playTimpani('F1', '8n', -7);
             cue(70, () => sfx.playFormantGrunt({ f0: 120, f1: 480, f2: 1050, dur: 0.24, pitchEnd: 95 }));
         }
+    },
+    elitebarbarians: {
+        attackStyle: 'sword',
+        voiceLine: 'Angriff!',
+        voicePitch: 0.82,
+        voiceRate: 1.15,
+        playSpawn(sfx) {
+            sfx.playBrass(['C3', 'G3'], '16n', -8);
+            cue(65, () => sfx.playMetal('E4', '16n', -9));
+            cue(130, () => sfx.playFormantGrunt({ f0: 145, f1: 580, f2: 1180, dur: 0.22, pitchEnd: 120 }));
+        }
+    },
+    royalhogs: {
+        attackStyle: 'claws',
+        voiceLine: 'Oink oink!',
+        voicePitch: 1.38,
+        voiceRate: 1.25,
+        playSpawn(sfx) {
+            sfx.playFormantGrunt({ f0: 320, f1: 720, f2: 1650, dur: 0.14, pitchEnd: 460 });
+            cue(95, () => sfx.playFormantGrunt({ f0: 350, f1: 750, f2: 1700, dur: 0.14, pitchEnd: 510 }));
+        }
+    },
+    snowball: {
+        attackStyle: 'ice',
+        voiceLine: null,
+        playSpawn(sfx) {
+            sfx.playWhoosh('8n', 1800, -10);
+            cue(90, () => sfx.playChime('F5', '16n', -12));
+        }
+    },
+    bats: {
+        attackStyle: 'claws',
+        voiceLine: null,
+        playSpawn(sfx) {
+            sfx.playPitchSlide(1200, 2100, 0.12, 'triangle', -16);
+            cue(75, () => sfx.playPitchSlide(1400, 2400, 0.12, 'triangle', -16));
+        }
+    },
+    rage: {
+        attackStyle: 'magic',
+        voiceLine: null,
+        playSpawn(sfx) {
+            sfx.playChime('D4', '8n', -10);
+            cue(60, () => sfx.playChime('A4', '8n', -9));
+            cue(120, () => sfx.playBrass(['D4', 'F#4', 'A4'], '8n', -11));
+        }
+    },
+    flyingmachine: {
+        attackStyle: 'cannon',
+        voiceLine: null,
+        playSpawn(sfx) {
+            sfx.playWhoosh('8n', 950, -12);
+            cue(80, () => sfx.playMetal('G3', '32n', -14));
+            cue(140, () => sfx.playMetal('B3', '32n', -14));
+        }
+    },
+    electrogiant: {
+        attackStyle: 'zap',
+        voiceLine: 'Hochspannung!',
+        voicePitch: 0.72,
+        voiceRate: 0.95,
+        playSpawn(sfx) {
+            sfx.playTimpani('D1', '8n', -6);
+            cue(75, () => sfx.playZapBolt(-8));
+            cue(170, () => sfx.playBrass(['D2', 'A2'], '8n', -10));
+        }
+    },
+    motherwitch: {
+        attackStyle: 'magic',
+        voiceLine: 'Verflucht!',
+        voicePitch: 1.15,
+        voiceRate: 1.05,
+        playSpawn(sfx) {
+            sfx.playChime('E5', '16n', -10);
+            cue(75, () => sfx.playChime('B4', '8n', -11));
+            cue(150, () => sfx.playFormantGrunt({ f0: 360, f1: 720, f2: 1850, dur: 0.18, pitchEnd: 460 }));
+        }
+    },
+    goldenknight: {
+        attackStyle: 'sword',
+        voiceLine: 'Goldener Ritter!',
+        voicePitch: 1.08,
+        voiceRate: 1.12,
+        playSpawn(sfx) {
+            sfx.playBrass(['G3', 'B3', 'D4'], '8n', -7);
+            cue(85, () => sfx.playChime('G5', '8n', -9));
+            cue(155, () => sfx.playMetal('D5', '16n', -10));
+        }
+    },
+    archerqueen: {
+        attackStyle: 'arrow',
+        voiceLine: 'Für die Krone!',
+        voicePitch: 1.25,
+        voiceRate: 1.08,
+        playSpawn(sfx) {
+            sfx.playBrass(['E4', 'G#4', 'B4'], '8n', -8);
+            cue(90, () => sfx.playChime('E5', '8n', -9));
+            cue(150, () => sfx.playWhoosh('16n', 2200, -11));
+        }
     }
 };
 

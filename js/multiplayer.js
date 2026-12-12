@@ -235,6 +235,11 @@ export function setupMultiplayer(game) {
             return;
         }
 
+        if (msg.type === 'champion_ability' && typeof game.activateChampionAbility === 'function') {
+            game.activateChampionAbility('enemy', true);
+            return;
+        }
+
         if (msg.type === 'sync' && game.mpState.active && game.mpState.role === 'guest') {
             game.receiveRemoteSync(msg);
             return;

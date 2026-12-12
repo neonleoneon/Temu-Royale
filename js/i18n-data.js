@@ -72,7 +72,17 @@ export const CARD_I18N_ROWS = [
     ['Eisgolem', 'Ice Golem', 'Gólem de hielo', 'Golem de glace', 'Buz Golemi'],
     ['Mauerbrecher', 'Wall Breakers', 'Rompemuros', 'Sapeurs', 'Duvar Yıkıcılar'],
     ['Königsgeist', 'Royal Ghost', 'Fantasma real', 'Fantôme royal', 'Kraliyet Hayaleti'],
-    ['Koboldriese', 'Goblin Giant', 'Duende gigante', 'Géant gobelin', 'Goblin Devi']
+    ['Koboldriese', 'Goblin Giant', 'Duende gigante', 'Géant gobelin', 'Goblin Devi'],
+    ['Elitebarbaren', 'Elite Barbarians', 'Bárbaros de élite', 'Barbares d\'élite', 'Elit Barbarlar'],
+    ['Königsschweinchen', 'Royal Hogs', 'Puercos reales', 'Cochons royaux', 'Kraliyet Domuzları'],
+    ['Schneeball', 'Giant Snowball', 'Bola de nieve', 'Boule de neige', 'Dev Kar Topu'],
+    ['Fledermäuse', 'Bats', 'Murciélagos', 'Chauves-souris', 'Yarasalar'],
+    ['Wut', 'Rage', 'Furia', 'Rage', 'Öfke'],
+    ['Flugmaschine', 'Flying Machine', 'Máquina voladora', 'Machine volante', 'Uçan Makine'],
+    ['Elektro-Riese', 'Electro Giant', 'Gigante eléctrico', 'Géant électrique', 'Elektro Dev'],
+    ['Mutterhexe', 'Mother Witch', 'Bruja madre', 'Mère sorcière', 'Anne Cadı'],
+    ['Goldener Ritter', 'Golden Knight', 'Caballero dorado', 'Chevalier d\'or', 'Altın Şövalye'],
+    ['Bogenschützen-Königin', 'Archer Queen', 'Reina arquera', 'Reine des archères', 'Okçu Kraliçe']
 ];
 
 // [de, en, es, fr, tr]

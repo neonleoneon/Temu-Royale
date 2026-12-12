@@ -96,6 +96,23 @@ canvas {
 .rarity-rare { border-color: #fb923c; background: linear-gradient(180deg, #9a3412 0%, #431407 100%); }
 .rarity-epic { border-color: #c084fc; background: linear-gradient(180deg, #6b21a8 0%, #2e1065 100%); }
 .rarity-legendary { border-color: #2dd4bf; background: linear-gradient(180deg, #0f766e 0%, #134e4a 100%); }
+.rarity-champion {
+    border-color: #fde047;
+    background: linear-gradient(160deg, #ca8a04 0%, #a21caf 55%, #713f12 100%);
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.45), inset 0 1px 0 rgba(254, 249, 195, 0.5);
+}
+.cr-champion-slot {
+    background: linear-gradient(180deg, rgba(250, 204, 21, 0.28) 0%, rgba(217, 119, 6, 0.22) 100%);
+    border: 2px solid #facc15;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.38), inset 0 0 12px rgba(253, 224, 71, 0.22);
+}
+@keyframes champion-ability-glow {
+    0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.7), 0 4px 0 #854d0e; transform: scale(1); }
+    50% { box-shadow: 0 0 26px rgba(254, 240, 138, 1), 0 4px 0 #854d0e; transform: scale(1.05); }
+}
+.champion-ability-ready {
+    animation: champion-ability-glow 1.3s ease-in-out infinite;
+}
 @keyframes chest-shake {
     0%, 100% { transform: rotate(0deg) scale(1); }
     25% { transform: rotate(-8deg) scale(1.08); }

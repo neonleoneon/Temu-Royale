@@ -747,8 +747,8 @@ export function buildTroop3D(unit) {
         return root;
     }
 
-    if (id === 'minion' || id === 'minionhorde' || id === 'megaminion' || id === 'bat') {
-        const isBat = id === 'bat';
+    if (id === 'minion' || id === 'minionhorde' || id === 'megaminion' || id === 'bat' || id === 'bats') {
+        const isBat = id === 'bat' || id === 'bats';
         const isMega = id === 'megaminion';
         const mCol = isBat ? 0x4c1d95 : (isMega ? 0x334155 : 0x3b82f6);
         const mMat = getMat(mCol, { roughness: isMega ? 0.35 : 0.6, metalness: isMega ? 0.8 : 0.1, tex: isMega ? 'metal' : 'fur' });
@@ -1216,11 +1216,108 @@ export function buildTroop3D(unit) {
         return root;
     }
 
+    // --- J2. ROYAL HOGS & CURSED HOG ---
+    if (id === 'royalhogs' || id === 'cursedhog') {
+        const isCursed = id === 'cursedhog';
+        const hogSkin = isCursed ? getMat(0xc026d3, { emissive: 0x86198f, emissiveIntensity: 0.45 }) : getMat(0xf9a8d4, { roughness: 0.65 });
+        const snoutMat = isCursed ? getMat(0xf0abfc) : getMat(0xf472b6);
+        addPart(body, getSphere(0.36, 10, 8), hogSkin, 0, 0.44, 0, 0, 0, 0);
+        addPart(body, getSphere(0.24, 9, 8), hogSkin, 0, 0.52, 0.32);
+        addPart(body, getCyl(0.11, 0.12, 0.12, 8), snoutMat, 0, 0.48, 0.54, Math.PI / 2, 0, 0);
+        // Cute pig helmet / crown band
+        addPart(body, getCyl(0.22, 0.25, 0.14, 8), isCursed ? getMat(0x581c87) : goldMat, 0, 0.7, 0.28);
+        // 4 little legs
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.16, 0.26, 0.16);
+        addPart(lLeg, getCyl(0.06, 0.05, 0.26, 6), hogSkin, 0, -0.13, 0);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.16, 0.26, 0.16);
+        addPart(rLeg, getCyl(0.06, 0.05, 0.26, 6), hogSkin, 0, -0.13, 0);
+        addPart(body, getCyl(0.06, 0.05, 0.26, 6), hogSkin, -0.16, 0.13, -0.18);
+        addPart(body, getCyl(0.06, 0.05, 0.26, 6), hogSkin, 0.16, 0.13, -0.18);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+        body.scale.setScalar(scale * 0.92);
+        return root;
+    }
+
+    // --- J3. FLYING MACHINE (Steampunk Wooden Barrel + Top Rotor + Front Cannon) ---
+    if (id === 'flyingmachine') {
+        const woodMat = getMat(0xb45309, { roughness: 0.72, tex: 'wood' });
+        addPart(body, getCyl(0.38, 0.38, 0.78, 10), woodMat, 0, 1.35, 0, Math.PI / 2, 0, 0);
+        addPart(body, getCyl(0.41, 0.41, 0.12, 10), steelMat, 0, 1.35, 0.22, Math.PI / 2, 0, 0);
+        addPart(body, getCyl(0.41, 0.41, 0.12, 10), steelMat, 0, 1.35, -0.22, Math.PI / 2, 0, 0);
+        // Front cannon barrel
+        addPart(body, getCyl(0.13, 0.16, 0.48, 8), darkArmor, 0, 1.32, 0.56, Math.PI / 2, 0, 0);
+        // Side wings
+        addPart(body, getBox(1.15, 0.06, 0.34), teamCloth, 0, 1.38, 0);
+        // Top spinning propeller rotor
+        const rotor = new THREE.Group();
+        rotor.position.set(0, 1.82, 0);
+        addPart(rotor, getCyl(0.06, 0.06, 0.22, 6), steelMat, 0, -0.06, 0);
+        addPart(rotor, getBox(1.1, 0.05, 0.12), goldMat, 0, 0.04, 0);
+        addPart(rotor, getBox(0.12, 0.05, 1.1), goldMat, 0, 0.04, 0);
+        body.add(rotor);
+        root.userData.leftWing = rotor;
+        body.scale.setScalar(scale * 0.96);
+        return root;
+    }
+
+    // --- J4. CHAMPIONS: GOLDEN KNIGHT & ARCHER QUEEN ---
+    if (id === 'goldenknight' || id === 'archerqueen') {
+        const isGK = id === 'goldenknight';
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.17, 0.46, 0);
+        addPart(lLeg, getCyl(0.11, 0.1, 0.44, 8), isGK ? goldMat : darkArmor, 0, -0.22, 0);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.17, 0.46, 0);
+        addPart(rLeg, getCyl(0.11, 0.1, 0.44, 8), isGK ? goldMat : darkArmor, 0, -0.22, 0);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        const armorMat = isGK
+            ? getMat(0xfacc15, { metalness: 0.85, roughness: 0.22, emissive: 0xca8a04, emissiveIntensity: 0.25 })
+            : getMat(0x10b981, { roughness: 0.45, emissive: 0x059669, emissiveIntensity: 0.2 });
+        const capeMat = isGK
+            ? getMat(0xfef08a, { emissive: 0xeab308, emissiveIntensity: 0.35 })
+            : getMat(0x047857, { emissive: 0x10b981, emissiveIntensity: 0.35 });
+
+        // Torso + Heroic Cape
+        addPart(body, getBox(0.54, 0.62, 0.36), armorMat, 0, 0.84, 0);
+        addPart(body, getBox(0.58, 0.78, 0.12), capeMat, 0, 0.78, -0.24, 0.18, 0, 0);
+        // Head + Crown / Golden Hair
+        addPart(body, getSphere(0.27, 10, 8), skinMat, 0, 1.38, 0);
+        if (isGK) {
+            // Glorious golden hair swoop + crown band
+            addPart(body, getSphere(0.29, 9, 7), getMat(0xfde047, { emissive: 0xca8a04, emissiveIntensity: 0.25 }), 0, 1.5, -0.04);
+            addPart(body, getBox(0.46, 0.14, 0.3), goldMat, 0, 1.58, 0.08);
+        } else {
+            // Royal Archer Queen golden crown + purple hair
+            addPart(body, getSphere(0.28, 9, 7), getMat(0x9333ea), 0, 1.44, -0.06);
+            addPart(body, getCyl(0.24, 0.21, 0.22, 8), goldMat, 0, 1.72, 0);
+        }
+        // Weapon arm
+        const rArm = new THREE.Group();
+        rArm.position.set(0.38, 1.0, 0.05);
+        if (isGK) {
+            addPart(rArm, getBox(0.11, 1.15, 0.18), getMat(0xfef08a, { metalness: 0.9, roughness: 0.15, emissive: 0xfacc15, emissiveIntensity: 0.45 }), 0, 0.26, 0.36, 0.5, 0, 0);
+        } else {
+            // Rapid-fire emerald crossbow
+            addPart(rArm, getBox(0.12, 0.14, 0.68), darkArmor, 0, 0, 0.32);
+            addPart(rArm, getBox(0.72, 0.09, 0.12), goldMat, 0, 0.02, 0.54);
+            addPart(rArm, getBox(0.08, 0.08, 0.42), getMat(0x34d399, { emissive: 0x10b981, emissiveIntensity: 1.2 }), 0, 0.06, 0.48);
+        }
+        body.add(rArm);
+        root.userData.rightArm = rArm;
+        // Golden Champion base halo ring
+        addPart(root, getTorus(0.56, 0.055, 6, 18), getMat(0xfde047, { emissive: 0xfacc15, emissiveIntensity: 0.8 }), 0, 0.08, 0, Math.PI / 2, 0, 0, false);
+        body.scale.setScalar(scale * 1.06);
+        return root;
+    }
+
     // --- K. DETAILED HUMAN, ARMORED MECHA, CASTER, BARBARIAN & GIANT HERO TROOPS ---
     const isPekka = id === 'pekka' || id === 'minipekka' || id === 'megaknight';
-    const isCaster = id === 'wizard' || id === 'icewizard' || id === 'ewiz' || id === 'witch' || id === 'nightwitch' || id === 'magicarcher';
-    const isGiant = id === 'giant' || id === 'royalgiant';
-    const isBarb = id === 'barbarians';
+    const isCaster = id === 'wizard' || id === 'icewizard' || id === 'ewiz' || id === 'witch' || id === 'nightwitch' || id === 'magicarcher' || id === 'motherwitch';
+    const isGiant = id === 'giant' || id === 'royalgiant' || id === 'electrogiant';
+    const isBarb = id === 'barbarians' || id === 'elitebarbarians';
 
     const headMat = isPekka ? (id === 'pekka' ? getMat(0x312e81, { metalness: 0.85, roughness: 0.25, tex: 'metal' }) : darkArmor) : skinMat;
     const torsoMat = isPekka ? headMat

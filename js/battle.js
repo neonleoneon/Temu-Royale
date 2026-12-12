@@ -7,6 +7,7 @@ import {
     GOBLIN_BRAWLER_DEF,
     BAT_UNIT_DEF,
     GOLEMITE_UNIT_DEF,
+    CURSED_HOG_DEF,
     GRID_W,
     GRID_H,
     RIVER_Y,
@@ -175,7 +176,7 @@ export function attachBattleMethods(ClashGame) {
 
     isValidDeployZone(team, gx, gy, card) {
         if (gx < 0.5 || gx > GRID_W - 0.5 || gy < 0.5 || gy > GRID_H - 0.5) return false;
-        if (card.type === 'spell' || card.type === 'spell_zap' || card.type === 'spell_barrel' || card.type === 'spell_poison' || card.type === 'spell_graveyard' || card.type === 'spell_freeze' || card.type === 'spell_tornado' || card.type === 'spell_lightning' || card.canDeployAnywhere) return true;
+        if (card.type === 'spell' || card.type === 'spell_zap' || card.type === 'spell_barrel' || card.type === 'spell_poison' || card.type === 'spell_graveyard' || card.type === 'spell_freeze' || card.type === 'spell_tornado' || card.type === 'spell_lightning' || card.type === 'spell_snowball' || card.type === 'spell_rage' || card.canDeployAnywhere) return true;
 
         if (card.type === 'spell_log') {
             return team === 'player' ? gy >= RIVER_Y + 0.5 : gy <= RIVER_Y - 0.5;
@@ -488,6 +489,77 @@ export function attachBattleMethods(ClashGame) {
             return;
         }
 
+        if (card.type === 'spell_snowball') {
+            sfx.playCardSpawn(card.id, spawnAudioOpts);
+            sfx.playSpellImpact('frost_nova', gx);
+            const rad = card.radius || 2.5;
+            const slowDur = card.slowDuration || 2.5;
+            const kb = card.knockback || 1.4;
+            this.effects.push({
+                type: 'explosion',
+                gx,
+                gy,
+                radius: 0.35,
+                maxRadius: rad,
+                alpha: 0.95,
+                color: '#bae6fd'
+            });
+            for (const u of this.units) {
+                if (u.team !== team && u.hp > 0 && Math.hypot(u.gx - gx, u.gy - gy) <= rad + u.def.radius) {
+                    this.damageEntity(u, Math.round((card.dmg || 179) * mult));
+                    u.slowTimer = Math.max(u.slowTimer || 0, slowDur);
+                    if (u.def.type !== 'building' && (u.def.mass || 2) < 8) {
+                        const dx = u.gx - gx;
+                        const dy = u.gy - gy;
+                        const dist = Math.hypot(dx, dy) || 0.1;
+                        u.gx = Math.max(0.8, Math.min(GRID_W - 0.8, u.gx + (dx / dist) * kb));
+                        u.gy = Math.max(0.8, Math.min(GRID_H - 0.8, u.gy + (dy / dist) * kb));
+                    }
+                }
+            }
+            for (const t of this.towers) {
+                if (!t.destroyed && t.team !== team && Math.hypot(t.gx - gx, t.gy - gy) <= rad + t.radius) {
+                    this.damageEntity(t, Math.round((card.towerDmg || 54) * mult));
+                    t.slowTimer = Math.max(t.slowTimer || 0, slowDur);
+                }
+            }
+            return;
+        }
+
+        if (card.type === 'spell_rage') {
+            sfx.playCardSpawn(card.id, spawnAudioOpts);
+            const rad = card.radius || 3.0;
+            const dur = card.duration || 4.5;
+            this.rageZones.push({
+                team,
+                gx,
+                gy,
+                radius: rad,
+                timer: dur,
+                maxTimer: dur
+            });
+            this.effects.push({
+                type: 'explosion',
+                gx,
+                gy,
+                radius: 0.4,
+                maxRadius: rad,
+                alpha: 0.9,
+                color: '#d946ef'
+            });
+            for (const u of this.units) {
+                if (u.team !== team && u.hp > 0 && Math.hypot(u.gx - gx, u.gy - gy) <= rad + u.def.radius) {
+                    this.damageEntity(u, Math.round((card.dmg || 192) * mult));
+                }
+            }
+            for (const t of this.towers) {
+                if (!t.destroyed && t.team !== team && Math.hypot(t.gx - gx, t.gy - gy) <= rad + t.radius) {
+                    this.damageEntity(t, Math.round((card.towerDmg || 58) * mult));
+                }
+            }
+            return;
+        }
+
         if (card.type === 'spell_lightning') {
             sfx.playCardSpawn(card.id, spawnAudioOpts);
             const rad = card.radius || 3.5;
@@ -734,7 +806,9 @@ export function attachBattleMethods(ClashGame) {
             sparkDmg: baseDef.sparkDmg ? Math.round(baseDef.sparkDmg * mult) : 0,
             bolaDmg: baseDef.bolaDmg ? Math.round(baseDef.bolaDmg * mult) : 0,
             deathBombDmg: baseDef.deathBombDmg ? Math.round(baseDef.deathBombDmg * mult) : 0,
-            shieldHp: baseDef.shieldHp ? Math.round(baseDef.shieldHp * mult) : 0
+            shieldHp: baseDef.shieldHp ? Math.round(baseDef.shieldHp * mult) : 0,
+            reflectZapDmg: baseDef.reflectZapDmg ? Math.round(baseDef.reflectZapDmg * mult) : 0,
+            abilityDashDmg: baseDef.abilityDashDmg ? Math.round(baseDef.abilityDashDmg * mult) : 0
         };
         const deployDur = baseDef.deployTime !== undefined ? baseDef.deployTime : 1.0;
 
@@ -774,11 +848,203 @@ export function attachBattleMethods(ClashGame) {
             jumpProgress: 0,
             beamTarget: null,
             beamTime: 0,
-            lockedTarget: null
+            lockedTarget: null,
+            isChampion: Boolean(baseDef.isChampion || baseDef.rarity === 'champion'),
+            abilityCooldownTimer: 0,
+            cloakTimer: 0,
+            cursedTimer: 0,
+            cursedByTeam: null,
+            cursedLevel: 1
         };
 
         this.units.push(u);
+        if (u.isChampion && team === 'player') {
+            this.updateChampionAbilityHUD();
+        }
         return u;
+    },
+
+    getActiveChampion(team = 'player') {
+        for (let i = this.units.length - 1; i >= 0; i--) {
+            const u = this.units[i];
+            if (u.team === team && u.hp > 0 && u.isChampion && u.def && u.def.abilityType) {
+                return u;
+            }
+        }
+        return null;
+    },
+
+    updateChampionAbilityHUD() {
+        const btn = document.getElementById('champion-ability-btn');
+        if (!btn) return;
+        const champ = this.running ? this.getActiveChampion('player') : null;
+        if (!champ) {
+            btn.classList.add('hidden');
+            btn.classList.remove('champion-ability-ready');
+            return;
+        }
+        btn.classList.remove('hidden');
+        const iconEl = document.getElementById('champion-ability-icon');
+        const labelEl = document.getElementById('champion-ability-label');
+        const costEl = document.getElementById('champion-ability-cost');
+        const cdOverlay = document.getElementById('champion-ability-cd-overlay');
+        const cdText = document.getElementById('champion-ability-cd-text');
+
+        const abilityCost = champ.def.abilityCost || 1;
+        if (iconEl) iconEl.textContent = champ.def.abilityIcon || '⚡';
+        if (labelEl) labelEl.textContent = champ.def.abilityName || 'Fähigkeit';
+        if (costEl) costEl.textContent = abilityCost;
+
+        const cd = Math.max(0, champ.abilityCooldownTimer || 0);
+        const canAfford = this.playerElixir >= abilityCost;
+        if (cd > 0.05) {
+            if (cdOverlay) cdOverlay.classList.remove('hidden');
+            if (cdText) cdText.textContent = `${Math.ceil(cd)}s`;
+            btn.classList.remove('champion-ability-ready');
+            btn.classList.add('opacity-85');
+        } else {
+            if (cdOverlay) cdOverlay.classList.add('hidden');
+            if (canAfford && champ.deployTimer <= 0) {
+                btn.classList.add('champion-ability-ready');
+                btn.classList.remove('opacity-60', 'grayscale');
+            } else {
+                btn.classList.remove('champion-ability-ready');
+                btn.classList.add('opacity-60', 'grayscale');
+            }
+        }
+    },
+
+    activateChampionAbility(team = 'player', fromRemote = false) {
+        if (!this.running) return false;
+        const champ = this.getActiveChampion(team);
+        if (!champ || champ.hp <= 0) return false;
+        if (champ.deployTimer > 0 || (champ.abilityCooldownTimer || 0) > 0.05) {
+            if (team === 'player' && !fromRemote) sfx.playError();
+            return false;
+        }
+        const cost = champ.def.abilityCost || 1;
+        if (team === 'player') {
+            if (!fromRemote && this.playerElixir < cost) {
+                sfx.playError();
+                return false;
+            }
+            if (!fromRemote) this.playerElixir = Math.max(0, this.playerElixir - cost);
+        } else {
+            if (!fromRemote && this.aiElixir < cost) return false;
+            if (!fromRemote) this.aiElixir = Math.max(0, this.aiElixir - cost);
+        }
+
+        champ.abilityCooldownTimer = champ.def.abilityCooldown || 12;
+
+        if (champ.def.abilityType === 'dash_chain') {
+            // Golden Knight: Dashing Dash — chains through up to 6 ground enemies within 5.5 tiles!
+            const maxChains = champ.def.abilityMaxChains || 6;
+            const chainRange = champ.def.abilityChainRange || 5.5;
+            const dashDmg = champ.def.abilityDashDmg || Math.round(374 * this.getStatMultiplier(champ.level || 11));
+            const hitSet = new Set();
+            let curX = champ.gx;
+            let curY = champ.gy;
+            let hits = 0;
+
+            sfx.playCardSpawn(champ.def.id, { team });
+            sfx.playMeleeHit('dash', curX);
+            this.effects.push({
+                type: 'ring',
+                gx: curX,
+                gy: curY,
+                radius: 0.2,
+                maxRadius: 2.2,
+                alpha: 1,
+                color: '#fde047'
+            });
+
+            for (let step = 0; step < maxChains; step++) {
+                let best = null;
+                let bestD = chainRange;
+                for (const enemy of this.units) {
+                    if (enemy.team !== team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && !hitSet.has(enemy)) {
+                        const d = Math.hypot(enemy.gx - curX, enemy.gy - curY);
+                        if (d <= bestD) { bestD = d; best = enemy; }
+                    }
+                }
+                if (!best) {
+                    for (const t of this.towers) {
+                        if (!t.destroyed && t.team !== team && !hitSet.has(t)) {
+                            const d = Math.hypot(t.gx - curX, t.gy - curY);
+                            if (d <= bestD + t.radius) { bestD = d; best = t; }
+                        }
+                    }
+                }
+                if (!best) break;
+                hitSet.add(best);
+                const prevX = curX;
+                const prevY = curY;
+                curX = best.gx;
+                curY = best.gy;
+                champ.gx = Math.max(0.8, Math.min(GRID_W - 0.8, curX));
+                champ.gy = Math.max(0.8, Math.min(GRID_H - 0.8, curY));
+                this.damageEntity(best, dashDmg, champ);
+                hits++;
+                this.effects.push({
+                    type: 'lightning',
+                    x1: prevX,
+                    y1: prevY,
+                    x2: curX,
+                    y2: curY,
+                    alpha: 1,
+                    color: '#fde047'
+                });
+                this.effects.push({
+                    type: 'ring',
+                    gx: curX,
+                    gy: curY,
+                    radius: 0.15,
+                    maxRadius: 1.35,
+                    alpha: 0.95,
+                    color: '#facc15'
+                });
+            }
+            if (hits === 0) {
+                // Sprint forward even if no enemies are within range!
+                const dir = team === 'player' ? -1 : 1;
+                const prevY = champ.gy;
+                champ.gy = Math.max(1.2, Math.min(GRID_H - 1.2, champ.gy + dir * 3.8));
+                this.effects.push({
+                    type: 'lightning',
+                    x1: champ.gx,
+                    y1: prevY,
+                    x2: champ.gx,
+                    y2: champ.gy,
+                    alpha: 1,
+                    color: '#fde047'
+                });
+            }
+        } else if (champ.def.abilityType === 'cloaking_cape') {
+            // Archer Queen: Cloaking Cape — invisible (untargetable) + 2.8x rapid-fire speed for 3.5s!
+            const dur = champ.def.abilityDuration || 3.5;
+            champ.cloakTimer = dur;
+            champ.isHidden = true;
+            sfx.playCardSpawn(champ.def.id, { team });
+            sfx.playSpellImpact('frost_nova', champ.gx);
+            this.effects.push({
+                type: 'ring',
+                gx: champ.gx,
+                gy: champ.gy,
+                radius: 0.2,
+                maxRadius: 2.4,
+                alpha: 1,
+                color: '#34d399'
+            });
+        }
+
+        if (team === 'player' && !fromRemote && this.isOnlineMatch && this.mpConn && this.mpConn.open) {
+            try { this.mpConn.send({ type: 'champion_ability' }); } catch (e) {}
+        }
+        if (team === 'player') {
+            this.updateChampionAbilityHUD();
+            this.updateHUD();
+        }
+        return true;
     },
 
     loop(timestamp) {
@@ -1279,8 +1545,18 @@ export function attachBattleMethods(ClashGame) {
                 continue;
             }
 
+            if (u.abilityCooldownTimer > 0) u.abilityCooldownTimer = Math.max(0, u.abilityCooldownTimer - dt);
+            if (u.cursedTimer > 0) u.cursedTimer = Math.max(0, u.cursedTimer - dt);
+            if (u.cloakTimer > 0) {
+                u.cloakTimer = Math.max(0, u.cloakTimer - dt);
+                u.isHidden = u.cloakTimer > 0;
+            } else if (u.isChampion && !u.def.stealthWhenIdle && !u.def.hiddenWhenIdle) {
+                u.isHidden = false;
+            }
+
             const speedMult = (u.snareTimer > 0 ? 0.25 : 1.0) * (u.slowTimer > 0 ? 0.65 : 1.0) * (isRaged(u.team, u.gx, u.gy) ? 1.35 : 1.0);
-            u.cooldown -= dt * speedMult;
+            const atkSpeedMult = speedMult * (u.cloakTimer > 0 ? (u.def.abilitySpeedMult || 2.8) : 1.0);
+            u.cooldown -= dt * atkSpeedMult;
 
             // Ram Rider independent Snare Bola throw at nearby enemy troops while charging!
             if (u.def.id === 'ramrider') {
@@ -1921,7 +2197,12 @@ export function attachBattleMethods(ClashGame) {
                         }
                     }
                 } else if (p.targetUnit) {
-                    this.damageEntity(p.targetUnit, p.dmg);
+                    if (p.curseOnHit && p.targetUnit.def && p.targetUnit.def.type !== 'building') {
+                        p.targetUnit.cursedTimer = Math.max(p.targetUnit.cursedTimer || 0, p.curseOnHit);
+                        p.targetUnit.cursedByTeam = p.team;
+                        p.targetUnit.cursedLevel = p.level || 1;
+                    }
+                    this.damageEntity(p.targetUnit, p.dmg, p.sourceUnit || null);
                     if (p.style === 'lightning') {
                         sfx.playZap(tx);
                     }
@@ -1974,11 +2255,21 @@ export function attachBattleMethods(ClashGame) {
         }
 
         this.updateHUD();
+        this.updateChampionAbilityHUD();
     },
 
     updateAI(dt) {
         this.aiTimer -= dt;
         if (this.aiTimer > 0) return;
+
+        // AI activates its Champion ability when off cooldown & affordable
+        const aiChamp = this.getActiveChampion('enemy');
+        if (aiChamp && aiChamp.deployTimer <= 0 && (aiChamp.abilityCooldownTimer || 0) <= 0 && this.aiElixir >= (aiChamp.def.abilityCost || 1)) {
+            const nearbyPlayer = this.units.some(u => u.team === 'player' && u.hp > 0 && Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 5.5);
+            if (nearbyPlayer) {
+                this.activateChampionAbility('enemy');
+            }
+        }
 
         const affordable = this.aiHand
             .map((card, idx) => ({ card, idx }))
@@ -1989,7 +2280,7 @@ export function attachBattleMethods(ClashGame) {
             return;
         }
 
-        const isAnySpell = (t) => t === 'spell' || t === 'spell_zap' || t === 'spell_barrel' || t === 'spell_poison' || t === 'spell_graveyard' || t === 'spell_freeze' || t === 'spell_tornado' || t === 'spell_lightning';
+        const isAnySpell = (t) => t === 'spell' || t === 'spell_zap' || t === 'spell_barrel' || t === 'spell_poison' || t === 'spell_graveyard' || t === 'spell_freeze' || t === 'spell_tornado' || t === 'spell_lightning' || t === 'spell_snowball' || t === 'spell_rage';
         const threats = this.units.filter(u => u.team === 'player' && u.gy < RIVER_Y + 2.5);
         let chosen;
         let gx, gy;
@@ -2508,6 +2799,8 @@ export function attachBattleMethods(ClashGame) {
                 kind: 'shot',
                 style: projStyle,
                 team: u.team,
+                sourceUnit: u,
+                level: u.level || 1,
                 x: u.gx,
                 y: u.gy,
                 sx: u.gx,
@@ -2520,6 +2813,7 @@ export function attachBattleMethods(ClashGame) {
                 splash: u.def.splash || 0,
                 stunOnHit: u.def.stunOnHit || 0,
                 slowOnHit: u.def.slowOnHit || 0,
+                curseOnHit: u.def.curseDuration || 0,
                 color: u.def.projColor || '#fff'
             });
 
@@ -2528,6 +2822,8 @@ export function attachBattleMethods(ClashGame) {
                     kind: 'shot',
                     style: 'lightning',
                     team: u.team,
+                    sourceUnit: u,
+                    level: u.level || 1,
                     x: u.gx,
                     y: u.gy,
                     sx: u.gx,
@@ -2566,12 +2862,12 @@ export function attachBattleMethods(ClashGame) {
             });
             for (const enemy of this.units) {
                 if (enemy.team !== u.team && !enemy.def.flying && Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) <= u.def.meleeSplashRadius + enemy.def.radius) {
-                    this.damageEntity(enemy, splashDmg);
+                    this.damageEntity(enemy, splashDmg, u);
                 }
             }
             for (const t of this.towers) {
                 if (!t.destroyed && t.team !== u.team && Math.hypot(t.gx - u.gx, t.gy - u.gy) <= u.def.meleeSplashRadius + t.radius) {
-                    this.damageEntity(t, splashDmg);
+                    this.damageEntity(t, splashDmg, u);
                 }
             }
         } else {
@@ -2584,7 +2880,7 @@ export function attachBattleMethods(ClashGame) {
             u.isDashing = false;
             u.isCharged = false;
             u.chargeDist = 0;
-            this.damageEntity(target, dmgToDeal);
+            this.damageEntity(target, dmgToDeal, u);
             const slashAng = Math.atan2(target.gy - u.gy, target.gx - u.gx);
             const slashCol = (u.def.id === 'pekka' || u.def.id === 'minipekka') ? '#38bdf8'
                 : (u.def.id === 'prince' || isChargeHit ? '#facc15'
@@ -2611,7 +2907,7 @@ export function attachBattleMethods(ClashGame) {
         }
     },
 
-    damageEntity(target, amount) {
+    damageEntity(target, amount, attacker = null) {
         if (!target || amount <= 0) return;
 
         // Tower damage handling
@@ -2633,6 +2929,25 @@ export function attachBattleMethods(ClashGame) {
         // Unit / Building damage handling
         if (target.hp <= 0) return;
         target.hitFlash = 0.12;
+
+        // Electro Giant Zap-Reflect Pack: stuns & zaps nearby attackers when hit!
+        if (target.def && target.def.reflectZapDmg > 0 && attacker && attacker.hp > 0 && attacker.team !== target.team && attacker !== target) {
+            const rRad = target.def.reflectRadius || 2.8;
+            if (Math.hypot(attacker.gx - target.gx, attacker.gy - target.gy) <= rRad + (attacker.def ? attacker.def.radius : 0.5)) {
+                sfx.playZap(target.gx);
+                this.effects.push({
+                    type: 'lightning',
+                    x1: target.gx,
+                    y1: target.gy,
+                    x2: attacker.gx,
+                    y2: attacker.gy,
+                    alpha: 1,
+                    color: '#38bdf8'
+                });
+                attacker.stunTimer = Math.max(attacker.stunTimer || 0, 0.5);
+                this.damageEntity(attacker, target.def.reflectZapDmg, null);
+            }
+        }
 
         // Guards & Dark Prince Shield absorbs excess hit damage completely (like real Clash Royale!)
         if (target.shieldHp && target.shieldHp > 0) {
@@ -2657,6 +2972,22 @@ export function attachBattleMethods(ClashGame) {
         if (target.hp <= 0) {
             target.hp = 0;
             sfx.playUnitDeath(target.def ? target.def.id : '', target.gx);
+
+            // Mother Witch Curse: cursed enemies spawn a friendly Cursed Hog on death!
+            if (target.cursedTimer > 0 && target.cursedByTeam && target.def && target.def.type !== 'building' && target.def.id !== 'cursedhog') {
+                const hogTeam = target.cursedByTeam;
+                target.cursedTimer = 0;
+                this.spawnUnit(hogTeam, CURSED_HOG_DEF, target.gx, target.gy, target.cursedLevel || 1);
+                this.effects.push({
+                    type: 'ring',
+                    gx: target.gx,
+                    gy: target.gy,
+                    radius: 0.15,
+                    maxRadius: 1.15,
+                    alpha: 0.95,
+                    color: '#e879f9'
+                });
+            }
 
             // Death Spawn Units (Golem -> 2 Golemites, Goblin Giant -> 2 Spear Goblins, Lavahound -> 6 Lavapups, Goblin Cage -> Goblin Brawler, Night Witch -> 2 Bats)
             if (target.def && target.def.deathSpawnId) {

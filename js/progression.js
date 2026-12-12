@@ -395,7 +395,8 @@ export function attachProgressionMethods(ClashGame) {
             common: 'border-slate-300 bg-slate-900/95',
             rare: 'border-orange-400 bg-gradient-to-b from-orange-950/90 to-slate-950',
             epic: 'border-fuchsia-400 bg-gradient-to-b from-fuchsia-950/90 to-slate-950',
-            legendary: 'border-teal-300 bg-gradient-to-b from-teal-900/90 via-purple-950 to-slate-950 shadow-[0_0_24px_rgba(45,212,191,0.55)]'
+            legendary: 'border-teal-300 bg-gradient-to-b from-teal-900/90 via-purple-950 to-slate-950 shadow-[0_0_24px_rgba(45,212,191,0.55)]',
+            champion: 'border-yellow-300 bg-gradient-to-b from-amber-700/95 via-fuchsia-950 to-slate-950 shadow-[0_0_32px_rgba(250,204,21,0.8)]'
         };
         const rewardBox = document.getElementById('chest-reward-display');
         if (rewardBox) {
@@ -1258,6 +1259,11 @@ export function attachProgressionMethods(ClashGame) {
             ['megaknight', 'miner', 'wallbreakers', 'firecracker', 'prince', 'infernodragon', 'zap', 'arrows']
         ];
 
+        const isChampionCard = (id) => {
+            const def = CARD_DEFS.find(c => c.id === id);
+            return Boolean(def && (def.rarity === 'champion' || def.isChampion));
+        };
+
         const sanitizeSlot = (arr, allowNull = true) => {
             const out = [];
             const seen = new Set();
@@ -1269,6 +1275,19 @@ export function attachProgressionMethods(ClashGame) {
                     seen.add(id);
                 } else {
                     out.push(allowNull ? null : null);
+                }
+            }
+            // Enforce Clash Royale rule: Champions can ONLY occupy the 2 yellow Champion slots (indices 0 & 1)
+            for (let i = 2; i < 8; i++) {
+                if (out[i] && isChampionCard(out[i])) {
+                    const targetIdx = !isChampionCard(out[0]) ? 0 : (!isChampionCard(out[1]) ? 1 : -1);
+                    if (targetIdx !== -1) {
+                        const swapped = out[targetIdx];
+                        out[targetIdx] = out[i];
+                        out[i] = swapped;
+                    } else {
+                        out[i] = null;
+                    }
                 }
             }
             return out;
@@ -1380,49 +1399,74 @@ export function attachProgressionMethods(ClashGame) {
         const collCountEl = document.getElementById('collection-count');
         if (collCountEl) collCountEl.textContent = CARD_DEFS.length;
 
-        const renderCardTile = (c, onClickFn, isDeckSlot = false) => {
+        const pendingCard = this.pendingEquipCardId ? CARD_DEFS.find(card => card.id === this.pendingEquipCardId) : null;
+        const pendingIsChamp = Boolean(pendingCard && (pendingCard.rarity === 'champion' || pendingCard.isChampion));
+
+        const renderCardTile = (c, onClickFn, isDeckSlot = false, deckSlotIdx = -1) => {
             const prog = this.getCardProg(c.id);
             const req = this.getUpgradeRequirement(prog.level);
-            const canUpgrade = prog.count >= req.cardsNeeded;
-            const pct = Math.min(100, Math.round((prog.count / req.cardsNeeded) * 100));
-            const highlightClass = isDeckSlot && this.pendingEquipCardId ? 'ring-4 ring-emerald-400 animate-pulse' : '';
+            const isMax = Boolean(req.isMax || prog.level >= MAX_CARD_LEVEL);
+            const canUpgrade = !isMax && prog.count >= req.cardsNeeded;
+            const pct = isMax ? 100 : Math.min(100, Math.round((prog.count / Math.max(1, req.cardsNeeded)) * 100));
+            const isChampSlot = isDeckSlot && (deckSlotIdx === 0 || deckSlotIdx === 1);
+            let highlightClass = '';
+            if (isDeckSlot && this.pendingEquipCardId) {
+                if (pendingIsChamp) {
+                    highlightClass = isChampSlot ? 'ring-4 ring-yellow-300 animate-pulse' : 'opacity-45 grayscale';
+                } else {
+                    highlightClass = 'ring-4 ring-emerald-400 animate-pulse';
+                }
+            }
 
             const displayName = typeof this.getCardName === 'function' ? this.getCardName(c) : c.name;
-            return `
-                <div onclick="${onClickFn}" class="cursor-pointer rounded-xl border-2 rarity-${c.rarity} p-1.5 flex flex-col items-center relative shadow-md hover:scale-105 transition ${highlightClass}">
+            const cardInner = `
+                <div onclick="${onClickFn}" data-deck-slot="${deckSlotIdx}" class="cursor-pointer rounded-xl border-2 rarity-${c.rarity} p-1.5 flex flex-col items-center relative shadow-md hover:scale-105 transition ${highlightClass}">
                     <span class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-fuchsia-600 border border-white font-clash text-[10px] flex items-center justify-center">${c.cost}</span>
                     ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 border border-white font-clash text-[10px] text-white flex items-center justify-center animate-bounce">⬆</span>` : ''}
+                    ${isChampSlot ? `<span class="absolute -bottom-1 -right-1 px-1 rounded-full bg-amber-400 border border-amber-900 text-[7px] font-black text-amber-950 shadow" style="text-shadow:none;" title="Champion-Platz">👑</span>` : ''}
                     <span class="text-2xl my-0.5">${c.icon}</span>
                     <span class="text-[9px] font-black text-white truncate w-full text-center">${displayName}</span>
                     <span class="text-[8px] font-bold text-amber-300">Lvl ${prog.level}</span>
                     <div class="w-full h-2.5 bg-slate-950/90 rounded-full border border-white/20 mt-0.5 overflow-hidden relative flex items-center justify-center">
                         <div class="absolute left-0 top-0 bottom-0 ${canUpgrade ? 'bg-emerald-500' : 'bg-sky-500'}" style="width: ${pct}%;"></div>
-                        <span class="relative z-10 text-[7px] font-black text-white leading-none">${prog.count}/${req.cardsNeeded}</span>
+                        <span class="relative z-10 text-[7px] font-black text-white leading-none">${isMax ? 'MAX' : `${prog.count}/${req.cardsNeeded}`}</span>
                     </div>
                 </div>
             `;
+            if (isChampSlot) {
+                return `<div class="cr-champion-slot rounded-2xl p-1 relative" data-champion-slot="${deckSlotIdx}">${cardInner}</div>`;
+            }
+            return cardInner;
         };
 
         deckGrid.innerHTML = this.selectedDeckIds.map((id, idx) => {
             const c = id ? CARD_DEFS.find(card => card.id === id) : null;
+            const isChampSlot = idx === 0 || idx === 1;
             if (!c) {
                 const highlightEmpty = this.pendingEquipCardId
-                    ? 'border-emerald-400 bg-emerald-950/50 animate-pulse'
-                    : 'border-sky-400/45 bg-slate-950/60 hover:border-amber-300/80';
-                return `
-                    <div onclick="game.handleDeckCardTap(null, ${idx})" class="cursor-pointer rounded-xl border-2 border-dashed ${highlightEmpty} p-1.5 min-h-[86px] flex flex-col items-center justify-center text-center transition">
-                        <span class="text-xl text-sky-300/80 leading-none mb-1">＋</span>
-                        <span class="text-[9px] font-clash text-slate-300">LEER</span>
-                        <span class="text-[7px] font-bold text-slate-400 mt-0.5">Karte wählen</span>
+                    ? (pendingIsChamp
+                        ? (isChampSlot ? 'border-yellow-300 bg-amber-500/35 animate-pulse' : 'border-slate-600/40 bg-slate-950/40 opacity-45')
+                        : 'border-emerald-400 bg-emerald-950/50 animate-pulse')
+                    : (isChampSlot
+                        ? 'border-yellow-300/90 bg-amber-500/20 hover:border-yellow-200'
+                        : 'border-sky-400/45 bg-slate-950/60 hover:border-amber-300/80');
+                const emptyTile = `
+                    <div onclick="game.handleDeckCardTap(null, ${idx})" data-deck-slot="${idx}" class="cursor-pointer rounded-xl border-2 border-dashed ${highlightEmpty} p-1.5 min-h-[86px] flex flex-col items-center justify-center text-center transition">
+                        <span class="text-xl ${isChampSlot ? 'text-amber-300' : 'text-sky-300/80'} leading-none mb-1">${isChampSlot ? '👑' : '＋'}</span>
+                        <span class="text-[9px] font-clash ${isChampSlot ? 'text-amber-200' : 'text-slate-300'}">${isChampSlot ? 'CHAMPION' : 'LEER'}</span>
+                        <span class="text-[7px] font-bold ${isChampSlot ? 'text-amber-200/80' : 'text-slate-400'} mt-0.5">${isChampSlot ? 'LEER • beliebig' : 'Karte wählen'}</span>
                     </div>
                 `;
+                return isChampSlot
+                    ? `<div class="cr-champion-slot rounded-2xl p-1 relative" data-champion-slot="${idx}">${emptyTile}</div>`
+                    : emptyTile;
             }
-            return renderCardTile(c, `game.handleDeckCardTap('${c.id}', ${idx})`, true);
+            return renderCardTile(c, `game.handleDeckCardTap('${c.id}', ${idx})`, true, idx);
         }).join('');
 
         const benchCards = CARD_DEFS.filter(c => !this.selectedDeckIds.includes(c.id));
         collGrid.innerHTML = benchCards.map(c =>
-            renderCardTile(c, `game.openCardDetail('${c.id}')`, false)
+            renderCardTile(c, `game.openCardDetail('${c.id}')`, false, -1)
         ).join('');
     },
 
@@ -1430,14 +1474,20 @@ export function attachProgressionMethods(ClashGame) {
         this.ensureDeckSlots();
         if (this.pendingEquipCardId) {
             const newId = this.pendingEquipCardId;
+            const newCard = CARD_DEFS.find(c => c.id === newId);
+            const isChamp = Boolean(newCard && (newCard.rarity === 'champion' || newCard.isChampion));
+            if (isChamp && deckIdx >= 2) {
+                sfx.playError();
+                this.showToast('👑 Champions passen nur in die 2 gelben Champion-Plätze (Slot 1 & 2)!', 3000);
+                return false;
+            }
             this.selectedDeckIds[deckIdx] = newId;
             this.deckSlots[this.activeDeckSlot] = this.selectedDeckIds;
             this.pendingEquipCardId = null;
             this.renderLobbyDeckBuilder();
             this.updateLobbyUI();
-            const newCard = CARD_DEFS.find(c => c.id === newId);
             this.showToast(`${newCard.name} ins Deck ${this.activeDeckSlot + 1} eingewechselt! ✅`);
-            return;
+            return true;
         }
         if (!cardId) {
             this.showToast('Tippe unten auf eine Karte und dann auf „INS DECK +“! 🃏');
@@ -1464,7 +1514,8 @@ export function attachProgressionMethods(ClashGame) {
             common: 'Gewöhnlich',
             rare: 'Selten',
             epic: 'Episch',
-            legendary: 'Legendär'
+            legendary: 'Legendär',
+            champion: '👑 Champion'
         };
         const typeLabels = {
             troop: 'Truppe',
@@ -1477,7 +1528,9 @@ export function attachProgressionMethods(ClashGame) {
             spell_graveyard: 'Zauber',
             spell_freeze: 'Zauber',
             spell_tornado: 'Zauber',
-            spell_lightning: 'Zauber'
+            spell_lightning: 'Zauber',
+            spell_snowball: 'Zauber',
+            spell_rage: 'Zauber'
         };
 
         document.getElementById('cd-name').textContent = card.name;
@@ -1510,6 +1563,10 @@ export function attachProgressionMethods(ClashGame) {
         }
 
         const stats = [];
+        if (card.isChampion && card.abilityName) {
+            stats.push({ icon: card.abilityIcon || '⚡', label: `Fähigkeit (${card.abilityCost || 1} 💧)`, val: card.abilityName, bonus: '' });
+            stats.push({ icon: '⏱️', label: 'Abklingzeit', val: `${card.abilityCooldown || 12} Sek.`, bonus: '' });
+        }
         if (card.hp) {
             const curHp = Math.round(card.hp * mult);
             const bonusHp = isMax ? 0 : (Math.round(card.hp * nextMult) - curHp);
@@ -1547,9 +1604,9 @@ export function attachProgressionMethods(ClashGame) {
         document.getElementById('cd-stats-grid').innerHTML = stats.map(s => `
             <div class="bg-slate-900/90 border border-white/10 rounded-xl px-2.5 py-2 flex items-center gap-2">
                 <span class="text-lg">${s.icon}</span>
-                <div>
-                    <div class="text-[10px] text-slate-400 font-bold leading-none">${s.label}</div>
-                    <div class="font-clash text-sm text-white leading-tight mt-0.5">
+                <div class="min-w-0">
+                    <div class="text-[10px] text-slate-400 font-bold leading-none truncate">${s.label}</div>
+                    <div class="font-clash text-sm text-white leading-tight mt-0.5 truncate">
                         ${s.val} ${s.bonus ? `<span class="text-emerald-400 text-[11px]">${s.bonus}</span>` : ''}
                     </div>
                 </div>
@@ -1749,6 +1806,7 @@ export function attachProgressionMethods(ClashGame) {
         this.ensureDeckSlots();
         const cardId = this.inspectedCardId;
         const card = CARD_DEFS.find(c => c.id === cardId);
+        const isChamp = Boolean(card && (card.rarity === 'champion' || card.isChampion));
         const existingIdx = this.selectedDeckIds.indexOf(cardId);
 
         // 1. Card is already in deck -> REMOVE it, leaving an empty slot!
@@ -1763,8 +1821,10 @@ export function attachProgressionMethods(ClashGame) {
             return;
         }
 
-        // 2. Empty slot exists -> INSTANTLY drop the card straight into the first empty slot!
-        const emptyIdx = this.selectedDeckIds.indexOf(null);
+        // 2. Empty valid slot exists -> INSTANTLY drop the card into the first valid empty slot!
+        const emptyIdx = isChamp
+            ? (this.selectedDeckIds[0] === null ? 0 : (this.selectedDeckIds[1] === null ? 1 : -1))
+            : this.selectedDeckIds.indexOf(null);
         if (emptyIdx !== -1) {
             this.selectedDeckIds[emptyIdx] = cardId;
             this.deckSlots[this.activeDeckSlot] = this.selectedDeckIds;
@@ -1776,11 +1836,15 @@ export function attachProgressionMethods(ClashGame) {
             return;
         }
 
-        // 3. All 8 slots full -> enter swap mode so user taps which card to replace
+        // 3. Valid slots full -> enter swap mode so user taps which card to replace
         this.pendingEquipCardId = cardId;
         this.closeCardDetail();
         this.renderLobbyDeckBuilder();
-        this.showToast('Tippe oben auf eine Karte im Deck zum Ersetzen! 🔄');
+        if (isChamp) {
+            this.showToast('👑 Tippe oben auf einen der 2 gelben Champion-Plätze (Slot 1 oder 2)!', 3000);
+        } else {
+            this.showToast('Tippe oben auf eine Karte im Deck zum Ersetzen! 🔄');
+        }
     },
     });
 }

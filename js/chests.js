@@ -284,16 +284,23 @@ export function buildChestRewards(tier, finalStars, arenaBonusLevel = 1) {
         chosenRarities.push('rare');
     }
 
+    // Champion drop chance in high-tier chests (Legendary King / Mega Lightning / 5★ jackpot)
+    if ((def.tier === 'legendary_king' && Math.random() < 0.65) ||
+        (def.tier === 'mega_lightning' && Math.random() < 0.35) ||
+        (finalStars === 5 && Math.random() < 0.45)) {
+        chosenRarities.push('champion');
+    }
+
     while (chosenRarities.length < stackCount) {
         chosenRarities.push(rollRarity(def.rarityWeights));
     }
 
-    // Sort reveal order: Common -> Rare -> Epic -> Legendary (most exciting card last!)
-    const order = { common: 0, rare: 1, epic: 2, legendary: 3 };
-    chosenRarities.sort((a, b) => order[a] - order[b]);
+    // Sort reveal order: Common -> Rare -> Epic -> Legendary -> Champion (most exciting card last!)
+    const order = { common: 0, rare: 1, epic: 2, legendary: 3, champion: 4 };
+    chosenRarities.sort((a, b) => (order[a] ?? 0) - (order[b] ?? 0));
 
     const usedIds = new Set();
-    const rarityShareWeight = { common: 1.0, rare: 0.42, epic: 0.14, legendary: 0.03 };
+    const rarityShareWeight = { common: 1.0, rare: 0.42, epic: 0.14, legendary: 0.03, champion: 0.02 };
     const totalWeight = chosenRarities.reduce((s, r) => s + (rarityShareWeight[r] || 0.5), 0) || 1;
 
     for (const rar of chosenRarities) {
@@ -301,7 +308,9 @@ export function buildChestRewards(tier, finalStars, arenaBonusLevel = 1) {
         usedIds.add(card.id);
 
         let qty;
-        if (rar === 'legendary') {
+        if (rar === 'champion') {
+            qty = Math.max(1, Math.min(3, finalStars >= 5 ? 2 : 1));
+        } else if (rar === 'legendary') {
             qty = Math.max(1, Math.min(6, Math.round((totalBudget / 420) * (finalStars >= 5 ? 1.8 : 1))));
         } else if (rar === 'epic') {
             qty = Math.max(2, Math.round((totalBudget * (rarityShareWeight.epic / totalWeight)) * (def.tier === 'epic' ? 1.1 : 1)));
@@ -315,7 +324,8 @@ export function buildChestRewards(tier, finalStars, arenaBonusLevel = 1) {
             common: 'Gewöhnlich',
             rare: 'Selten',
             epic: 'Episch',
-            legendary: 'Legendär'
+            legendary: 'Legendär',
+            champion: 'Champion'
         };
 
         rewards.push({
