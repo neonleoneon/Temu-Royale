@@ -78,14 +78,12 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-12 — `v1.0.47`)
+## 4. Current Status (Last Updated: 2026-12-12 — `v1.0.48`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.46`, including 80 cards, Elite Barbarians, 2 Champions with 2 yellow Champion deck slots & in-game Champion abilities, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Champion & Match Polish (`v1.0.47`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `tests/test_game.py`)**:
-    - **Golden Knight Smooth Physical Chain Dash**: Replaced instant teleport with a smooth `16 tiles/sec` physical high-speed dash (`gkDashActive`) with golden trail VFX chaining cleanly through up to 6 ground targets.
-    - **Archer Queen Visual Invisibility (3D & 2D)**: Added ghostly translucent emerald stealth rendering in 3D WebGL (cloned per-mesh materials at `opacity: 0.22` + emerald emissive glow, restoring cleanly when cloak ends) and 2D Canvas (`globalAlpha: 0.25`) plus a pulsing dashed emerald stealth ring & countdown badge (`🫥 Xs`) in the HUD overlay.
-    - **Matching Solo Bot Levels**: Solo Ladder bot card levels now match the player's exact average active deck level, and bot tower levels match the player's own Tower Power Level (unless explicitly overridden in tests).
-    - **Royal Hogs Horizontal Row Spawn**: Royal Hogs now spawn side-by-side in a horizontal 4-hog line (`ox = (i - 1.5) * 0.85, oy = 0`) instead of a rotated square.
+  - All core systems (`v1.0.0`–`v1.0.47`, including 80 cards, Elite Barbarians, 2 Champions with 2 yellow Champion deck slots & in-game Champion abilities, smooth Golden Knight chain dash, visible 3D/2D Archer Queen stealth, matching Solo bot levels, Royal Hogs horizontal row spawn, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Cursed Hog Instant Spawn & Electro Giant Electric Field (`v1.0.48`, `js/cards.js`, `js/renderer.js`, `tests/test_game.py`)**:
+    - **Mother Witch Cursed Hog (`CURSED_HOG_DEF`)**: Set `deployTime: 0` so enemy troops cursed into friendly Cursed Hogs immediately charge with zero deploy cooldown.
+    - **Electro Giant Visible Zap-Reflect Field**: Rendered a pulsing glowing electric-blue `2.8`-tile Zap-Reflect aura ring with animated orbiting sparks in both 3D HUD overlay (`render3DHudOverlay`) and 2D Canvas mode.
     - Verified with **24/24** automated Playwright + Node ESM syntax tests passing.
 
 ---

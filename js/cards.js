@@ -1784,6 +1784,7 @@ export const CURSED_HOG_DEF = {
     name: 'Verfluchtes Schwein',
     icon: '🐷',
     color: '#c026d3',
+    deployTime: 0,
     hp: 620,
     dmg: 54,
     hitSpeed: 1.2,

@@ -2491,13 +2491,14 @@ class CrownArenaTests(unittest.TestCase):
                 g.damageEntity(eg, 100, attacker);
                 const egReflectedZap = attacker.hp < attackerHpBefore && attacker.stunTimer > 0;
 
-                // Mother Witch Curse -> Cursed Hog on death test
+                // Mother Witch Curse -> Cursed Hog on death test (0 deploy cooldown!)
                 const victim = g.spawnUnit('enemy', knightCard, 5, 15, 11);
                 victim.cursedTimer = 3.5;
                 victim.cursedByTeam = 'player';
                 victim.cursedLevel = 11;
                 g.damageEntity(victim, 99999);
-                const spawnedCursedHog = g.units.some(u => u.team === 'player' && u.def.id === 'cursedhog');
+                const cursedHog = g.units.find(u => u.team === 'player' && u.def.id === 'cursedhog');
+                const spawnedCursedHog = Boolean(cursedHog && cursedHog.deployTimer === 0);
 
                 // Rage & Snowball spells
                 const rageBefore = g.rageZones.length;

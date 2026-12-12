@@ -503,6 +503,25 @@ export function attachRendererMethods(ClashGame) {
             ctx.ellipse(cx + 1, cy + r * 0.45, r * ((u.def.flying || u.isJumping) ? 0.85 : 1.05), r * 0.46, 0, 0, Math.PI * 2);
             ctx.fill();
 
+            // Electro Giant visible electric Zap-Reflect field around him!
+            if (u.def.reflectZapDmg > 0 && u.deployTimer <= 0) {
+                const fieldR = (u.def.reflectRadius || 2.8) * ts;
+                const pulse = 0.85 + Math.sin(nowSec * 9) * 0.15;
+                ctx.save();
+                ctx.fillStyle = `rgba(56, 189, 248, ${(0.12 * pulse).toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(cx, cy, fieldR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = `rgba(125, 211, 252, ${(0.78 * pulse).toFixed(3)})`;
+                ctx.lineWidth = 2.2;
+                ctx.setLineDash([7, 5]);
+                ctx.lineDashOffset = -nowSec * 28;
+                ctx.beginPath();
+                ctx.arc(cx, cy, fieldR, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
             if (u.def.type === 'building') {
                 this.draw3DBuilding(ctx, u, cx, drawY, r, nowSec);
             } else {
@@ -2457,9 +2476,31 @@ export function attachRendererMethods(ClashGame) {
             this.drawHealthBar(pt.x, pt.y, barW, 6.5, t.hp, t.maxHp, t.team, true);
         }
 
-        // 4. Projected Unit & Building HP Bars, Shields, Stealth Rings & Deploy Clocks
+        // 4. Projected Unit & Building HP Bars, Shields, Stealth Rings, Electro Field & Deploy Clocks
+        const nowHudSec = performance.now() * 0.001;
         for (const u of this.units) {
             if (u.hp <= 0) continue;
+            if (u.def.reflectZapDmg > 0 && u.deployTimer <= 0) {
+                const eRad = u.def.reflectRadius || 2.8;
+                const pulse = 0.8 + Math.sin(nowHudSec * 9) * 0.2;
+                drawProjectedRing(u.gx, u.gy, eRad, `rgba(56, 189, 248, ${(0.13 * pulse).toFixed(3)})`, '#38bdf8', true);
+                drawProjectedRing(u.gx, u.gy, eRad * 0.96, null, 'rgba(186, 230, 253, 0.72)', false);
+                // Animated electric sparks orbiting the Electro Giant's field edge
+                for (let s = 0; s < 3; s++) {
+                    const ang = nowHudSec * 3.2 + (s * Math.PI * 2) / 3;
+                    const sp = r3d.projectToScreen(u.gx + Math.cos(ang) * eRad, u.gy + Math.sin(ang) * eRad, 0.14);
+                    if (sp) {
+                        ctx.save();
+                        ctx.fillStyle = '#e0f2fe';
+                        ctx.shadowColor = '#38bdf8';
+                        ctx.shadowBlur = 8;
+                        ctx.beginPath();
+                        ctx.arc(sp.x, sp.y, 2.8, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            }
             if (u.cloakTimer > 0) {
                 drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 1.9, 'rgba(16, 185, 129, 0.2)', '#34d399', true);
             } else if (u.gkDashActive) {
