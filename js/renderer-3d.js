@@ -1088,6 +1088,31 @@ export class Arena3DRenderer {
                     const targetY = u.isHidden ? -1.45 : 0;
                     mesh.userData.teslaSpire.position.y += (targetY - mesh.userData.teslaSpire.position.y) * 0.25;
                 }
+                // Archer Queen Cloaking Cape: ghostly translucent emerald stealth look (safe cloned mats!)
+                const isCloaked = Boolean(u.cloakTimer > 0);
+                if (Boolean(mesh.userData._wasCloaked) !== isCloaked) {
+                    mesh.userData._wasCloaked = isCloaked;
+                    mesh.traverse(child => {
+                        if (!child.isMesh || !child.material) return;
+                        if (isCloaked) {
+                            if (!child.userData._origMat) child.userData._origMat = child.material;
+                            if (!child.userData._cloakMat) {
+                                const cm = child.userData._origMat.clone();
+                                cm.transparent = true;
+                                cm.opacity = 0.22;
+                                cm.depthWrite = false;
+                                if (cm.emissive) {
+                                    cm.emissive = new THREE.Color(0x10b981);
+                                    cm.emissiveIntensity = 0.65;
+                                }
+                                child.userData._cloakMat = cm;
+                            }
+                            child.material = child.userData._cloakMat;
+                        } else if (child.userData._origMat) {
+                            child.material = child.userData._origMat;
+                        }
+                    });
+                }
                 if (mesh.userData.infernoEye) {
                     mesh.userData.infernoEye.rotation.y = nowSec * 5;
                     const sc = u.beamTime >= 4 ? 1.32 : (u.beamTime >= 2 ? 1.15 : 1.0);

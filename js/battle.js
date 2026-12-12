@@ -125,13 +125,13 @@ export function attachBattleMethods(ClashGame) {
             this._lastSoloBotName = pickedBot;
             this.enemyDisplayName = pickedBot;
 
-            const playerAvgLvl = this.selectedDeckIds.reduce((sum, id) => sum + this.getCardProg(id).level, 0) / 8;
-            const trophyBaseLvl = 1 + Math.floor(this.trophies / 150);
-            const blendedLvl = Math.round((playerAvgLvl * 0.65) + (trophyBaseLvl * 0.35));
-            const varianceOptions = [-1, 0, 1];
-            const variance = varianceOptions[Math.floor(Math.random() * varianceOptions.length)];
+            const filledDeck = this.selectedDeckIds.filter(Boolean);
+            const playerAvgLvl = filledDeck.length > 0
+                ? (filledDeck.reduce((sum, id) => sum + this.getCardProg(id).level, 0) / filledDeck.length)
+                : 1;
             const explicitEnemyLv = (options && typeof options.enemyLevel === 'number') ? options.enemyLevel : null;
-            this.matchEnemyLevel = Math.max(1, Math.min(MAX_CARD_LEVEL, explicitEnemyLv !== null ? explicitEnemyLv : (blendedLvl + variance)));
+            this._explicitEnemyLevel = explicitEnemyLv;
+            this.matchEnemyLevel = Math.max(1, Math.min(MAX_CARD_LEVEL, explicitEnemyLv !== null ? explicitEnemyLv : Math.round(playerAvgLvl)));
 
             const arenaNum = getArenaForTrophies(this.trophies).id;
             document.getElementById('hud-enemy-badge').textContent = 'KI';
@@ -158,7 +158,9 @@ export function attachBattleMethods(ClashGame) {
             : (typeof this.getTowerPowerLevel === 'function' ? this.getTowerPowerLevel() : 1);
         const enemyTowerLv = isTournamentStandard
             ? 11
-            : Math.max(1, Math.min(MAX_TOWER_LEVEL, this.matchEnemyLevel || 1));
+            : (this._explicitEnemyLevel !== null && this._explicitEnemyLevel !== undefined
+                ? Math.max(1, Math.min(MAX_TOWER_LEVEL, this._explicitEnemyLevel))
+                : Math.max(1, Math.min(MAX_TOWER_LEVEL, playerTowerLv)));
 
         const pStats = getTowerStatsForLevel(playerTowerLv);
         const eStats = getTowerStatsForLevel(enemyTowerLv);
@@ -663,7 +665,10 @@ export function attachBattleMethods(ClashGame) {
         for (let i = 0; i < count; i++) {
             let ox = 0;
             let oy = 0;
-            if (count > 1) {
+            if (card.id === 'royalhogs' && count === 4) {
+                ox = (i - 1.5) * 0.85;
+                oy = 0;
+            } else if (count > 1) {
                 const ang = (i / count) * Math.PI * 2;
                 const spread = count >= 10 ? 1.15 : (count >= 6 ? 0.9 : 0.65);
                 ox = Math.cos(ang) * spread;
@@ -914,6 +919,28 @@ export function attachBattleMethods(ClashGame) {
         }
     },
 
+    _findNextGoldenKnightTarget(u) {
+        const chainRange = (u.def && u.def.abilityChainRange) || 5.5;
+        const hitSet = u.gkDashHitSet || new Set();
+        let best = null;
+        let bestD = chainRange;
+        for (const enemy of this.units) {
+            if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && !hitSet.has(enemy)) {
+                const d = Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy);
+                if (d <= bestD) { bestD = d; best = enemy; }
+            }
+        }
+        if (!best) {
+            for (const t of this.towers) {
+                if (!t.destroyed && t.team !== u.team && !hitSet.has(t)) {
+                    const d = Math.hypot(t.gx - u.gx, t.gy - u.gy);
+                    if (d <= bestD + t.radius) { bestD = d; best = t; }
+                }
+            }
+        }
+        return best;
+    },
+
     activateChampionAbility(team = 'player', fromRemote = false) {
         if (!this.running) return false;
         const champ = this.getActiveChampion(team);
@@ -937,88 +964,33 @@ export function attachBattleMethods(ClashGame) {
         champ.abilityCooldownTimer = champ.def.abilityCooldown || 12;
 
         if (champ.def.abilityType === 'dash_chain') {
-            // Golden Knight: Dashing Dash — chains through up to 6 ground enemies within 5.5 tiles!
-            const maxChains = champ.def.abilityMaxChains || 6;
-            const chainRange = champ.def.abilityChainRange || 5.5;
-            const dashDmg = champ.def.abilityDashDmg || Math.round(374 * this.getStatMultiplier(champ.level || 11));
-            const hitSet = new Set();
-            let curX = champ.gx;
-            let curY = champ.gy;
-            let hits = 0;
+            // Golden Knight: Dashing Dash — smooth physical high-speed dash chaining through up to 6 ground enemies!
+            champ.gkDashActive = true;
+            champ.gkDashHitsLeft = champ.def.abilityMaxChains || 6;
+            champ.gkDashHitSet = new Set();
+            champ.gkDashTrailTimer = 0;
+            champ.gkDashTarget = this._findNextGoldenKnightTarget(champ);
+            if (!champ.gkDashTarget) {
+                const dir = team === 'player' ? -1 : 1;
+                champ.gkDashFallback = {
+                    gx: champ.gx,
+                    gy: Math.max(1.2, Math.min(GRID_H - 1.2, champ.gy + dir * 3.8))
+                };
+            } else {
+                champ.gkDashFallback = null;
+            }
 
             sfx.playCardSpawn(champ.def.id, { team });
-            sfx.playMeleeHit('dash', curX);
+            sfx.playMeleeHit('dash', champ.gx);
             this.effects.push({
                 type: 'ring',
-                gx: curX,
-                gy: curY,
+                gx: champ.gx,
+                gy: champ.gy,
                 radius: 0.2,
-                maxRadius: 2.2,
+                maxRadius: 2.0,
                 alpha: 1,
                 color: '#fde047'
             });
-
-            for (let step = 0; step < maxChains; step++) {
-                let best = null;
-                let bestD = chainRange;
-                for (const enemy of this.units) {
-                    if (enemy.team !== team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && !hitSet.has(enemy)) {
-                        const d = Math.hypot(enemy.gx - curX, enemy.gy - curY);
-                        if (d <= bestD) { bestD = d; best = enemy; }
-                    }
-                }
-                if (!best) {
-                    for (const t of this.towers) {
-                        if (!t.destroyed && t.team !== team && !hitSet.has(t)) {
-                            const d = Math.hypot(t.gx - curX, t.gy - curY);
-                            if (d <= bestD + t.radius) { bestD = d; best = t; }
-                        }
-                    }
-                }
-                if (!best) break;
-                hitSet.add(best);
-                const prevX = curX;
-                const prevY = curY;
-                curX = best.gx;
-                curY = best.gy;
-                champ.gx = Math.max(0.8, Math.min(GRID_W - 0.8, curX));
-                champ.gy = Math.max(0.8, Math.min(GRID_H - 0.8, curY));
-                this.damageEntity(best, dashDmg, champ);
-                hits++;
-                this.effects.push({
-                    type: 'lightning',
-                    x1: prevX,
-                    y1: prevY,
-                    x2: curX,
-                    y2: curY,
-                    alpha: 1,
-                    color: '#fde047'
-                });
-                this.effects.push({
-                    type: 'ring',
-                    gx: curX,
-                    gy: curY,
-                    radius: 0.15,
-                    maxRadius: 1.35,
-                    alpha: 0.95,
-                    color: '#facc15'
-                });
-            }
-            if (hits === 0) {
-                // Sprint forward even if no enemies are within range!
-                const dir = team === 'player' ? -1 : 1;
-                const prevY = champ.gy;
-                champ.gy = Math.max(1.2, Math.min(GRID_H - 1.2, champ.gy + dir * 3.8));
-                this.effects.push({
-                    type: 'lightning',
-                    x1: champ.gx,
-                    y1: prevY,
-                    x2: champ.gx,
-                    y2: champ.gy,
-                    alpha: 1,
-                    color: '#fde047'
-                });
-            }
         } else if (champ.def.abilityType === 'cloaking_cape') {
             // Archer Queen: Cloaking Cape — invisible (untargetable) + 2.8x rapid-fire speed for 3.5s!
             const dur = champ.def.abilityDuration || 3.5;
@@ -1552,6 +1524,79 @@ export function attachBattleMethods(ClashGame) {
                 u.isHidden = u.cloakTimer > 0;
             } else if (u.isChampion && !u.def.stealthWhenIdle && !u.def.hiddenWhenIdle) {
                 u.isHidden = false;
+            }
+
+            // Golden Knight smooth physical chain dash (16 tiles/sec, golden trail, up to 6 targets!)
+            if (u.gkDashActive) {
+                const dashSpeed = 16.0;
+                // Re-acquire if current target died mid-dash
+                if (u.gkDashTarget && ((u.gkDashTarget.hp !== undefined && u.gkDashTarget.hp <= 0) || u.gkDashTarget.destroyed)) {
+                    u.gkDashTarget = this._findNextGoldenKnightTarget(u);
+                }
+                const dest = u.gkDashTarget || u.gkDashFallback;
+                if (!dest) {
+                    u.gkDashActive = false;
+                    u.gkDashTarget = null;
+                    u.gkDashFallback = null;
+                } else {
+                    u.lockedTarget = u.gkDashTarget || null;
+                    const dx = dest.gx - u.gx;
+                    const dy = dest.gy - u.gy;
+                    const dist = Math.hypot(dx, dy);
+                    const hitReach = u.gkDashTarget ? ((u.gkDashTarget.radius || (u.gkDashTarget.def ? u.gkDashTarget.def.radius : 0.4)) + 0.55) : 0.35;
+                    const step = dashSpeed * dt;
+
+                    u.gkDashTrailTimer = (u.gkDashTrailTimer || 0) - dt;
+                    if (u.gkDashTrailTimer <= 0) {
+                        u.gkDashTrailTimer = 0.035;
+                        this.effects.push({
+                            type: 'trail',
+                            gx: u.gx,
+                            gy: u.gy,
+                            radius: 0.42,
+                            maxRadius: 0.1,
+                            alpha: 0.9,
+                            color: '#fde047'
+                        });
+                    }
+
+                    if (dist <= Math.max(step, hitReach)) {
+                        u.gx = Math.max(0.8, Math.min(GRID_W - 0.8, dest.gx - (dist > 0.01 ? (dx / dist) * 0.25 : 0)));
+                        u.gy = Math.max(0.8, Math.min(GRID_H - 0.8, dest.gy - (dist > 0.01 ? (dy / dist) * 0.25 : 0)));
+                        if (u.gkDashTarget) {
+                            const tgt = u.gkDashTarget;
+                            const dashDmg = u.def.abilityDashDmg || Math.round(374 * this.getStatMultiplier(u.level || 11));
+                            if (!u.gkDashHitSet) u.gkDashHitSet = new Set();
+                            u.gkDashHitSet.add(tgt);
+                            this.damageEntity(tgt, dashDmg, u);
+                            sfx.playMeleeHit('dash', u.gx);
+                            this.effects.push({
+                                type: 'ring',
+                                gx: tgt.gx,
+                                gy: tgt.gy,
+                                radius: 0.15,
+                                maxRadius: 1.35,
+                                alpha: 0.95,
+                                color: '#facc15'
+                            });
+                            u.gkDashHitsLeft = Math.max(0, (u.gkDashHitsLeft || 1) - 1);
+                            if (u.gkDashHitsLeft > 0) {
+                                u.gkDashTarget = this._findNextGoldenKnightTarget(u);
+                                if (!u.gkDashTarget) u.gkDashActive = false;
+                            } else {
+                                u.gkDashActive = false;
+                                u.gkDashTarget = null;
+                            }
+                        } else {
+                            u.gkDashActive = false;
+                            u.gkDashFallback = null;
+                        }
+                    } else {
+                        u.gx = Math.max(0.8, Math.min(GRID_W - 0.8, u.gx + (dx / dist) * step));
+                        u.gy = Math.max(0.8, Math.min(GRID_H - 0.8, u.gy + (dy / dist) * step));
+                    }
+                    continue;
+                }
             }
 
             const speedMult = (u.snareTimer > 0 ? 0.25 : 1.0) * (u.slowTimer > 0 ? 0.65 : 1.0) * (isRaged(u.team, u.gx, u.gy) ? 1.35 : 1.0);

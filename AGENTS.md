@@ -78,16 +78,14 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-12 — `v1.0.46`)
+## 4. Current Status (Last Updated: 2026-12-12 — `v1.0.47`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.45`, including Temu Royale rebrand, PWA icons, Self/Admin Account Deletion, Admin Recovery Save Code generator, `uid`-based Leaderboards, The Log rectangular aim preview, Admin Joker/Specific Card gifting, Live Real-Player Global & 1-on-1 Direct Chat, Bottom-Edge Aim Artifact Fix, First-Hit Troop Locking, Varied Solo Bot Opponents, Authentic King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16, Mega Knight/Spells/Goblin Barrel balance, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, and 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama) live and verified.
-  - **10 New Cards (80 Total), 2 Champions, 2 Yellow Champion Deck Slots & In-Game Champion Abilities** (`v1.0.46`, `js/cards.js`, `js/kings-journey.js`, `js/chests.js`, `js/card-audio.js`, `js/i18n-data.js`, `js/models-3d.js`, `js/progression.js`, `js/battle.js`, `js/multiplayer.js`, `js/settings.js`, `styles/main.css`, `index.html`, `tests/test_game.py`):
-    - Added **10 new cards** (bringing total to **80 cards**): **Elitebarbaren (`elitebarbarians`)**, **Königsschweinchen (`royalhogs`)**, **Schneeball (`snowball`)**, **Fledermäuse (`bats`)**, **Wut (`rage`)**, **Flugmaschine (`flyingmachine`)**, **Elektro-Riese (`electrogiant`)**, **Mutterhexe (`motherwitch`)**, plus **2 Champions** (**Goldener Ritter `goldenknight`** & **Bogenschützen-Königin `archerqueen`**) with authentic `champion` rarity starting at **Level 11** and Champion chest drops.
-    - Added **2 golden/yellowy Champion Deck Slots** (`.cr-champion-slot`, Slots 1 & 2 in `#active-deck-grid`) that accept **Champions OR any other card**, while strictly enforcing that Champion cards can **only** be placed in those 2 yellow slots (in deck builder swap mode, auto-drop, and deck sanitizer).
-    - Implemented authentic **In-Game Champion Abilities** with a floating golden Clash Royale ability medallion (`#champion-ability-btn` showing icon, name, 1-Elixir cost, live cooldown, and Online 1v1 WebRTC sync):
-      - **Goldener Ritter — *Schneidiger Sprint*** (1 💧, 11s CD): chains rapid dashes through up to 6 enemy ground targets dealing 374 dash damage each with golden lightning trail.
-      - **Bogenschützen-Königin — *Umhang der Unsichtbarkeit*** (1 💧, 15s CD): turns invisible (untargetable by enemies & towers) for 3.5s while firing arrows +180% faster.
-    - Implemented unique mechanics for all new cards: **Elektro-Riese** Zap-Reflect pack (stuns & zaps attackers within 2.8 tiles), **Mutterhexe** Curse (cursed enemies spawn friendly `CURSED_HOG_DEF` on death), **Schneeball** (splash + knockback + 2.5s slow), **Wut** (splash + 4.5s purple Rage zone), plus dedicated 3D models, audio profiles, and 5-language translations.
+  - All core systems (`v1.0.0`–`v1.0.46`, including 80 cards, Elite Barbarians, 2 Champions with 2 yellow Champion deck slots & in-game Champion abilities, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Champion & Match Polish (`v1.0.47`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `tests/test_game.py`)**:
+    - **Golden Knight Smooth Physical Chain Dash**: Replaced instant teleport with a smooth `16 tiles/sec` physical high-speed dash (`gkDashActive`) with golden trail VFX chaining cleanly through up to 6 ground targets.
+    - **Archer Queen Visual Invisibility (3D & 2D)**: Added ghostly translucent emerald stealth rendering in 3D WebGL (cloned per-mesh materials at `opacity: 0.22` + emerald emissive glow, restoring cleanly when cloak ends) and 2D Canvas (`globalAlpha: 0.25`) plus a pulsing dashed emerald stealth ring & countdown badge (`🫥 Xs`) in the HUD overlay.
+    - **Matching Solo Bot Levels**: Solo Ladder bot card levels now match the player's exact average active deck level, and bot tower levels match the player's own Tower Power Level (unless explicitly overridden in tests).
+    - **Royal Hogs Horizontal Row Spawn**: Royal Hogs now spawn side-by-side in a horizontal 4-hog line (`ox = (i - 1.5) * 0.85, oy = 0`) instead of a rotated square.
     - Verified with **24/24** automated Playwright + Node ESM syntax tests passing.
 
 ---

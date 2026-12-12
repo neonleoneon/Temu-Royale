@@ -2431,9 +2431,16 @@ class CrownArenaTests(unittest.TestCase):
                 const ebInSlot0Ok = g.handleDeckCardTap(g.selectedDeckIds[0], 0);
                 const ebInSlot0 = g.selectedDeckIds[0] === 'elitebarbarians';
 
-                // 3. In-battle: Golden Knight Dashing Dash, Archer Queen Cloaking Cape,
+                // 3. In-battle: Golden Knight smooth Dashing Dash (not instant teleport),
+                //    Archer Queen Cloaking Cape, Royal Hogs horizontal row spawn, Solo bot level matching,
                 //    Elite Barbarians (2), Snowball, Rage, Electro Giant Zap-Reflect, Mother Witch Cursed Hog
                 g.startMatch();
+                const expectedAvgLv = Math.round(g.selectedDeckIds.reduce((s, id) => s + g.getCardProg(id).level, 0) / 8);
+                const botMatchesPlayerCards = g.matchEnemyLevel === expectedAvgLv;
+                const pKing = g.towers.find(t => t.team === 'player' && t.kind === 'king');
+                const eKing = g.towers.find(t => t.team === 'enemy' && t.kind === 'king');
+                const botMatchesPlayerTowers = pKing && eKing && pKing.towerLevel === eKing.towerLevel;
+
                 g.units = [];
                 g.playerElixir = 10;
 
@@ -2441,7 +2448,15 @@ class CrownArenaTests(unittest.TestCase):
                 g.deployCard('player', ebCard, 9, 22);
                 const ebSpawned = g.units.filter(u => u.def.id === 'elitebarbarians').length;
 
-                // Golden Knight ability test
+                // Royal Hogs horizontal row spawn check (all 4 same Y, 4 distinct X)
+                g.units = [];
+                g.deployCard('player', CARD_DEFS.find(c => c.id === 'royalhogs'), 9, 22);
+                const hogs = g.units.filter(u => u.def.id === 'royalhogs');
+                const hogsInRow = hogs.length === 4 &&
+                    hogs.every(h => Math.abs(h.gy - hogs[0].gy) < 0.01) &&
+                    new Set(hogs.map(h => h.gx.toFixed(2))).size === 4;
+
+                // Golden Knight smooth dash test (does NOT teleport instantly on frame 0, physically dashes over update ticks!)
                 g.units = [];
                 const gkCard = CARD_DEFS.find(c => c.id === 'goldenknight');
                 const knightCard = CARD_DEFS.find(c => c.id === 'knight');
@@ -2454,9 +2469,11 @@ class CrownArenaTests(unittest.TestCase):
                 const btnVisibleForGk = !document.getElementById('champion-ability-btn').classList.contains('hidden');
                 const elixirBeforeGk = g.playerElixir;
                 const gkActivated = g.activateChampionAbility('player');
+                const gkElixirSpent = elixirBeforeGk - g.playerElixir;
+                const gkDidNotInstantTeleport = gk.gkDashActive === true && Math.abs(gk.gy - 20) < 0.1 && e1.hp === e1HpBefore;
+                for (let step = 0; step < 20; step++) g.update(0.05);
                 const gkDamagedEnemies = e1.hp < e1HpBefore && e2.hp < e2.maxHp;
                 const gkOnCooldown = gk.abilityCooldownTimer > 5;
-                const gkElixirSpent = elixirBeforeGk - g.playerElixir;
 
                 // Archer Queen Cloaking Cape test
                 g.units = [];
@@ -2505,9 +2522,13 @@ class CrownArenaTests(unittest.TestCase):
                     aqInSlot1,
                     ebInSlot0Ok,
                     ebInSlot0,
+                    botMatchesPlayerCards,
+                    botMatchesPlayerTowers,
                     ebSpawned,
+                    hogsInRow,
                     btnVisibleForGk,
                     gkActivated,
+                    gkDidNotInstantTeleport,
                     gkDamagedEnemies,
                     gkOnCooldown,
                     gkElixirSpent,
@@ -2533,9 +2554,13 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["aqInSlot1"])
             self.assertTrue(res["ebInSlot0Ok"])
             self.assertTrue(res["ebInSlot0"])
+            self.assertTrue(res["botMatchesPlayerCards"])
+            self.assertTrue(res["botMatchesPlayerTowers"])
             self.assertEqual(res["ebSpawned"], 2)
+            self.assertTrue(res["hogsInRow"])
             self.assertTrue(res["btnVisibleForGk"])
             self.assertTrue(res["gkActivated"])
+            self.assertTrue(res["gkDidNotInstantTeleport"])
             self.assertTrue(res["gkDamagedEnemies"])
             self.assertTrue(res["gkOnCooldown"])
             self.assertEqual(res["gkElixirSpent"], 1)

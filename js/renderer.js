@@ -506,7 +506,22 @@ export function attachRendererMethods(ClashGame) {
             if (u.def.type === 'building') {
                 this.draw3DBuilding(ctx, u, cx, drawY, r, nowSec);
             } else {
-                this.draw3DUnitModel(ctx, u, cx, drawY, r, nowSec);
+                if (u.cloakTimer > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.25;
+                    this.draw3DUnitModel(ctx, u, cx, drawY, r, nowSec);
+                    ctx.restore();
+                    ctx.save();
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 2.2;
+                    ctx.setLineDash([4, 3]);
+                    ctx.beginPath();
+                    ctx.arc(cx, drawY, r * 1.25, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                } else {
+                    this.draw3DUnitModel(ctx, u, cx, drawY, r, nowSec);
+                }
             }
 
             // Visible Ice-Blue Frost Tint when slowed by Ice Wizard!
@@ -2442,15 +2457,33 @@ export function attachRendererMethods(ClashGame) {
             this.drawHealthBar(pt.x, pt.y, barW, 6.5, t.hp, t.maxHp, t.team, true);
         }
 
-        // 4. Projected Unit & Building HP Bars, Shields & Deploy Clocks
+        // 4. Projected Unit & Building HP Bars, Shields, Stealth Rings & Deploy Clocks
         for (const u of this.units) {
             if (u.hp <= 0) continue;
+            if (u.cloakTimer > 0) {
+                drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 1.9, 'rgba(16, 185, 129, 0.2)', '#34d399', true);
+            } else if (u.gkDashActive) {
+                drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 2.1, 'rgba(250, 204, 21, 0.22)', '#fde047', false);
+            }
             const elev = u.def.flying ? 3.55 : (u.def.type === 'building' ? 2.55 : (u.isJumping ? 4.8 : Math.max(1.85, (u.def.radius || 0.42) * 3.5)));
             const pt = r3d.projectToScreen(u.gx, u.gy, elev);
             if (!pt) continue;
 
             if (u.deployTimer > 0 && u.maxDeployTimer > 0) {
                 this.drawDeployClock(ctx, pt.x, pt.y + 8, 15, u.deployTimer, u.maxDeployTimer);
+            }
+
+            if (u.cloakTimer > 0) {
+                ctx.save();
+                ctx.font = "900 11px 'Nunito', sans-serif";
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#6ee7b7';
+                ctx.strokeStyle = '#064e3b';
+                ctx.lineWidth = 3;
+                const cloakTxt = `🫥 ${u.cloakTimer.toFixed(1)}s`;
+                ctx.strokeText(cloakTxt, pt.x, pt.y - 10);
+                ctx.fillText(cloakTxt, pt.x, pt.y - 10);
+                ctx.restore();
             }
 
             if (u.hp < u.maxHp || u.def.type === 'building' || (u.shieldHp && u.shieldHp > 0)) {
