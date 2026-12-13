@@ -73,7 +73,9 @@ export function attachBattleMethods(ClashGame) {
                 : null;
             aiCardPool = (customEnemyDeck && customEnemyDeck.length === 8)
                 ? [...customEnemyDeck]
-                : [...CARD_DEFS].sort(() => Math.random() - 0.5).slice(0, 8);
+                : (typeof this.pickBotMetaDeck === 'function'
+                    ? this.pickBotMetaDeck(this.trophies).cards
+                    : [...CARD_DEFS].sort(() => Math.random() - 0.5).slice(0, 8));
         }
 
         this.currentMatchPlayerDeckIds = chosenCards.map(c => c.id);
@@ -2303,75 +2305,7 @@ export function attachBattleMethods(ClashGame) {
         this.updateChampionAbilityHUD();
     },
 
-    updateAI(dt) {
-        this.aiTimer -= dt;
-        if (this.aiTimer > 0) return;
-
-        // AI activates its Champion ability when off cooldown & affordable
-        const aiChamp = this.getActiveChampion('enemy');
-        if (aiChamp && aiChamp.deployTimer <= 0 && (aiChamp.abilityCooldownTimer || 0) <= 0 && this.aiElixir >= (aiChamp.def.abilityCost || 1)) {
-            const nearbyPlayer = this.units.some(u => u.team === 'player' && u.hp > 0 && Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 5.5);
-            if (nearbyPlayer) {
-                this.activateChampionAbility('enemy');
-            }
-        }
-
-        const affordable = this.aiHand
-            .map((card, idx) => ({ card, idx }))
-            .filter(item => item.card && item.card.cost <= this.aiElixir);
-
-        if (affordable.length === 0) {
-            this.aiTimer = 0.7;
-            return;
-        }
-
-        const isAnySpell = (t) => t === 'spell' || t === 'spell_zap' || t === 'spell_barrel' || t === 'spell_poison' || t === 'spell_graveyard' || t === 'spell_freeze' || t === 'spell_tornado' || t === 'spell_lightning' || t === 'spell_snowball' || t === 'spell_rage';
-        const threats = this.units.filter(u => u.team === 'player' && u.gy < RIVER_Y + 2.5);
-        let chosen;
-        let gx, gy;
-
-        if (threats.length > 0) {
-            const threat = threats[0];
-            chosen = affordable[Math.floor(Math.random() * affordable.length)];
-            if (isAnySpell(chosen.card.type)) {
-                gx = threat.gx;
-                gy = threat.gy;
-            } else if (chosen.card.type === 'building') {
-                gx = 9 + (threat.gx < 9 ? -1.5 : 1.5);
-                gy = 10.5;
-            } else {
-                gx = Math.max(2.0, Math.min(GRID_W - 2.0, threat.gx + (Math.random() - 0.5) * 1.4));
-                gy = Math.max(5.5, Math.min(RIVER_Y - 1.5, threat.gy - 2.2));
-            }
-        } else {
-            if (this.aiElixir < 7.0 && Math.random() < 0.65) {
-                this.aiTimer = 0.9;
-                return;
-            }
-            chosen = affordable[Math.floor(Math.random() * affordable.length)];
-            const laneLeft = Math.random() < 0.5;
-            if (isAnySpell(chosen.card.type)) {
-                const targetTower = this.towers.find(t => t.team === 'player' && !t.destroyed);
-                gx = targetTower ? targetTower.gx : 9;
-                gy = targetTower ? targetTower.gy : 25.5;
-            } else if (chosen.card.type === 'building') {
-                gx = laneLeft ? 6.5 : 11.5;
-                gy = chosen.card.id === 'xbow' || chosen.card.id === 'mortar' ? 14.0 : 10.5;
-            } else {
-                gx = laneLeft ? BRIDGE_LEFT_X : BRIDGE_RIGHT_X;
-                gy = 11.5 + Math.random() * 2.5;
-            }
-        }
-
-        this.aiElixir -= chosen.card.cost;
-        this.deployCard('enemy', chosen.card, gx, gy);
-
-        this.aiDeck.push(chosen.card);
-        this.aiHand[chosen.idx] = this.aiNext;
-        this.aiNext = this.aiDeck.shift();
-
-        this.aiTimer = 1.6 + Math.random() * 1.8;
-    },
+    // Tactical Bot AI (`updateAI`, `decideBotPlay`, `pickBotMetaDeck`) is attached from `js/bot-ai.js`.
 
     findTarget(u) {
         const sightRange = Math.max(5.5, (u.def.range || 1.2) + 1.2);

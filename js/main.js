@@ -12,6 +12,7 @@ import { attachSettingsMethods } from './settings.js';
 import { attachKingsJourneyMethods } from './kings-journey.js';
 import { attachProgressionMethods } from './progression.js';
 import { attachBattleMethods } from './battle.js';
+import { attachBotAIMethods } from './bot-ai.js';
 import { attachRendererMethods } from './renderer.js';
 import { setupCloudAndMultiplayer } from './persistence.js';
 
@@ -28,6 +29,7 @@ attachSettingsMethods(ClashGame);
 attachKingsJourneyMethods(ClashGame);
 attachProgressionMethods(ClashGame);
 attachBattleMethods(ClashGame);
+attachBotAIMethods(ClashGame);
 attachRendererMethods(ClashGame);
 
 try {

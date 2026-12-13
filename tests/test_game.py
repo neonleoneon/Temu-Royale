@@ -2576,6 +2576,151 @@ class CrownArenaTests(unittest.TestCase):
             if owns:
                 ctx.close()
 
+    def test_tactical_clash_royale_bot_ai(self):
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS } = await import('./js/cards.js');
+                const { BOT_META_DECKS, pickBotMetaDeck, decideBotPlay } = await import('./js/bot-ai.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                g.trophies = 2200; // Pro skill profile
+
+                const byId = (id) => CARD_DEFS.find(c => c.id === id);
+
+                // 1. Validate all curated meta decks contain 8 valid unique cards
+                const allMetaDecksValid = BOT_META_DECKS.every(d =>
+                    d.cards.length === 8 &&
+                    new Set(d.cards).size === 8 &&
+                    d.cards.every(id => Boolean(byId(id)))
+                );
+                const starterDeck = pickBotMetaDeck(0);
+                const proDeck = pickBotMetaDeck(2500);
+
+                // Start a solo match to initialize towers & state
+                g.startMatch({ mode: 'solo' });
+                g.units = [];
+                g.projectiles = [];
+                g.pendingSpells = [];
+
+                // 2. Spell Tower Finisher (at Level 11, Fireball towerDmg = 207 > 120 HP)
+                g.matchEnemyLevel = 11;
+                const pLeft = g.towers.find(t => t.id === 'p_left');
+                pLeft.hp = 120;
+                g.aiElixir = 6;
+                g.aiHand = [byId('knight'), byId('fireball'), byId('skeletons'), byId('cannon')];
+                const finDec = decideBotPlay(g);
+                pLeft.hp = pLeft.maxHp;
+
+                // 3. King Tower Tornado Activation vs Hog Rider
+                const eKing = g.towers.find(t => t.id === 'e_king');
+                eKing.active = false;
+                g.units = [];
+                g.spawnUnit('player', byId('hogrider'), 3.8, 7.2, 11);
+                g.aiElixir = 5;
+                g.aiHand = [byId('knight'), byId('tornado'), byId('skeletons'), byId('musketeer')];
+                const kingActDec = decideBotPlay(g);
+
+                // 4. Center 4-2 / 4-3 Building Pull vs Hog Rider
+                g.units = [];
+                g.spawnUnit('player', byId('hogrider'), 3.6, 13.5, 11);
+                g.aiElixir = 5;
+                g.aiHand = [byId('cannon'), byId('skeletons'), byId('icespirit'), byId('knight')];
+                const pullDec = decideBotPlay(g);
+
+                // 5. Anti-Air Defense vs Balloon (must pick Musketeer, never Knight)
+                g.units = [];
+                g.spawnUnit('player', byId('balloon'), 14.2, 13.0, 11);
+                g.aiElixir = 5;
+                g.aiHand = [byId('knight'), byId('valkyrie'), byId('musketeer'), byId('skeletons')];
+                const airDec = decideBotPlay(g);
+
+                // 6. Center Kite vs PEKKA using Ice Golem
+                g.units = [];
+                g.spawnUnit('player', byId('pekka'), 3.6, 13.2, 11);
+                g.aiElixir = 4;
+                g.aiHand = [byId('icegolem'), byId('fireball'), byId('thelog'), byId('hogrider')];
+                const kiteDec = decideBotPlay(g);
+
+                // 7. Opposite-Lane Punish when player plays Golem in the back (left lane)
+                g.units = [];
+                g.spawnUnit('player', byId('golem'), 3.5, 27.5, 11);
+                g.aiElixir = 6;
+                g.aiHand = [byId('hogrider'), byId('skeletons'), byId('cannon'), byId('thelog')];
+                const punishDec = decideBotPlay(g);
+
+                // 8. Macro Beatdown: Tank behind King Tower at 9 elixir, then Support behind Tank
+                g.units = [];
+                g.aiElixir = 9.2;
+                g.aiHand = [byId('golem'), byId('nightwitch'), byId('lightning'), byId('tornado')];
+                const backTankDec = decideBotPlay(g);
+
+                g.units = [];
+                g.spawnUnit('enemy', byId('golem'), 3.6, 8.5, 11);
+                g.aiElixir = 5.0;
+                g.aiHand = [byId('nightwitch'), byId('lightning'), byId('tornado'), byId('golem')];
+                const supportPushDec = decideBotPlay(g);
+
+                g.running = false;
+                return {
+                    allMetaDecksValid,
+                    metaDeckCount: BOT_META_DECKS.length,
+                    starterDeckLen: starterDeck.cards.length,
+                    proDeckLen: proDeck.cards.length,
+                    finCard: finDec?.card?.id,
+                    finReason: finDec?.reason,
+                    kingActCard: kingActDec?.card?.id,
+                    kingActReason: kingActDec?.reason,
+                    pullCard: pullDec?.card?.id,
+                    pullReason: pullDec?.reason,
+                    pullGx: pullDec?.gx,
+                    pullGy: pullDec?.gy,
+                    airCard: airDec?.card?.id,
+                    kiteCard: kiteDec?.card?.id,
+                    kiteReason: kiteDec?.reason,
+                    kiteGx: kiteDec?.gx,
+                    punishCard: punishDec?.card?.id,
+                    punishReason: punishDec?.reason,
+                    punishGx: punishDec?.gx,
+                    backTankCard: backTankDec?.card?.id,
+                    backTankReason: backTankDec?.reason,
+                    backTankGy: backTankDec?.gy,
+                    supportCard: supportPushDec?.card?.id,
+                    supportReason: supportPushDec?.reason,
+                    supportGy: supportPushDec?.gy,
+                };
+            }""")
+
+            self.assertTrue(res["allMetaDecksValid"])
+            self.assertGreaterEqual(res["metaDeckCount"], 12)
+            self.assertEqual(res["starterDeckLen"], 8)
+            self.assertEqual(res["proDeckLen"], 8)
+            self.assertEqual(res["finCard"], "fireball")
+            self.assertEqual(res["finReason"], "spell_finisher")
+            self.assertEqual(res["kingActCard"], "tornado")
+            self.assertEqual(res["kingActReason"], "king_tower_activation")
+            self.assertEqual(res["pullCard"], "cannon")
+            self.assertEqual(res["pullReason"], "center_building_pull")
+            self.assertTrue(7.0 <= res["pullGx"] <= 11.0)
+            self.assertTrue(10.0 <= res["pullGy"] <= 13.0)
+            self.assertEqual(res["airCard"], "musketeer")
+            self.assertEqual(res["kiteCard"], "icegolem")
+            self.assertEqual(res["kiteReason"], "center_kite")
+            self.assertGreater(res["kiteGx"], 9.0)
+            self.assertEqual(res["punishCard"], "hogrider")
+            self.assertEqual(res["punishReason"], "opposite_lane_punish")
+            self.assertGreater(res["punishGx"], 12.0)
+            self.assertEqual(res["backTankCard"], "golem")
+            self.assertEqual(res["backTankReason"], "tank_in_back")
+            self.assertLessEqual(res["backTankGy"], 3.0)
+            self.assertEqual(res["supportCard"], "nightwitch")
+            self.assertEqual(res["supportReason"], "tank_support_push")
+            self.assertLess(res["supportGy"], 8.5)
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()
