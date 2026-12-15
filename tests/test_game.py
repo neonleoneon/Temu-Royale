@@ -2721,6 +2721,92 @@ class CrownArenaTests(unittest.TestCase):
             if owns:
                 ctx.close()
 
+    def test_detailed_3d_and_2d_card_models(self):
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS } = await import('./js/cards.js');
+                const { buildBuilding3D, buildTroop3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                g.startMatch({ mode: 'solo' });
+
+                const countMeshes = (obj) => {
+                    let n = 0;
+                    obj.traverse(ch => { if (ch.isMesh) n++; });
+                    return n;
+                };
+
+                const meshCounts = {};
+                let minBuildingMeshes = Infinity;
+                let minTroopMeshes = Infinity;
+                for (const card of CARD_DEFS) {
+                    if (card.type === 'building') {
+                        const m = buildBuilding3D({ def: card, team: 'player' });
+                        const c = countMeshes(m);
+                        meshCounts[card.id] = c;
+                        if (c < minBuildingMeshes) minBuildingMeshes = c;
+                    } else if (card.type === 'troop') {
+                        const m = buildTroop3D({ def: card, team: 'player' });
+                        const c = countMeshes(m);
+                        meshCounts[card.id] = c;
+                        if (c < minTroopMeshes) minTroopMeshes = c;
+                    }
+                }
+
+                // Also verify 2D Canvas fallback renders newly upgraded troops cleanly
+                g.units = [];
+                for (const id of ['electrogiant', 'motherwitch', 'elitebarbarians', 'goldenknight', 'archerqueen', 'flyingmachine', 'royalhogs', 'cannon', 'xbow', 'infernotower', 'bombtower', 'goblincage']) {
+                    const card = CARD_DEFS.find(c => c.id === id);
+                    if (card) g.spawnUnit('player', card, 4 + (g.units.length % 5) * 2.2, 20 + Math.floor(g.units.length / 5) * 2.5, 11);
+                }
+                const prev3D = g.use3DGraphics;
+                g.use3DGraphics = false;
+                g.render();
+                g.use3DGraphics = prev3D;
+                g.running = false;
+
+                return {
+                    minBuildingMeshes,
+                    minTroopMeshes,
+                    electrogiant: meshCounts.electrogiant,
+                    motherwitch: meshCounts.motherwitch,
+                    elitebarbarians: meshCounts.elitebarbarians,
+                    princess: meshCounts.princess,
+                    goldenknight: meshCounts.goldenknight,
+                    archerqueen: meshCounts.archerqueen,
+                    cannon: meshCounts.cannon,
+                    bombtower: meshCounts.bombtower,
+                    infernotower: meshCounts.infernotower,
+                    xbow: meshCounts.xbow,
+                    goblincage: meshCounts.goblincage,
+                    sparky: meshCounts.sparky,
+                    balloon: meshCounts.balloon,
+                    totalModelsChecked: Object.keys(meshCounts).length
+                };
+            }""")
+
+            self.assertGreaterEqual(res["totalModelsChecked"], 65)
+            self.assertGreaterEqual(res["minBuildingMeshes"], 12)
+            self.assertGreaterEqual(res["minTroopMeshes"], 7)
+            self.assertGreaterEqual(res["electrogiant"], 28)
+            self.assertGreaterEqual(res["motherwitch"], 20)
+            self.assertGreaterEqual(res["elitebarbarians"], 24)
+            self.assertGreaterEqual(res["princess"], 20)
+            self.assertGreaterEqual(res["goldenknight"], 20)
+            self.assertGreaterEqual(res["archerqueen"], 20)
+            self.assertGreaterEqual(res["cannon"], 18)
+            self.assertGreaterEqual(res["bombtower"], 28)
+            self.assertGreaterEqual(res["infernotower"], 16)
+            self.assertGreaterEqual(res["xbow"], 16)
+            self.assertGreaterEqual(res["goblincage"], 30)
+            self.assertGreaterEqual(res["sparky"], 22)
+            self.assertGreaterEqual(res["balloon"], 20)
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

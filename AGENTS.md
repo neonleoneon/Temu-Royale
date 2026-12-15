@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (25 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (26 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,15 +79,14 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-13 — `v1.0.49`)
+## 4. Current Status (Last Updated: 2026-12-15 — `v1.0.50`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.48`, including 80 cards, Elite Barbarians, 2 Champions with 2 yellow Champion deck slots & in-game Champion abilities, smooth Golden Knight chain dash, visible 3D/2D Archer Queen stealth, instant Cursed Hog spawn, visible Electro Giant electric field, matching Solo bot levels, Royal Hogs horizontal row spawn, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Tactical Clash Royale Bot AI Overhaul (`v1.0.49`, `js/bot-ai.js`, `js/battle.js`, `js/main.js`, `tests/test_game.py`)**:
-    - **15 Curated Clash Royale Meta Decks (`BOT_META_DECKS`)**: Solo/Event bots now play authentic archetypes scaled by trophies (Hog 2.6 Cycle, Classic Log Bait, Golem Beatdown, PEKKA Bridge Spam, Giant Double Prince, LavaLoon, Royal Giant Control, Splashyard, Mega Knight Zap Bait, X-Bow 3.0 Siege, LumberLoon Freeze, Electro Giant Beatdown, Royal Hogs Queen Cycle, E-Barbs Bridge Control, Giant Classic) instead of 8 random cards.
-    - **Pro Micro Placements**: 4-2 / 4-3 center building pulls vs Hog/Giant/Golem/Balloon/Royal Hogs, Ice Golem / mini-tank center kiting vs PEKKA/Mega Knight/Prince, Tank & Spank support assassination behind enemy tanks, Tornado King Tower activation, and strict anti-air / swarm / tank-killer / stun-reset counter scoring.
-    - **Pro Macro & Spell Play**: Instant spell tower finishers, multi-target + tower "Fireball value" targeting, proper Log roll placement, offensive Freeze/Rage timing, opposite-lane bridge punish when the player commits heavy elixir (`≥6`) in the back, heavy tanks planted behind King Tower at `8.2+` elixir, Tank + Support layering (including LavaLoon & Golem + Night Witch), counterpushing, anti-spell split cycling, and smarter Golden Knight / Archer Queen Champion ability triggers.
-    - **Trophy-Scaled Skill Curve**: Beginner (`<400 🏆`), Intermediate (`400–1,400 🏆`), and Pro (`1,400+ 🏆` / Events / Clan Friendly) reaction speeds and tactic unlocks.
-    - Verified with **25/25** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.49`, including 80 cards, Elite Barbarians, 2 Champions with 2 yellow Champion deck slots & in-game Champion abilities, Tactical Clash Royale Bot AI with 15 meta decks / 4-3 pulls / kiting / King Tower activation, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Detailed 3D & 2D Card Graphics Overhaul (`v1.0.50`, `js/models-3d.js`, `js/renderer.js`, `tests/test_game.py`)**:
+    - **All 11 Buildings Upgraded (`buildBuilding3D`)**: Multi-layered plinths, spoked iron-rimmed Cannon wheels + stacked cannonballs, Bomb Tower battlements + wooden ladder + goggled Skeleton bombardier + bomb barrel, Inferno Tower magma ribs + double-ring Eye of Fire, Tesla split trapdoor + 4 stepped copper coils + grounding rods, X-Bow recurve limbs + taut bowstring + loaded glowing bolt + winch, Mortar elevation gear + stacked shells, Elixir Collector glass vat + glowing liquid core + brass pump piston, Tombstone skull relief + wrought-iron fence + eerie spirit mist + reaching skeleton hand, Goblin Cage corner posts + gold padlock + mohawked Brawler, and Goblin/Barbarian Huts with log corners & mounted crossed spears / broadswords + Viking shield.
+    - **All Troops & Champions Upgraded (`buildTroop3D`)**: Added unmistakable iconic details for previously generic cards — **Electro Giant** (twin Tesla-coil zap backpack + glowing blue steampunk goggles + conductive gauntlets), **Mother Witch** (crooked pointed witch hat with gold buckle + silver hair + glowing magenta hex-ring staff), **Elite Barbarians** (horned iron Viking helmets + nose guards + spiked pauldrons + chest harness), **Princess** (3-point golden tiara + chestnut hair + blazing fire arrow), **Magic Archer** (white hooded cowl + glowing cyan magic arrow), **Golden Knight & Archer Queen** (layered winged pauldrons, emerald-gem tiara, 4-bolt emerald X-Bow gauntlet), plus richer **Balloon**, **Dragons/Lava Hound**, **Sparky**, **P.E.K.K.A / Mini P.E.K.K.A / Mega Knight**, **Wizards/Witches**, **Musketeer**, **Hunter**, **Executioner**, **Valkyrie**, **Royal Giant**, **Royal/Cursed Hogs**, and **Flying Machine**.
+    - **2D Canvas Fallback Upgraded (`js/renderer.js`)**: Added bespoke 2D models for Electro Giant, Mother Witch, Elite Barbarians, Barbarians, Golden Knight, Archer Queen, Flying Machine, Royal/Cursed Hogs, Bats, Ice/Electro/Heal Spirits, Ice Golem, Golemite, Wall Breakers, Bomber, Royal Ghost, and Goblin Giant.
+    - Verified with **26/26** automated Playwright + Node ESM syntax tests passing.
 
 ---
 
