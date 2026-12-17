@@ -2463,16 +2463,19 @@ class CrownArenaTests(unittest.TestCase):
                 const knightCard = CARD_DEFS.find(c => c.id === 'knight');
                 const gk = g.spawnUnit('player', gkCard, 9, 20, 11);
                 gk.deployTimer = 0;
-                const e1 = g.spawnUnit('enemy', knightCard, 9, 17, 11);
-                const e2 = g.spawnUnit('enemy', knightCard, 10, 15, 11);
+                const e1 = g.spawnUnit('enemy', knightCard, 9, 16.5, 11);
+                const e2 = g.spawnUnit('enemy', knightCard, 10, 14.5, 11);
+                e1.deployTimer = 2.0;
+                e2.deployTimer = 2.0;
                 const e1HpBefore = e1.hp;
                 g.updateChampionAbilityHUD();
                 const btnVisibleForGk = !document.getElementById('champion-ability-btn').classList.contains('hidden');
                 const elixirBeforeGk = g.playerElixir;
                 const gkActivated = g.activateChampionAbility('player');
                 const gkElixirSpent = elixirBeforeGk - g.playerElixir;
-                const gkDidNotInstantTeleport = gk.gkDashActive === true && Math.abs(gk.gy - 20) < 0.1 && e1.hp === e1HpBefore;
-                for (let step = 0; step < 20; step++) g.update(0.05);
+                for (let step = 0; step < 20; step++) g.update(0.05); // 1.0s windup completes
+                const gkDidNotInstantTeleport = gk.gkDashActive === true && e1.hp === e1HpBefore;
+                for (let step = 0; step < 25; step++) g.update(0.05);
                 const gkDamagedEnemies = e1.hp < e1HpBefore && e2.hp < e2.maxHp;
                 const gkOnCooldown = gk.abilityCooldownTimer > 5;
 
@@ -2482,6 +2485,7 @@ class CrownArenaTests(unittest.TestCase):
                 const aq = g.spawnUnit('player', aqCard, 9, 20, 11);
                 aq.deployTimer = 0;
                 const aqActivated = g.activateChampionAbility('player');
+                for (let step = 0; step < 21; step++) g.update(0.05); // 1.0s windup completes
                 const aqCloaked = aq.cloakTimer > 2.5 && aq.isHidden === true;
 
                 // Electro Giant Zap-Reflect test
@@ -2852,7 +2856,9 @@ class CrownArenaTests(unittest.TestCase):
                 g.damageEntity(farFodder, 9999, null);
                 const soulsAfterFarKill = sk.soulCount || 0;
                 sk.soulCount = 6;
+                g.aiTimer = 999;
                 const skActivated = g.activateChampionAbility('player');
+                for (let step = 0; step < 21; step++) g.update(0.05); // 1.0s windup completes
                 const skInstantSkels = g.units.filter(u => u.team === 'player' && u.def.id === 'skeleton_token').length;
                 const skCreatedGraveyard = g.graveyards.some(z => z.isSoulSummoning && z.remainingSpawns === 12);
                 for (let step = 0; step < 30; step++) g.update(0.05); // 1.5s elapsed
@@ -2877,6 +2883,7 @@ class CrownArenaTests(unittest.TestCase):
                 const mmInfernoRamped = stage3Dmg > stage1Dmg * 5;
 
                 const mmActivated = g.activateChampionAbility('player');
+                for (let step = 0; step < 21; step++) g.update(0.05); // 1.0s windup completes
                 const mmBurrowing = Boolean(mm.mmBurrowActive && mm.isHidden);
                 const mmDroppedBomb = g.pendingSpells.length >= 1;
                 for (let step = 0; step < 25; step++) g.update(0.05); // 1.25s burrow travel
@@ -2890,6 +2897,7 @@ class CrownArenaTests(unittest.TestCase):
                 const monk = g.spawnUnit('player', byId('monk'), 9.0, 20.0, 11);
                 monk.deployTimer = 0;
                 const monkActivated = g.activateChampionAbility('player');
+                for (let step = 0; step < 21; step++) g.update(0.05); // 1.0s windup completes
                 const hpBefore = monk.hp;
                 g.damageEntity(monk, 500, null);
                 const monkTookReducedDmg = (hpBefore - monk.hp) <= 105;
@@ -2912,8 +2920,10 @@ class CrownArenaTests(unittest.TestCase):
                 const lp = g.spawnUnit('player', byId('littleprince'), 9.0, 21.0, 11);
                 lp.deployTimer = 0;
                 const foe = g.spawnUnit('enemy', byId('knight'), 9.0, 19.2, 11);
+                foe.deployTimer = 2.0; // Keep foe stationary during LP windup
                 const foeYBefore = foe.gy;
                 const lpActivated = g.activateChampionAbility('player');
+                for (let step = 0; step < 21; step++) g.update(0.05); // 1.0s windup completes
                 const guard = g.units.find(u => u.team === 'player' && u.def.id === 'guardian');
                 const guardianCharging = Boolean(guard && guard.guardianChargeActive);
                 for (let step = 0; step < 15; step++) g.update(0.04); // 0.6s charge travel
@@ -3025,8 +3035,9 @@ class CrownArenaTests(unittest.TestCase):
                 gsAirEnemy.deployTimer = 0;
                 const gsGroundHpBefore = gsGroundEnemy.hp;
                 const gsAirHpBefore = gsAirEnemy.hp;
+                g.aiTimer = 999;
                 const gsActivated = g.activateChampionAbility('player');
-                for (let s = 0; s < 15; s++) g.update(0.05);
+                for (let s = 0; s < 35; s++) g.update(0.05); // 1.0s windup + 0.75s lightning ticks
                 const gsZappedGroundAndAir = gsGroundEnemy.hp < gsGroundHpBefore && gsAirEnemy.hp < gsAirHpBefore;
 
                 // 2. Boss Bandit: Dash invulnerability + 2-charge Getaway Grenade teleport & cloak!
@@ -3040,14 +3051,17 @@ class CrownArenaTests(unittest.TestCase):
                 const bbDashInvulnerable = bb.hp === bbHpBeforeDashHit;
                 bb.isDashing = false;
                 const enemyChaser = g.spawnUnit('enemy', knightCard, 9, 17, 11);
+                enemyChaser.deployTimer = 2.0;
                 enemyChaser.lockedTarget = bb;
                 const bbYBefore = bb.gy;
                 const bbUse1 = g.activateChampionAbility('player');
+                for (let s = 0; s < 21; s++) g.update(0.05); // 1.0s windup completes
                 const bbTeleportedBack = bb.gy > bbYBefore + 3.5;
                 const bbCloaked = bb.isHidden && bb.cloakTimer > 0;
                 const bbClearedLock = enemyChaser.lockedTarget === null;
                 bb.abilityCooldownTimer = 0;
                 const bbUse2 = g.activateChampionAbility('player');
+                for (let s = 0; s < 21; s++) g.update(0.05); // 1.0s windup completes
                 bb.abilityCooldownTimer = 0;
                 const bbUse3Blocked = !g.activateChampionAbility('player');
 
@@ -3063,11 +3077,12 @@ class CrownArenaTests(unittest.TestCase):
                 g.units = [bk];
                 const grabGround = g.spawnUnit('enemy', knightCard, 13.5, 20, 11);
                 const grabAir = g.spawnUnit('enemy', minionCard, 5.0, 20, 11);
-                grabGround.deployTimer = 0;
-                grabAir.deployTimer = 0;
+                grabGround.deployTimer = 2.0;
+                grabAir.deployTimer = 2.0;
                 const grabGroundHpBefore = grabGround.hp;
                 const grabAirHpBefore = grabAir.hp;
                 const bkActivated = g.activateChampionAbility('player');
+                for (let s = 0; s < 21; s++) g.update(0.05); // 1.0s windup completes
                 const bkPulledGround = Math.hypot(grabGround.gx - bk.gx, grabGround.gy - bk.gy) < 2.5 && grabGround.hp < grabGroundHpBefore && grabGround.stunTimer > 0;
                 const bkPulledAir = Math.hypot(grabAir.gx - bk.gx, grabAir.gy - bk.gy) < 2.5 && grabAir.hp < grabAirHpBefore;
 
@@ -3077,6 +3092,7 @@ class CrownArenaTests(unittest.TestCase):
                 const monk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'monk'), 9, 20, 11);
                 monk.deployTimer = 0;
                 g.activateChampionAbility('player');
+                for (let s = 0; s < 21; s++) g.update(0.05); // 1.0s windup completes
                 const spellProjs = [
                     { kind: 'fireball', isRocket: false, isArrows: false, team: 'enemy', x: 9, y: 19.2, sx: 9, sy: 4, tx: 9, ty: 20, speed: 15, dmg: 689, towerDmg: 207, radius: 2.5, color: '#f97316' },
                     { kind: 'fireball', isRocket: true, isArrows: false, team: 'enemy', x: 9.2, y: 19.4, sx: 9, sy: 4, tx: 9, ty: 20, speed: 11.5, dmg: 1484, towerDmg: 371, radius: 2.0, color: '#ef4444' },
@@ -3132,6 +3148,86 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["bkPulledGround"])
             self.assertTrue(res["bkPulledAir"])
             self.assertTrue(res["monkReflectedAllSpells"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_multi_champion_ability_buttons_and_windup_delay(self):
+        """Verify each deployed Champion gets its own clickable ability button AND abilities fire after the authentic 1.0s Clash Royale windup delay."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS } = await import('./js/cards.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+                g.units = [];
+                g.projectiles = [];
+                g.effects = [];
+                g.playerElixir = 10;
+
+                // Deploy 3 different Champions simultaneously!
+                const monk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'monk'), 5, 22, 11);
+                const aq = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'archerqueen'), 9, 22, 11);
+                const bk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'barbarianking'), 13, 22, 11);
+                monk.deployTimer = 0;
+                aq.deployTimer = 0;
+                bk.deployTimer = 0;
+                g.updateChampionAbilityHUD();
+
+                const mainBtn = document.getElementById('champion-ability-btn');
+                const extraBtns = Array.from(document.querySelectorAll('#champion-ability-extra button.champion-ability-extra-btn'));
+                const totalButtonsRendered = (!mainBtn.classList.contains('hidden') ? 1 : 0) + extraBtns.length;
+                const buttonUids = [mainBtn.dataset.champUid, ...extraBtns.map(b => b.dataset.champUid)];
+
+                // Click ALL 3 buttons independently!
+                mainBtn.click();
+                extraBtns[0].click();
+                extraBtns[1].click();
+
+                // Immediately at t=0: NONE should have fired yet — all 3 must be in 1.0s windup!
+                const notInstant = (monk.monkReflectTimer || 0) === 0 && (aq.cloakTimer || 0) === 0 && monk.abilityWindupTimer > 0.8 && aq.abilityWindupTimer > 0.8 && bk.abilityWindupTimer > 0.8;
+                const cdOverlayText = document.getElementById('champion-ability-cd-text').textContent;
+
+                // At t=0.5s: still winding up!
+                for (let s = 0; s < 10; s++) g.update(0.05);
+                const stillWindingAtHalfSec = (monk.monkReflectTimer || 0) === 0 && (aq.cloakTimer || 0) === 0 && monk.abilityWindupTimer > 0.3;
+
+                // At t=1.05s: ALL 3 abilities execute independently!
+                for (let s = 0; s < 12; s++) g.update(0.05);
+                const allThreeFired = monk.monkReflectTimer > 3.0 && aq.cloakTimer > 2.5 && bk.abilityCooldownTimer > 10;
+
+                // Death during 1.0s windup cancels ability!
+                g.units = [];
+                g.playerElixir = 10;
+                const doomedAq = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'archerqueen'), 9, 22, 11);
+                doomedAq.deployTimer = 0;
+                g.activateChampionAbility('player', false, doomedAq.uid);
+                g.damageEntity(doomedAq, 99999);
+                for (let s = 0; s < 25; s++) g.update(0.05);
+                const cancelledOnDeath = (doomedAq.cloakTimer || 0) === 0 && doomedAq.hp === 0;
+
+                g.running = false;
+                return {
+                    totalButtonsRendered,
+                    uniqueUids: new Set(buttonUids).size,
+                    notInstant,
+                    showsWindupText: cdOverlayText.includes('⚡'),
+                    stillWindingAtHalfSec,
+                    allThreeFired,
+                    cancelledOnDeath
+                };
+            }""")
+
+            self.assertEqual(res["totalButtonsRendered"], 3)
+            self.assertEqual(res["uniqueUids"], 3)
+            self.assertTrue(res["notInstant"])
+            self.assertTrue(res["showsWindupText"])
+            self.assertTrue(res["stillWindingAtHalfSec"])
+            self.assertTrue(res["allThreeFired"])
+            self.assertTrue(res["cancelledOnDeath"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

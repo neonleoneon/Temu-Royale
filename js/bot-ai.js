@@ -1010,10 +1010,14 @@ export function attachBotAIMethods(ClashGame) {
             this.aiTimer -= dt;
             if (this.aiTimer > 0) return;
 
-            // Smart Champion ability activation
-            const aiChamp = this.getActiveChampion('enemy');
-            if (shouldActivateBotChampionAbility(this, aiChamp)) {
-                this.activateChampionAbility('enemy');
+            // Smart Champion ability activation (supports multiple active Champions on the field!)
+            const aiChamps = typeof this.getActiveChampions === 'function'
+                ? this.getActiveChampions('enemy')
+                : (this.getActiveChampion('enemy') ? [this.getActiveChampion('enemy')] : []);
+            for (const aiChamp of aiChamps) {
+                if (!(aiChamp.abilityWindupTimer > 0) && shouldActivateBotChampionAbility(this, aiChamp)) {
+                    this.activateChampionAbility('enemy', false, aiChamp.uid);
+                }
             }
 
             const skillProfile = getBotSkillProfile(this.trophies, this.matchMode);

@@ -236,7 +236,7 @@ export function setupMultiplayer(game) {
         }
 
         if (msg.type === 'champion_ability' && typeof game.activateChampionAbility === 'function') {
-            game.activateChampionAbility('enemy', true);
+            game.activateChampionAbility('enemy', true, msg.champCardId || null);
             return;
         }
 

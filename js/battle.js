@@ -887,6 +887,8 @@ export function attachBattleMethods(ClashGame) {
             lockedTarget: null,
             isChampion: Boolean(baseDef.isChampion || baseDef.rarity === 'champion'),
             abilityCooldownTimer: 0,
+            abilityWindupTimer: 0,
+            abilityWindupMax: 1.0,
             abilityChargesLeft: baseDef.abilityMaxCharges ? baseDef.abilityMaxCharges : null,
             bkRageCharges: 0,
             bkPermanentRage: false,
@@ -905,49 +907,61 @@ export function attachBattleMethods(ClashGame) {
         return u;
     },
 
-    getActiveChampion(team = 'player') {
-        for (let i = this.units.length - 1; i >= 0; i--) {
+    getActiveChampions(team = 'player') {
+        const list = [];
+        for (let i = 0; i < this.units.length; i++) {
             const u = this.units[i];
-            if (u.team === team && u.hp > 0 && u.isChampion && u.def && u.def.abilityType) {
-                return u;
+            if (
+                u.team === team && u.hp > 0 && u.isChampion && u.def && u.def.abilityType &&
+                (u.abilityChargesLeft === null || u.abilityChargesLeft > 0 || (u.abilityWindupTimer || 0) > 0)
+            ) {
+                list.push(u);
             }
         }
-        return null;
+        return list;
     },
 
-    updateChampionAbilityHUD() {
-        const btn = document.getElementById('champion-ability-btn');
-        if (!btn) return;
-        const champ = this.running ? this.getActiveChampion('player') : null;
-        if (!champ || (champ.abilityChargesLeft !== null && champ.abilityChargesLeft <= 0)) {
-            btn.classList.add('hidden');
-            btn.classList.remove('champion-ability-ready');
-            return;
-        }
+    getActiveChampion(team = 'player') {
+        const list = this.getActiveChampions(team);
+        return list.length > 0 ? list[list.length - 1] : null;
+    },
+
+    _syncChampionAbilityButton(btn, champ, refs) {
         btn.classList.remove('hidden');
-        const iconEl = document.getElementById('champion-ability-icon');
-        const labelEl = document.getElementById('champion-ability-label');
-        const costEl = document.getElementById('champion-ability-cost');
-        const cdOverlay = document.getElementById('champion-ability-cd-overlay');
-        const cdText = document.getElementById('champion-ability-cd-text');
+        btn.dataset.champUid = champ.uid;
+        btn.dataset.champId = champ.def.id;
 
         const abilityCost = champ.def.abilityCost || 1;
-        if (iconEl) iconEl.textContent = champ.def.abilityIcon || '⚡';
+        if (refs.iconEl) refs.iconEl.textContent = champ.def.abilityIcon || '⚡';
         const baseLabel = champ.def.abilityName || 'Fähigkeit';
-        if (labelEl) {
-            labelEl.textContent = champ.abilityChargesLeft !== null ? `${baseLabel} (${champ.abilityChargesLeft}×)` : baseLabel;
+        if (refs.labelEl) {
+            refs.labelEl.textContent = champ.abilityChargesLeft !== null ? `${baseLabel} (${champ.abilityChargesLeft}×)` : baseLabel;
         }
-        if (costEl) costEl.textContent = abilityCost;
+        if (refs.costEl) refs.costEl.textContent = abilityCost;
 
+        const windup = Math.max(0, champ.abilityWindupTimer || 0);
         const cd = Math.max(0, champ.abilityCooldownTimer || 0);
         const canAfford = this.playerElixir >= abilityCost;
-        if (cd > 0.05) {
-            if (cdOverlay) cdOverlay.classList.remove('hidden');
-            if (cdText) cdText.textContent = `${Math.ceil(cd)}s`;
-            btn.classList.remove('champion-ability-ready');
+
+        if (windup > 0.01) {
+            if (refs.cdOverlay) {
+                refs.cdOverlay.classList.remove('hidden', 'bg-slate-950/75');
+                refs.cdOverlay.classList.add('bg-amber-950/70');
+            }
+            if (refs.cdText) refs.cdText.textContent = `⚡${windup.toFixed(1)}s`;
+            btn.classList.remove('champion-ability-ready', 'opacity-60', 'grayscale');
+            btn.classList.add('ring-2', 'ring-yellow-200', 'scale-95');
+        } else if (cd > 0.05) {
+            if (refs.cdOverlay) {
+                refs.cdOverlay.classList.remove('hidden', 'bg-amber-950/70');
+                refs.cdOverlay.classList.add('bg-slate-950/75');
+            }
+            if (refs.cdText) refs.cdText.textContent = `${Math.ceil(cd)}s`;
+            btn.classList.remove('champion-ability-ready', 'ring-2', 'ring-yellow-200', 'scale-95');
             btn.classList.add('opacity-85');
         } else {
-            if (cdOverlay) cdOverlay.classList.add('hidden');
+            if (refs.cdOverlay) refs.cdOverlay.classList.add('hidden');
+            btn.classList.remove('ring-2', 'ring-yellow-200', 'scale-95', 'opacity-85');
             if (canAfford && champ.deployTimer <= 0) {
                 btn.classList.add('champion-ability-ready');
                 btn.classList.remove('opacity-60', 'grayscale');
@@ -956,6 +970,75 @@ export function attachBattleMethods(ClashGame) {
                 btn.classList.add('opacity-60', 'grayscale');
             }
         }
+    },
+
+    updateChampionAbilityHUD() {
+        const btn = document.getElementById('champion-ability-btn');
+        if (!btn) return;
+        const extraWrap = document.getElementById('champion-ability-extra');
+        const champs = this.running ? this.getActiveChampions('player') : [];
+
+        if (champs.length === 0) {
+            btn.classList.add('hidden');
+            btn.classList.remove('champion-ability-ready', 'ring-2', 'ring-yellow-200', 'scale-95');
+            delete btn.dataset.champUid;
+            delete btn.dataset.champId;
+            if (extraWrap && extraWrap.childElementCount > 0) {
+                extraWrap.innerHTML = '';
+            }
+            return;
+        }
+
+        // Primary Champion ability button (always champs[0])
+        this._syncChampionAbilityButton(btn, champs[0], {
+            iconEl: document.getElementById('champion-ability-icon'),
+            labelEl: document.getElementById('champion-ability-label'),
+            costEl: document.getElementById('champion-ability-cost'),
+            cdOverlay: document.getElementById('champion-ability-cd-overlay'),
+            cdText: document.getElementById('champion-ability-cd-text')
+        });
+
+        // Additional Champion ability buttons (champs[1..n] — one button for EVERY active Champion!)
+        if (!extraWrap) return;
+        const extras = champs.slice(1);
+        const existingBtns = Array.from(extraWrap.querySelectorAll('button.champion-ability-extra-btn'));
+        const existingUids = existingBtns.map(b => b.dataset.champUid);
+        const targetUids = extras.map(c => c.uid);
+        const needsRebuild = existingUids.length !== targetUids.length || existingUids.some((u, i) => u !== targetUids[i]);
+
+        if (needsRebuild) {
+            extraWrap.innerHTML = '';
+            for (const c of extras) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'champion-ability-extra-btn pointer-events-auto relative w-16 h-16 rounded-2xl bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 border-[3px] border-yellow-100 border-b-4 border-b-amber-900 shadow-2xl flex flex-col items-center justify-center cursor-pointer active:scale-95 transition';
+                b.dataset.champUid = c.uid;
+                b.dataset.champId = c.def.id;
+                b.onclick = () => this.activateChampionAbility('player', false, c.uid);
+                b.innerHTML = `
+                    <span class="ca-icon text-2xl leading-none drop-shadow">⚡</span>
+                    <span class="ca-label font-clash text-[8px] text-amber-950 leading-tight px-1 truncate max-w-full mt-0.5" style="text-shadow:none;">FÄHIGKEIT</span>
+                    <span class="ca-cost absolute -top-2 -left-2 w-6 h-6 rounded-full bg-fuchsia-600 border-2 border-white font-clash text-xs text-white flex items-center justify-center shadow">1</span>
+                    <div class="ca-cd-overlay hidden absolute inset-0 rounded-2xl bg-slate-950/75 flex items-center justify-center">
+                        <span class="ca-cd-text font-clash text-sm text-amber-300">11s</span>
+                    </div>
+                `;
+                extraWrap.appendChild(b);
+            }
+        }
+
+        const syncedBtns = extraWrap.querySelectorAll('button.champion-ability-extra-btn');
+        extras.forEach((c, idx) => {
+            const b = syncedBtns[idx];
+            if (!b) return;
+            this._syncChampionAbilityButton(b, c, {
+                iconEl: b.querySelector('.ca-icon'),
+                labelEl: b.querySelector('.ca-label'),
+                costEl: b.querySelector('.ca-cost'),
+                cdOverlay: b.querySelector('.ca-cd-overlay'),
+                cdText: b.querySelector('.ca-cd-text')
+            });
+        });
     },
 
     _findNextGoldenKnightTarget(u) {
@@ -980,11 +1063,25 @@ export function attachBattleMethods(ClashGame) {
         return best;
     },
 
-    activateChampionAbility(team = 'player', fromRemote = false) {
+    activateChampionAbility(team = 'player', fromRemote = false, champIdentifier = null) {
         if (!this.running) return false;
-        const champ = this.getActiveChampion(team);
+        let champ = null;
+        if (champIdentifier) {
+            const activeList = this.getActiveChampions(team);
+            champ = activeList.find(c => c.uid === champIdentifier)
+                || activeList.find(c => c.def && c.def.id === champIdentifier && (c.abilityCooldownTimer || 0) <= 0.05 && !(c.abilityWindupTimer > 0))
+                || activeList.find(c => c.def && c.def.id === champIdentifier)
+                || null;
+        } else {
+            champ = this.getActiveChampion(team);
+        }
         if (!champ || champ.hp <= 0) return false;
-        if (champ.deployTimer > 0 || (champ.abilityCooldownTimer || 0) > 0.05 || (champ.abilityChargesLeft !== null && champ.abilityChargesLeft <= 0)) {
+        if (
+            champ.deployTimer > 0 ||
+            (champ.abilityCooldownTimer || 0) > 0.05 ||
+            (champ.abilityWindupTimer || 0) > 0.01 ||
+            (champ.abilityChargesLeft !== null && champ.abilityChargesLeft <= 0)
+        ) {
             if (team === 'player' && !fromRemote) sfx.playError();
             return false;
         }
@@ -1000,6 +1097,34 @@ export function attachBattleMethods(ClashGame) {
             if (!fromRemote) this.aiElixir = Math.max(0, this.aiElixir - cost);
         }
 
+        // Authentic Clash Royale 1.0s Champion ability activation delay (windup)!
+        const windup = champ.def.abilityWindup !== undefined ? champ.def.abilityWindup : 1.0;
+        champ.abilityWindupTimer = windup;
+        champ.abilityWindupMax = Math.max(0.05, windup);
+        sfx.playCardSpawn(champ.def.id, { team });
+        this.effects.push({
+            type: 'ring',
+            gx: champ.gx,
+            gy: champ.gy,
+            radius: 0.25,
+            maxRadius: 1.65,
+            alpha: 0.9,
+            color: '#fde047'
+        });
+
+        if (team === 'player' && !fromRemote && this.isOnlineMatch && this.mpConn && this.mpConn.open) {
+            try { this.mpConn.send({ type: 'champion_ability', champCardId: champ.def.id }); } catch (e) {}
+        }
+        if (team === 'player') {
+            this.updateChampionAbilityHUD();
+            this.updateHUD();
+        }
+        return true;
+    },
+
+    _executeChampionAbilityEffect(champ) {
+        if (!champ || champ.hp <= 0 || !champ.def || !champ.def.abilityType) return false;
+        const team = champ.team;
         champ.abilityCooldownTimer = champ.def.abilityCooldown || 12;
 
         if (champ.def.abilityType === 'dash_chain') {
@@ -1310,9 +1435,6 @@ export function attachBattleMethods(ClashGame) {
             });
         }
 
-        if (team === 'player' && !fromRemote && this.isOnlineMatch && this.mpConn && this.mpConn.open) {
-            try { this.mpConn.send({ type: 'champion_ability' }); } catch (e) {}
-        }
         if (team === 'player') {
             this.updateChampionAbilityHUD();
             this.updateHUD();
@@ -1848,6 +1970,12 @@ export function attachBattleMethods(ClashGame) {
             }
 
             if (u.abilityCooldownTimer > 0) u.abilityCooldownTimer = Math.max(0, u.abilityCooldownTimer - dt);
+            if (u.abilityWindupTimer > 0) {
+                u.abilityWindupTimer = Math.max(0, u.abilityWindupTimer - dt);
+                if (u.abilityWindupTimer <= 0 && u.hp > 0) {
+                    this._executeChampionAbilityEffect(u);
+                }
+            }
             if (u.cursedTimer > 0) u.cursedTimer = Math.max(0, u.cursedTimer - dt);
             if (u.cloakTimer > 0) {
                 u.cloakTimer = Math.max(0, u.cloakTimer - dt);

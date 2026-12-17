@@ -2684,6 +2684,27 @@ export function attachRendererMethods(ClashGame) {
         const nowHudSec = performance.now() * 0.001;
         for (const u of this.units) {
             if (u.hp <= 0) continue;
+            if (u.abilityWindupTimer > 0) {
+                const maxW = Math.max(0.05, u.abilityWindupMax || 1.0);
+                const frac = Math.max(0, Math.min(1, 1 - u.abilityWindupTimer / maxW));
+                drawProjectedRing(u.gx, u.gy, 0.9 + frac * 0.85, `rgba(250, 204, 21, ${(0.18 + frac * 0.2).toFixed(3)})`, '#fde047', false);
+                const wPt = r3d.projectToScreen(u.gx, u.gy, 3.05);
+                if (wPt) {
+                    ctx.save();
+                    ctx.font = 'bold 11px Nunito, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = 'rgba(120, 53, 15, 0.9)';
+                    ctx.beginPath();
+                    ctx.roundRect(wPt.x - 24, wPt.y - 22, 48, 16, 6);
+                    ctx.fill();
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillText(`⚡ ${u.abilityWindupTimer.toFixed(1)}s`, wPt.x, wPt.y - 10);
+                    ctx.restore();
+                }
+            }
             if (u.monkReflectTimer > 0) {
                 const pulse = 0.82 + Math.sin(nowHudSec * 10) * 0.18;
                 drawProjectedRing(u.gx, u.gy, 1.75, `rgba(250, 204, 21, ${(0.24 * pulse).toFixed(3)})`, '#fde047', false);
