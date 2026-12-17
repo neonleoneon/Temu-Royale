@@ -79,16 +79,17 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.52`)
+## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.53`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.51`, including 84 cards, 6 Champions + Guardian, detailed 3D & 2D card graphics overhaul for all buildings/troops/Champions, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Authentic Clash Royale Mechanics for All 6 Champions (`v1.0.52`, `js/cards.js`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `tests/test_game.py`)**:
-    - **Mighty Miner**: Fixed `isInferno` integration so his Inferno Drill genuinely ramps across all 3 Clash Royale heat stages (`1× → 3× → 9.5×` DPS over time with escalating 3D heat beam & sound, resetting on stun/retarget); **Explosive Escape** now drops a ticking bomb AND smoothly burrows underground (`mmBurrowActive`, untargetable/invulnerable with a visible dirt trail) across the arena to the mirrored opposite lane.
-    - **Skeleton King**: Added `meleeSplashRadius: 1.35` so his club swings splash ground enemies; harvests souls from **any** non-building troop dying anywhere in the arena (up to 16, shown via glowing cyan soul ring + live `👻 X/16` badge); **Soul Summoning** now creates a **Graveyard-style cyan summoning ring** (`isSoulSummoning`) spawning **6–16 Skeletons one-by-one over time** (`0.34s` interval) instead of all at once!
-    - **Monk**: Upgraded 3rd Super Palm Strike to `2.5×` damage + `1.8`-tile knockback with golden chi ring; **Pensive Protection** now reflects **both** incoming enemy projectiles AND **The Log** backwards while granting `-80%` damage reduction.
-    - **Little Prince & Guardian**: Little Prince's rapid-fire ramp now properly resets whenever he moves; **Royal Rescue** spawns Guardian behind him (`guardianChargeActive`) so she **physically charges forward** (`13.5 tiles/sec`) past him, knocking back & damaging every ground enemy along her lane.
-    - **Golden Knight & Archer Queen**: Golden Knight is now invulnerable mid-dash (`gkDashActive`), and Archer Queen's **Cloaking Cape** immediately drops all enemy unit & tower target locks (`lockedTarget = null`).
-    - Verified with **27/27** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.52`, including 84 cards, 6 Champions with authentic mechanics, detailed 3D & 2D card graphics overhaul, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Final 3 Clash Royale Champions + Monk Full Spell Projectile Reflection (`v1.0.53`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/card-audio.js`, `js/i18n-data.js`, `js/bot-ai.js`, `tests/test_game.py`)**:
+    - Roster expanded from 84 → **87 cards** and 6 → **all 9 live Clash Royale Champions**:
+      - **Goblinstein (`goblinstein`, 5 Elixir)**: Dual-spawns the **Doctor** + hulking building-targeting **Monster (`goblinstein_monster`)** ahead of him; **Blitz-Verbindung (*Lightning Link*, 2 Elixir)** electrifies a crackling cyan high-voltage beam between Doctor & Monster (or Monster's last position if defeated) for 4s, zapping ground & air enemies every `0.5s`.
+      - **Boss-Banditin (`bossbandit`, 6 Elixir)**: High-HP melee assassin with wider `3.0–6.0` tile double-damage Dash (invulnerable while dashing!); **Ausweich-Granate (*Getaway Grenade*, 1 Elixir, 2 charges per deploy)** drops smoke, turns invisible, clears all enemy target locks, and teleports `5.5` tiles backwards to line up another Dash.
+      - **Barbarenkönig (`barbarianking`, 7 Elixir)**: Towering melee tank with passive **Königs-Wut (*King Rage*)** (`🔥 0/4` badge — every opposing card played adds `+1` charge, granting permanent `+35%` Rage at `4/4`!); **Handschuh-Griff (*Gauntlet Grab*, 3 Elixir)** pulls ALL enemy ground & air troops within `5.5` tiles straight into melee range, stuns (`0.7s`) & smashes them for massive area damage.
+    - **Monk — Full Spell Projectile Reflection**: Upgraded **Pensive Protection** so meditating Monk now reflects **Fireball, Rocket, Arrows, Goblin Barrel, and Giant Snowball** (converted Snowball into a flying 3D frost projectile!) right back at the opponent's nearest standing tower, in addition to The Log and all troop/tower projectiles.
+    - Detailed sculpted 3D models (`>= 20` meshes each) + 2D fallback models, HUD badges/beams, 5-language translations, bespoke audio profiles, and smart Bot AI triggers added for all 4 new units.
+    - Verified with **28/28** automated Playwright + Node ESM syntax tests passing.
 
 ---
 

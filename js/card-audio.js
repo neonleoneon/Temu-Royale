@@ -1047,6 +1047,49 @@ export const CARD_AUDIO_PROFILES = {
             sfx.playMetal('G4', '8n', -7);
             cue(75, () => sfx.playBrass(['G3', 'B3', 'D4'], '8n', -7));
         }
+    },
+    goblinstein: {
+        attackStyle: 'lightning',
+        voiceLine: 'Es lebt! Hochspannung!',
+        voicePitch: 1.28,
+        voiceRate: 1.18,
+        playSpawn(sfx) {
+            sfx.playZapTone(['E5', 'B5'], '16n', -9);
+            cue(75, () => sfx.playBoom('D2', '8n', -7));
+            cue(150, () => sfx.playZapTone(['G5', 'D6'], '16n', -9));
+        }
+    },
+    goblinstein_monster: {
+        attackStyle: 'club',
+        voiceLine: 'Grrrraaaah!',
+        voicePitch: 0.55,
+        voiceRate: 0.82,
+        playSpawn(sfx) {
+            sfx.playTimpani('G1', '4n', -5);
+            cue(95, () => sfx.playFormantGrunt({ f0: 76, f1: 310, f2: 780, dur: 0.34, pitchEnd: 62 }));
+        }
+    },
+    bossbandit: {
+        attackStyle: 'dash',
+        voiceLine: 'Aus dem Weg!',
+        voicePitch: 1.16,
+        voiceRate: 1.16,
+        playSpawn(sfx) {
+            sfx.playWhoosh('16n', 2200, -9);
+            cue(70, () => sfx.playMetal('B4', '16n', -8));
+            cue(140, () => sfx.playBrass(['D4', 'F#4', 'A4'], '8n', -8));
+        }
+    },
+    barbarianking: {
+        attackStyle: 'heavy',
+        voiceLine: 'Für den Barbarenkönig!',
+        voicePitch: 0.72,
+        voiceRate: 0.92,
+        playSpawn(sfx) {
+            sfx.playTimpani('C2', '4n', -4);
+            cue(70, () => sfx.playBrass(['C3', 'G3', 'C4'], '4n', -6));
+            cue(165, () => sfx.playFormantGrunt({ f0: 92, f1: 360, f2: 880, dur: 0.36, pitchEnd: 78 }));
+        }
     }
 };
 

@@ -87,7 +87,11 @@ export const CARD_I18N_ROWS = [
     ['Mächtiger Bergmann', 'Mighty Miner', 'Gran minero', 'Maître mineur', 'Güçlü Madenci'],
     ['Mönch', 'Monk', 'Monje', 'Moine', 'Keşiş'],
     ['Kleiner Prinz', 'Little Prince', 'Principito', 'Petit prince', 'Küçük Prens'],
-    ['Wächterin', 'Guardian', 'Guardiana', 'Gardienne', 'Muhafız']
+    ['Wächterin', 'Guardian', 'Guardiana', 'Gardienne', 'Muhafız'],
+    ['Goblinstein', 'Goblinstein', 'Goblinstein', 'Goblinstein', 'Goblinstein'],
+    ['Goblinstein-Monster', 'Goblinstein Monster', 'Monstruo Goblinstein', 'Monstre Goblinstein', 'Goblinstein Canavarı'],
+    ['Boss-Banditin', 'Boss Bandit', 'Bandida líder', 'Voleuse boss', 'Patron Haydut'],
+    ['Barbarenkönig', 'Barbarian King', 'Rey bárbaro', 'Roi des barbares', 'Barbar Kral']
 ];
 
 // [de, en, es, fr, tr]

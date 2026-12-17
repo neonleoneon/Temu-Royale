@@ -272,7 +272,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(result["cardCount"], 84)
+            self.assertEqual(result["cardCount"], 87)
             self.assertEqual(result["deckLen"], 8)
             self.assertEqual(result["playerName"], "TestKing")
             self.assertTrue(result["freeChestClaimed"])
@@ -570,7 +570,7 @@ class CrownArenaTests(unittest.TestCase):
                 return count;
             }""")
 
-            self.assertEqual(deployed_count, 84)
+            self.assertEqual(deployed_count, 87)
             self._assert_clean(errors, failed_local)
         finally:
             if owns:
@@ -1237,7 +1237,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 84)
+            self.assertEqual(res["totalCards"], 87)
             self.assertEqual(res["missing"], [])
             self.assertGreaterEqual(res["voiceLineCount"], 38)
             self.assertTrue(res["toggledVoice"])
@@ -1705,7 +1705,7 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["replied"])
             self.assertTrue(res["playerSeesReply"])
             self.assertTrue(res["toolsVisible"])
-            self.assertEqual(res["cardSelectOptions"], 85)
+            self.assertEqual(res["cardSelectOptions"], 88)
             self.assertTrue(res["selfGiftSent"])
             self.assertTrue(res["popupOpen"])
             self.assertIn("Admin-Geschenk", res["popupMsg"])
@@ -2506,7 +2506,8 @@ class CrownArenaTests(unittest.TestCase):
                 const rageCreated = g.rageZones.length === rageBefore + 1;
                 const sbTarget = g.spawnUnit('enemy', knightCard, 12, 16, 11);
                 g.deployCard('player', CARD_DEFS.find(c => c.id === 'snowball'), 12, 16);
-                const sbSlowed = sbTarget.slowTimer > 1.5;
+                for (let s = 0; s < 45; s++) g.update(0.04);
+                const sbSlowed = sbTarget.slowTimer > 0.5;
 
                 g.running = false;
                 return {
@@ -2542,9 +2543,9 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 84)
+            self.assertEqual(res["totalCards"], 87)
             self.assertTrue(res["allPresent"])
-            self.assertEqual(res["championCount"], 6)
+            self.assertEqual(res["championCount"], 9)
             self.assertEqual(res["gkStartLv"], 11)
             self.assertEqual(res["aqStartLv"], 11)
             self.assertEqual(res["champSlotCount"], 2)
@@ -2972,6 +2973,164 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["lpActivated"])
             self.assertTrue(res["guardianCharging"])
             self.assertTrue(res["guardianKnockedBack"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_final_3_champions_and_monk_spell_reflection(self):
+        """Verify Goblinstein, Boss Bandit, Barbarian King 3D models & authentic abilities, plus Monk reflecting Fireball, Rocket, Arrows, Goblin Barrel & Snowball."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, GOBLINSTEIN_MONSTER_DEF } = await import('./js/cards.js');
+                const { buildTroop3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+
+                const newIds = ['goblinstein', 'bossbandit', 'barbarianking'];
+                const allPresent = newIds.every(id => CARD_DEFS.some(c => c.id === id && c.rarity === 'champion' && c.isChampion));
+                const startLevelsOk = newIds.every(id => g.getCardProg(id).level === 11);
+
+                const countMeshes = (def) => {
+                    const obj = buildTroop3D({ def, team: 'player' });
+                    let m = 0;
+                    obj.traverse(c => { if (c.isMesh) m++; });
+                    return m;
+                };
+                const meshes = {
+                    goblinstein: countMeshes(CARD_DEFS.find(c => c.id === 'goblinstein')),
+                    goblinstein_monster: countMeshes(GOBLINSTEIN_MONSTER_DEF),
+                    bossbandit: countMeshes(CARD_DEFS.find(c => c.id === 'bossbandit')),
+                    barbarianking: countMeshes(CARD_DEFS.find(c => c.id === 'barbarianking')),
+                };
+
+                g.startMatch({ mode: 'solo' });
+                const knightCard = CARD_DEFS.find(c => c.id === 'knight');
+                const minionCard = CARD_DEFS.find(c => c.id === 'babydragon');
+
+                // 1. Goblinstein: Dual-spawn Doctor + Monster & Lightning Link zapping ground + air enemies!
+                g.units = []; g.projectiles = []; g.effects = [];
+                g.playerElixir = 10;
+                g.deployCard('player', CARD_DEFS.find(c => c.id === 'goblinstein'), 9, 20, 11);
+                const gsDoc = g.units.find(u => u.def.id === 'goblinstein');
+                const gsMon = g.units.find(u => u.def.id === 'goblinstein_monster');
+                const gsDualSpawned = Boolean(gsDoc && gsMon && gsDoc.linkedMonster === gsMon);
+                gsDoc.deployTimer = 0;
+                gsMon.deployTimer = 0;
+                const gsGroundEnemy = g.spawnUnit('enemy', knightCard, 9, 19, 11);
+                const gsAirEnemy = g.spawnUnit('enemy', minionCard, 9, 18.5, 11);
+                gsGroundEnemy.deployTimer = 0;
+                gsAirEnemy.deployTimer = 0;
+                const gsGroundHpBefore = gsGroundEnemy.hp;
+                const gsAirHpBefore = gsAirEnemy.hp;
+                const gsActivated = g.activateChampionAbility('player');
+                for (let s = 0; s < 15; s++) g.update(0.05);
+                const gsZappedGroundAndAir = gsGroundEnemy.hp < gsGroundHpBefore && gsAirEnemy.hp < gsAirHpBefore;
+
+                // 2. Boss Bandit: Dash invulnerability + 2-charge Getaway Grenade teleport & cloak!
+                g.units = []; g.projectiles = []; g.effects = [];
+                g.playerElixir = 10;
+                const bb = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'bossbandit'), 9, 18, 11);
+                bb.deployTimer = 0;
+                bb.isDashing = true;
+                const bbHpBeforeDashHit = bb.hp;
+                g.damageEntity(bb, 500);
+                const bbDashInvulnerable = bb.hp === bbHpBeforeDashHit;
+                bb.isDashing = false;
+                const enemyChaser = g.spawnUnit('enemy', knightCard, 9, 17, 11);
+                enemyChaser.lockedTarget = bb;
+                const bbYBefore = bb.gy;
+                const bbUse1 = g.activateChampionAbility('player');
+                const bbTeleportedBack = bb.gy > bbYBefore + 3.5;
+                const bbCloaked = bb.isHidden && bb.cloakTimer > 0;
+                const bbClearedLock = enemyChaser.lockedTarget === null;
+                bb.abilityCooldownTimer = 0;
+                const bbUse2 = g.activateChampionAbility('player');
+                bb.abilityCooldownTimer = 0;
+                const bbUse3Blocked = !g.activateChampionAbility('player');
+
+                // 3. Barbarian King: 4 enemy cards -> Permanent King Rage + Gauntlet Grab pulls ground & air!
+                g.units = []; g.projectiles = []; g.effects = [];
+                g.playerElixir = 10;
+                const bk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'barbarianking'), 9, 20, 11);
+                bk.deployTimer = 0;
+                for (let k = 0; k < 4; k++) {
+                    g.deployCard('enemy', knightCard, 3, 8, 11);
+                }
+                const bkPermanentRaged = bk.bkRageCharges === 4 && bk.bkPermanentRage === true;
+                g.units = [bk];
+                const grabGround = g.spawnUnit('enemy', knightCard, 13.5, 20, 11);
+                const grabAir = g.spawnUnit('enemy', minionCard, 5.0, 20, 11);
+                grabGround.deployTimer = 0;
+                grabAir.deployTimer = 0;
+                const grabGroundHpBefore = grabGround.hp;
+                const grabAirHpBefore = grabAir.hp;
+                const bkActivated = g.activateChampionAbility('player');
+                const bkPulledGround = Math.hypot(grabGround.gx - bk.gx, grabGround.gy - bk.gy) < 2.5 && grabGround.hp < grabGroundHpBefore && grabGround.stunTimer > 0;
+                const bkPulledAir = Math.hypot(grabAir.gx - bk.gx, grabAir.gy - bk.gy) < 2.5 && grabAir.hp < grabAirHpBefore;
+
+                // 4. Monk Pensive Protection reflects Fireball, Rocket, Arrows, Goblin Barrel & Snowball!
+                g.units = []; g.projectiles = []; g.effects = [];
+                g.playerElixir = 10;
+                const monk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'monk'), 9, 20, 11);
+                monk.deployTimer = 0;
+                g.activateChampionAbility('player');
+                const spellProjs = [
+                    { kind: 'fireball', isRocket: false, isArrows: false, team: 'enemy', x: 9, y: 19.2, sx: 9, sy: 4, tx: 9, ty: 20, speed: 15, dmg: 689, towerDmg: 207, radius: 2.5, color: '#f97316' },
+                    { kind: 'fireball', isRocket: true, isArrows: false, team: 'enemy', x: 9.2, y: 19.4, sx: 9, sy: 4, tx: 9, ty: 20, speed: 11.5, dmg: 1484, towerDmg: 371, radius: 2.0, color: '#ef4444' },
+                    { kind: 'fireball', isRocket: false, isArrows: true, team: 'enemy', x: 8.8, y: 19.4, sx: 9, sy: 4, tx: 9, ty: 20, speed: 19.5, dmg: 366, towerDmg: 110, radius: 4.0, color: '#38bdf8' },
+                    { kind: 'barrel', team: 'enemy', level: 11, mult: 1, x: 9, y: 19.5, sx: 9, sy: 4, tx: 9, ty: 20, speed: 13, color: '#15803d' },
+                    { kind: 'snowball', team: 'enemy', x: 9.1, y: 19.3, sx: 9, sy: 4, tx: 9, ty: 20, speed: 18.5, dmg: 179, towerDmg: 54, radius: 2.5, slowDuration: 2.5, knockback: 1.4, color: '#bae6fd' },
+                ];
+                g.projectiles.push(...spellProjs);
+                g.update(0.02);
+                const monkReflectedAllSpells = spellProjs.every(p => p.reflectedByMonk === true && p.team === 'player' && p.ty < 15);
+
+                g.running = false;
+                return {
+                    allPresent,
+                    startLevelsOk,
+                    meshes,
+                    gsDualSpawned,
+                    gsActivated,
+                    gsZappedGroundAndAir,
+                    bbDashInvulnerable,
+                    bbUse1,
+                    bbTeleportedBack,
+                    bbCloaked,
+                    bbClearedLock,
+                    bbUse2,
+                    bbUse3Blocked,
+                    bkPermanentRaged,
+                    bkActivated,
+                    bkPulledGround,
+                    bkPulledAir,
+                    monkReflectedAllSpells
+                };
+            }""")
+
+            self.assertTrue(res["allPresent"])
+            self.assertTrue(res["startLevelsOk"])
+            self.assertGreaterEqual(res["meshes"]["goblinstein"], 22)
+            self.assertGreaterEqual(res["meshes"]["goblinstein_monster"], 20)
+            self.assertGreaterEqual(res["meshes"]["bossbandit"], 20)
+            self.assertGreaterEqual(res["meshes"]["barbarianking"], 24)
+            self.assertTrue(res["gsDualSpawned"])
+            self.assertTrue(res["gsActivated"])
+            self.assertTrue(res["gsZappedGroundAndAir"])
+            self.assertTrue(res["bbDashInvulnerable"])
+            self.assertTrue(res["bbUse1"])
+            self.assertTrue(res["bbTeleportedBack"])
+            self.assertTrue(res["bbCloaked"])
+            self.assertTrue(res["bbClearedLock"])
+            self.assertTrue(res["bbUse2"])
+            self.assertTrue(res["bbUse3Blocked"])
+            self.assertTrue(res["bkPermanentRaged"])
+            self.assertTrue(res["bkActivated"])
+            self.assertTrue(res["bkPulledGround"])
+            self.assertTrue(res["bkPulledAir"])
+            self.assertTrue(res["monkReflectedAllSpells"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

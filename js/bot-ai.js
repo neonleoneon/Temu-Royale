@@ -969,6 +969,28 @@ function shouldActivateBotChampionAbility(game, aiChamp) {
         return closeThreat || aiChamp.gy >= RIVER_Y + 1.0;
     }
 
+    if (aiChamp.def.abilityType === 'lightning_link') {
+        // Goblinstein: zap when Monster or Doctor is near >=2 enemies or near a player tower!
+        const ax = aiChamp.monsterAnchorX !== undefined ? aiChamp.monsterAnchorX : aiChamp.gx;
+        const ay = aiChamp.monsterAnchorY !== undefined ? aiChamp.monsterAnchorY : aiChamp.gy;
+        const nearbyMonster = playerUnits.filter(u => Math.hypot(u.gx - ax, u.gy - ay) <= 3.0);
+        const nearTower = playerTowers.some(t => Math.hypot(t.gx - ax, t.gy - ay) <= 3.5);
+        return nearbyMonster.length >= 2 || nearTower || aiChamp.hp < (aiChamp.maxHp || 1) * 0.5;
+    }
+
+    if (aiChamp.def.abilityType === 'getaway_grenade') {
+        // Boss Bandit: pop Getaway Grenade when surrounded or under 60% HP to reset for another double-damage dash!
+        if (aiChamp.abilityChargesLeft !== null && aiChamp.abilityChargesLeft <= 0) return false;
+        const closeEnemies = playerUnits.filter(u => Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 2.6);
+        return closeEnemies.length >= 2 || aiChamp.hp < (aiChamp.maxHp || 1) * 0.6;
+    }
+
+    if (aiChamp.def.abilityType === 'gauntlet_grab') {
+        // Barbarian King: pull & smash when >=2 enemy troops are within 5.2 tiles!
+        const pullTargets = playerUnits.filter(u => u.def.type !== 'building' && Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 5.2);
+        return pullTargets.length >= 2 || aiChamp.hp < (aiChamp.maxHp || 1) * 0.45;
+    }
+
     return playerUnits.some(u => Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 5.5);
 }
 

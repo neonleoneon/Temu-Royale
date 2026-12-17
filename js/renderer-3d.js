@@ -1183,7 +1183,7 @@ export class Arena3DRenderer {
                     const totalD = Math.max(0.1, Math.hypot(tx - p.sx, ty - p.sy));
                     const curD = Math.hypot(p.x - p.sx, p.y - p.sy);
                     prog = Math.max(0, Math.min(1, curD / totalD));
-                    peak = (p.kind === 'fireball' || p.kind === 'barrel') ? 4.8
+                    peak = (p.kind === 'fireball' || p.kind === 'barrel' || p.kind === 'snowball') ? 4.8
                         : (p.style === 'mortar_shell' || p.style === 'bomb' ? 3.8 : 1.4);
                     arcY = 0.8 + Math.sin(prog * Math.PI) * peak;
                 }
@@ -1201,7 +1201,7 @@ export class Arena3DRenderer {
                 }
 
                 // Collect glowing 3D trail behind spell missiles & iconic troop shots!
-                const hasTrail = p.kind === 'fireball' || p.isRocket || p.isArrows || p.kind === 'barrel'
+                const hasTrail = p.kind === 'fireball' || p.isRocket || p.isArrows || p.kind === 'barrel' || p.kind === 'snowball'
                     || p.kind === 'pierce_arrow'
                     || p.style === 'sparky' || p.style === 'fireorb' || p.style === 'iceshard'
                     || p.style === 'magicorb' || p.style === 'princess' || p.style === 'firecracker'

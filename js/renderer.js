@@ -2432,6 +2432,30 @@ export function attachRendererMethods(ClashGame) {
                 ctx.fillStyle = '#38bdf8';
                 ctx.fillRect(cx - r * 0.18, cy - r * 1.25 + bob, r * 0.36, r * 0.45);
             }
+        } else if (id === 'goblinstein' || id === 'goblinstein_monster' || id === 'bossbandit' || id === 'barbarianking') {
+            if (id === 'goblinstein') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.1 + bob, r * 0.78, '#f8fafc', '#cbd5e1', '#64748b');
+                this.draw3DSphere(ctx, cx, cy - r * 0.62 + bob, r * 0.42, '#86efac', '#22c55e', '#15803d');
+                ctx.fillStyle = '#22d3ee';
+                ctx.beginPath(); ctx.arc(cx + r * 0.52, cy - r * 0.15 + bob, r * 0.24, 0, Math.PI * 2); ctx.fill();
+            } else if (id === 'goblinstein_monster') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.12 + bob, r * 0.92, '#4ade80', '#16a34a', '#14532d');
+                ctx.fillStyle = '#22d3ee';
+                ctx.fillRect(cx - r * 0.15, cy - r * 1.15 + bob, r * 0.3, r * 0.45);
+            } else if (id === 'bossbandit') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.1 + bob, r * 0.82, '#2dd4bf', '#0f766e', '#134e4a');
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(cx - r * 0.45, cy - r * 0.95 + bob, r * 0.9, r * 0.22);
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(cx + r * 0.4, cy - r * 0.8 + bob, r * 0.24, r * 1.1);
+            } else {
+                // Barbarian King
+                this.draw3DSphere(ctx, cx, cy - r * 0.1 + bob, r * 0.96, '#fed7aa', '#fb923c', '#9a3412');
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(cx - r * 0.5, cy - r * 1.2 + bob, r * 1.0, r * 0.36);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(cx + r * 0.55, cy - r * 1.0 + bob, r * 0.25, r * 1.25);
+            }
         } else if (id === 'flyingmachine') {
             // Wooden Barrel + Spinning Brass Propeller Rotor + Side Wings!
             ctx.fillStyle = '#b45309';
@@ -2680,6 +2704,67 @@ export function attachRendererMethods(ClashGame) {
                     ctx.fill();
                     ctx.fillStyle = '#5eead4';
                     ctx.fillText(`👻 ${u.soulCount}/${maxSouls}`, sPt.x, sPt.y - 10);
+                    ctx.restore();
+                }
+            }
+            if (u.def.id === 'goblinstein' && u.lightningLinkTimer > 0) {
+                const ax = u.monsterAnchorX !== undefined ? u.monsterAnchorX : u.gx;
+                const ay = u.monsterAnchorY !== undefined ? u.monsterAnchorY : u.gy;
+                const p1 = r3d.projectToScreen(u.gx, u.gy, 1.35);
+                const p2 = r3d.projectToScreen(ax, ay, 1.65);
+                drawProjectedRing(ax, ay, 2.0, 'rgba(34, 211, 238, 0.16)', '#22d3ee', true);
+                if (p1 && p2) {
+                    ctx.save();
+                    ctx.strokeStyle = '#67e8f9';
+                    ctx.shadowColor = '#06b6d4';
+                    ctx.shadowBlur = 14;
+                    ctx.lineWidth = 4.2;
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    const segs = 6;
+                    for (let s = 1; s < segs; s++) {
+                        const frac = s / segs;
+                        const jitter = Math.sin(nowHudSec * 38 + s * 2.1) * 11;
+                        ctx.lineTo(p1.x + (p2.x - p1.x) * frac + jitter, p1.y + (p2.y - p1.y) * frac + jitter * 0.5);
+                    }
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            if (u.def.id === 'barbarianking') {
+                const maxR = u.def.kingRageMax || 4;
+                const curR = u.bkRageCharges || 0;
+                if (u.bkPermanentRage) {
+                    const pulse = 0.8 + Math.sin(nowHudSec * 10) * 0.2;
+                    drawProjectedRing(u.gx, u.gy, 1.6, `rgba(217, 70, 239, ${(0.22 * pulse).toFixed(3)})`, '#e879f9', false);
+                }
+                const bkPt = r3d.projectToScreen(u.gx, u.gy, 3.25);
+                if (bkPt) {
+                    ctx.save();
+                    ctx.font = 'bold 11px Nunito, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = u.bkPermanentRage ? 'rgba(134, 25, 143, 0.88)' : 'rgba(15, 23, 42, 0.82)';
+                    ctx.beginPath();
+                    ctx.roundRect(bkPt.x - 27, bkPt.y - 22, 54, 16, 6);
+                    ctx.fill();
+                    ctx.fillStyle = u.bkPermanentRage ? '#f5d0fe' : '#fbbf24';
+                    ctx.fillText(u.bkPermanentRage ? '👑 WUT!' : `🔥 ${curR}/${maxR}`, bkPt.x, bkPt.y - 10);
+                    ctx.restore();
+                }
+            }
+            if (u.def.id === 'bossbandit' && u.abilityChargesLeft !== null && u.abilityChargesLeft > 0) {
+                const bbPt = r3d.projectToScreen(u.gx, u.gy, 2.85);
+                if (bbPt) {
+                    ctx.save();
+                    ctx.font = 'bold 11px Nunito, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+                    ctx.beginPath();
+                    ctx.roundRect(bbPt.x - 21, bbPt.y - 22, 42, 16, 6);
+                    ctx.fill();
+                    ctx.fillStyle = '#5eead4';
+                    ctx.fillText(`💨 ${u.abilityChargesLeft}×`, bbPt.x, bbPt.y - 10);
                     ctx.restore();
                 }
             }

@@ -542,7 +542,7 @@ export function attachSettingsMethods(ClashGame) {
 
             const verEl = document.getElementById('settings-version-info');
             if (verEl) {
-                verEl.textContent = `Temu Royale ${APP_VERSION} • 84 Karten`;
+                verEl.textContent = `Temu Royale ${APP_VERSION} • 87 Karten`;
             }
         }
     });

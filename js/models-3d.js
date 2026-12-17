@@ -1738,6 +1738,203 @@ export function buildTroop3D(unit) {
         return root;
     }
 
+    // --- J5. GOBLINSTEIN (DOCTOR + FRANKENSTEIN MONSTER) ---
+    if (id === 'goblinstein' || id === 'goblinstein_monster') {
+        const gobGreen = getMat(0x22c55e, { roughness: 0.58, tex: 'cloth' });
+        const darkGobGreen = getMat(0x15803d, { roughness: 0.68, tex: 'cloth' });
+        const cyanCoil = getMat(0x22d3ee, { emissive: 0x06b6d4, emissiveIntensity: 1.5 });
+        if (id === 'goblinstein') {
+            // Mad-Scientist Goblin Doctor: white lab coat, brass goggles, frizzy white Einstein hair, Tesla coil backpack & zap-pistol!
+            const labCoat = getMat(0xf8fafc, { roughness: 0.72, tex: 'cloth' });
+            const hairWhite = getMat(0xe2e8f0, { roughness: 0.85 });
+            const brassMat = getMat(0xd97706, { metalness: 0.85, roughness: 0.28 });
+            const lLeg = new THREE.Group(); lLeg.position.set(-0.14, 0.34, 0);
+            addPart(lLeg, getCyl(0.08, 0.08, 0.32, 7), darkArmor, 0, -0.16, 0);
+            const rLeg = new THREE.Group(); rLeg.position.set(0.14, 0.34, 0);
+            addPart(rLeg, getCyl(0.08, 0.08, 0.32, 7), darkArmor, 0, -0.16, 0);
+            body.add(lLeg, rLeg);
+            root.userData.leftLeg = lLeg;
+            root.userData.rightLeg = rLeg;
+
+            // Lab coat + team lapel + leather belt
+            addPart(body, getCyl(0.24, 0.34, 0.62, 10), labCoat, 0, 0.64, 0);
+            addPart(body, getBox(0.16, 0.44, 0.08), teamCloth, 0, 0.68, 0.25);
+            addPart(body, getBox(0.54, 0.09, 0.38), leatherMat, 0, 0.52, 0);
+            addPart(body, getBox(0.14, 0.12, 0.08), goldMat, 0, 0.52, 0.2);
+            // Tesla backpack with glowing cyan coil rings
+            addPart(body, getBox(0.38, 0.48, 0.24), darkArmor, 0, 0.74, -0.28);
+            addPart(body, getCyl(0.06, 0.06, 0.46, 8), steelMat, 0, 1.08, -0.28);
+            addPart(body, getTorus(0.13, 0.032, 6, 12), cyanCoil, 0, 1.06, -0.28, Math.PI / 2, 0, 0);
+            addPart(body, getTorus(0.11, 0.03, 6, 12), cyanCoil, 0, 1.2, -0.28, Math.PI / 2, 0, 0);
+            addPart(body, getSphere(0.09, 8, 8), cyanCoil, 0, 1.32, -0.28);
+            // Goblin head, pointy ears, frizzy white hair tufts & brass goggles
+            addPart(body, getSphere(0.24, 12, 10), gobGreen, 0, 1.12, 0.02);
+            addPart(body, getCone(0.08, 0.26, 6), gobGreen, -0.28, 1.14, 0, 0, 0, 1.25);
+            addPart(body, getCone(0.08, 0.26, 6), gobGreen, 0.28, 1.14, 0, 0, 0, -1.25);
+            addPart(body, getSphere(0.15, 8, 8), hairWhite, -0.18, 1.28, -0.06);
+            addPart(body, getSphere(0.15, 8, 8), hairWhite, 0.18, 1.28, -0.06);
+            addPart(body, getSphere(0.14, 8, 8), hairWhite, 0, 1.34, -0.08);
+            addPart(body, getTorus(0.08, 0.025, 6, 10), brassMat, -0.09, 1.14, 0.22);
+            addPart(body, getTorus(0.08, 0.025, 6, 10), brassMat, 0.09, 1.14, 0.22);
+            addPart(body, getSphere(0.06, 8, 8), cyanCoil, -0.09, 1.14, 0.23);
+            addPart(body, getSphere(0.06, 8, 8), cyanCoil, 0.09, 1.14, 0.23);
+            // Champion Halo
+            addPart(body, getTorus(0.28, 0.032, 6, 16), goldMat, 0, 1.54, 0, Math.PI / 2, 0, 0);
+            // Arms + Electric Zap Pistol
+            const lArm = new THREE.Group(); lArm.position.set(-0.32, 0.86, 0.04);
+            addPart(lArm, getCyl(0.07, 0.06, 0.36, 7), labCoat, 0, -0.16, 0.06);
+            const rArm = new THREE.Group(); rArm.position.set(0.32, 0.86, 0.04);
+            addPart(rArm, getCyl(0.07, 0.06, 0.36, 7), labCoat, 0, -0.14, 0.12, 0.7, 0, 0);
+            addPart(rArm, getBox(0.12, 0.14, 0.44), brassMat, 0, -0.22, 0.4);
+            addPart(rArm, getSphere(0.09, 8, 8), cyanCoil, 0, -0.22, 0.65);
+            body.add(lArm, rArm);
+            root.userData.leftArm = lArm;
+            root.userData.rightArm = rArm;
+            body.scale.setScalar(scale * 0.98);
+        } else {
+            // Goblinstein Monster: hulking stitched Frankenstein goblin-titan with neck bolts, chest Tesla rod & iron shackles!
+            const lLeg = new THREE.Group(); lLeg.position.set(-0.28, 0.56, 0);
+            addPart(lLeg, getCyl(0.18, 0.17, 0.54, 8), leatherMat, 0, -0.27, 0);
+            addPart(lLeg, getBox(0.28, 0.16, 0.36), darkArmor, 0, -0.5, 0.05);
+            const rLeg = new THREE.Group(); rLeg.position.set(0.28, 0.56, 0);
+            addPart(rLeg, getCyl(0.18, 0.17, 0.54, 8), leatherMat, 0, -0.27, 0);
+            addPart(rLeg, getBox(0.28, 0.16, 0.36), darkArmor, 0, -0.5, 0.05);
+            body.add(lLeg, rLeg);
+            root.userData.leftLeg = lLeg;
+            root.userData.rightLeg = rLeg;
+
+            // Hulking stitched torso + team loincloth + glowing Tesla chest rod
+            addPart(body, getBox(0.96, 0.86, 0.62), darkGobGreen, 0, 1.0, 0);
+            addPart(body, getBox(0.88, 0.18, 0.66), leatherMat, 0, 0.62, 0);
+            addPart(body, getBox(0.32, 0.34, 0.12), teamCloth, 0, 0.52, 0.34);
+            addPart(body, getCyl(0.08, 0.08, 0.62, 8), steelMat, 0, 1.56, -0.18);
+            addPart(body, getTorus(0.18, 0.04, 6, 14), cyanCoil, 0, 1.66, -0.18, Math.PI / 2, 0, 0);
+            addPart(body, getSphere(0.14, 10, 8), cyanCoil, 0, 1.88, -0.18);
+            // Flat-top Frankenstein goblin head + iron neck bolts + glowing eyes
+            addPart(body, getBox(0.56, 0.48, 0.48), gobGreen, 0, 1.62, 0.06);
+            addPart(body, getBox(0.58, 0.12, 0.5), darkArmor, 0, 1.88, 0.06);
+            addPart(body, getCyl(0.07, 0.07, 0.24, 8), steelMat, -0.34, 1.54, 0.06, 0, 0, Math.PI / 2);
+            addPart(body, getCyl(0.07, 0.07, 0.24, 8), steelMat, 0.34, 1.54, 0.06, 0, 0, Math.PI / 2);
+            addPart(body, getSphere(0.07, 8, 8), cyanCoil, -0.12, 1.64, 0.31);
+            addPart(body, getSphere(0.07, 8, 8), cyanCoil, 0.12, 1.64, 0.31);
+            // Massive shackled arms
+            const lArm = new THREE.Group(); lArm.position.set(-0.62, 1.24, 0.06);
+            addPart(lArm, getCyl(0.17, 0.15, 0.68, 8), darkGobGreen, 0, -0.32, 0.08);
+            addPart(lArm, getTorus(0.18, 0.045, 6, 12), steelMat, 0, -0.54, 0.08, Math.PI / 2, 0, 0);
+            addPart(lArm, getBox(0.28, 0.28, 0.28), gobGreen, 0, -0.72, 0.1);
+            const rArm = new THREE.Group(); rArm.position.set(0.62, 1.24, 0.06);
+            addPart(rArm, getCyl(0.17, 0.15, 0.68, 8), darkGobGreen, 0, -0.32, 0.08);
+            addPart(rArm, getTorus(0.18, 0.045, 6, 12), steelMat, 0, -0.54, 0.08, Math.PI / 2, 0, 0);
+            addPart(rArm, getBox(0.28, 0.28, 0.28), gobGreen, 0, -0.72, 0.1);
+            body.add(lArm, rArm);
+            root.userData.leftArm = lArm;
+            root.userData.rightArm = rArm;
+            body.scale.setScalar(scale * 1.18);
+        }
+        return root;
+    }
+
+    // --- J6. BOSS BANDIT (TEAL-GOLD ARMORED FOREST GANG LEADER) ---
+    if (id === 'bossbandit') {
+        const tealArmor = getMat(0x0f766e, { metalness: 0.45, roughness: 0.38, tex: 'cloth' });
+        const redHair = getMat(0xef4444, { roughness: 0.72 });
+        const capeMat = getMat(0x451a03, { roughness: 0.8, tex: 'cloth' });
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.18, 0.48, 0);
+        addPart(lLeg, getCyl(0.1, 0.09, 0.46, 8), darkArmor, 0, -0.23, 0);
+        addPart(lLeg, getBox(0.18, 0.14, 0.28), leatherMat, 0, -0.44, 0.04);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.18, 0.48, 0);
+        addPart(rLeg, getCyl(0.1, 0.09, 0.46, 8), darkArmor, 0, -0.23, 0);
+        addPart(rLeg, getBox(0.18, 0.14, 0.28), leatherMat, 0, -0.44, 0.04);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Teal & gold tunic, dark gold-trimmed cape, hip smoke grenades
+        addPart(body, getCyl(0.28, 0.36, 0.68, 10), tealArmor, 0, 0.84, 0);
+        addPart(body, getBox(0.62, 0.14, 0.38), goldMat, 0, 0.62, 0);
+        addPart(body, getBox(0.56, 0.74, 0.1), capeMat, 0, 0.78, -0.28, 0.16, 0, 0);
+        addPart(body, getBox(0.58, 0.08, 0.12), goldMat, 0, 0.42, -0.34);
+        addPart(body, getSphere(0.14, 8, 8), goldMat, -0.34, 1.12, 0);
+        addPart(body, getSphere(0.14, 8, 8), goldMat, 0.34, 1.12, 0);
+        // Two teal smoke grenades clipped to hip!
+        addPart(body, getSphere(0.11, 8, 8), getMat(0x2dd4bf, { emissive: 0x0d9488, emissiveIntensity: 0.6 }), -0.32, 0.62, 0.16);
+        addPart(body, getSphere(0.11, 8, 8), getMat(0x2dd4bf, { emissive: 0x0d9488, emissiveIntensity: 0.6 }), 0.32, 0.62, 0.16);
+        // Head, bandit mask, golden circlet & flowing red ponytail
+        addPart(body, getSphere(0.24, 12, 10), skinMat, 0, 1.38, 0.02);
+        addPart(body, getBox(0.36, 0.16, 0.22), darkArmor, 0, 1.32, 0.14);
+        addPart(body, getTorus(0.23, 0.045, 6, 14), goldMat, 0, 1.5, 0.02, Math.PI / 2, 0, 0);
+        addPart(body, getCone(0.14, 0.56, 8), redHair, 0, 1.32, -0.28, -0.5, 0, 0);
+        // Champion Halo
+        addPart(body, getTorus(0.3, 0.035, 6, 16), goldMat, 0, 1.76, 0, Math.PI / 2, 0, 0);
+        // Arms + Heavy 3-Gold-Banded War Bat!
+        const lArm = new THREE.Group(); lArm.position.set(-0.38, 1.06, 0.06);
+        addPart(lArm, getCyl(0.08, 0.07, 0.42, 7), tealArmor, 0, -0.18, 0.08);
+        const rArm = new THREE.Group(); rArm.position.set(0.38, 1.06, 0.08);
+        addPart(rArm, getCyl(0.08, 0.07, 0.42, 7), tealArmor, 0, -0.14, 0.14, 0.6, 0, 0);
+        addPart(rArm, getCyl(0.06, 0.13, 1.25, 8), woodMat, 0, 0.16, 0.52, 0.65, 0, 0);
+        addPart(rArm, getTorus(0.11, 0.028, 6, 10), goldMat, 0, 0.32, 0.66, 0.65, 0, 0);
+        addPart(rArm, getTorus(0.125, 0.028, 6, 10), goldMat, 0, 0.48, 0.8, 0.65, 0, 0);
+        addPart(rArm, getTorus(0.135, 0.028, 6, 10), goldMat, 0, 0.62, 0.92, 0.65, 0, 0);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        body.scale.setScalar(scale * 1.12);
+        return root;
+    }
+
+    // --- J7. BARBARIAN KING (TOWERING CROWNED TITAN WITH RUNE GAUNTLET & GREATSWORD) ---
+    if (id === 'barbarianking') {
+        const blondeMat = getMat(0xfacc15, { roughness: 0.72 });
+        const bronzeMat = getMat(0xb45309, { metalness: 0.78, roughness: 0.32 });
+        const runeGlow = getMat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 1.6 });
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.28, 0.56, 0);
+        addPart(lLeg, getCyl(0.18, 0.16, 0.52, 8), skinMat, 0, -0.24, 0);
+        addPart(lLeg, getBox(0.28, 0.22, 0.36), leatherMat, 0, -0.46, 0.05);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.28, 0.56, 0);
+        addPart(rLeg, getCyl(0.18, 0.16, 0.52, 8), skinMat, 0, -0.24, 0);
+        addPart(rLeg, getBox(0.28, 0.22, 0.36), leatherMat, 0, -0.46, 0.05);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Muscular bare chest, royal kilt, crown belt, spiked bronze shoulder pauldron
+        addPart(body, getBox(0.92, 0.84, 0.56), skinMat, 0, 1.04, 0);
+        addPart(body, getCyl(0.46, 0.54, 0.42, 10), teamCloth, 0, 0.62, 0);
+        addPart(body, getBox(0.96, 0.16, 0.6), leatherMat, 0, 0.74, 0);
+        addPart(body, getBox(0.24, 0.2, 0.12), goldMat, 0, 0.74, 0.32);
+        // Spiked bronze left pauldron
+        addPart(body, getSphere(0.32, 10, 8), bronzeMat, -0.56, 1.36, 0);
+        addPart(body, getCone(0.08, 0.28, 6), steelMat, -0.78, 1.48, 0, 0, 0, 0.9);
+        addPart(body, getCone(0.08, 0.28, 6), steelMat, -0.64, 1.62, 0, 0, 0, 0.35);
+        // Royal Barbarian Head: blonde hair, iconic mutton-chop mustache & gleaming 5-point Golden Crown!
+        addPart(body, getSphere(0.32, 12, 10), skinMat, 0, 1.68, 0.04);
+        addPart(body, getBox(0.46, 0.14, 0.18), blondeMat, 0, 1.58, 0.28);
+        addPart(body, getBox(0.14, 0.22, 0.14), blondeMat, -0.22, 1.54, 0.22);
+        addPart(body, getBox(0.14, 0.22, 0.14), blondeMat, 0.22, 1.54, 0.22);
+        addPart(body, getCyl(0.3, 0.26, 0.26, 8), goldMat, 0, 1.98, 0.04);
+        addPart(body, getCone(0.08, 0.18, 4), goldMat, -0.18, 2.16, 0.14);
+        addPart(body, getCone(0.08, 0.18, 4), goldMat, 0.18, 2.16, 0.14);
+        addPart(body, getCone(0.09, 0.22, 4), goldMat, 0, 2.18, 0.2);
+        // Champion Halo
+        addPart(body, getTorus(0.38, 0.04, 6, 18), goldMat, 0, 2.34, 0, Math.PI / 2, 0, 0);
+        // Left Arm: Giant Iron Gauntlet with glowing blue rune amulet!
+        const lArm = new THREE.Group(); lArm.position.set(-0.62, 1.24, 0.08);
+        addPart(lArm, getCyl(0.16, 0.15, 0.44, 8), skinMat, 0, -0.18, 0.06);
+        addPart(lArm, getBox(0.34, 0.38, 0.34), darkArmor, 0, -0.48, 0.12);
+        addPart(lArm, getSphere(0.11, 8, 8), runeGlow, -0.14, -0.48, 0.22);
+        // Right Arm: Massive Rune Greatsword!
+        const rArm = new THREE.Group(); rArm.position.set(0.62, 1.24, 0.08);
+        addPart(rArm, getCyl(0.16, 0.15, 0.48, 8), skinMat, 0, -0.2, 0.12);
+        addPart(rArm, getBox(0.56, 0.14, 0.18), goldMat, 0, -0.34, 0.36, 0.45, 0, 0);
+        addPart(rArm, getBox(0.24, 1.55, 0.08), steelMat, 0, 0.26, 0.72, 0.45, 0, 0);
+        addPart(rArm, getBox(0.09, 1.2, 0.1), runeGlow, 0, 0.22, 0.72, 0.45, 0, 0);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        body.scale.setScalar(scale * 1.24);
+        return root;
+    }
+
     // --- K. DETAILED HUMAN, ARMORED MECHA, CASTER, BARBARIAN & GIANT HERO TROOPS ---
     const isPekka = id === 'pekka' || id === 'minipekka' || id === 'megaknight';
     const isCaster = id === 'wizard' || id === 'icewizard' || id === 'ewiz' || id === 'witch' || id === 'nightwitch' || id === 'magicarcher' || id === 'motherwitch';
@@ -2140,6 +2337,13 @@ export function buildProjectile3D(p) {
         addPart(g, getTorus(0.43, 0.055, 6, 14), getMat(0x334155, { metalness: 0.85 }), 0, 0, -0.28);
         addPart(g, getTorus(0.43, 0.055, 6, 14), getMat(0x334155, { metalness: 0.85 }), 0, 0, 0.28);
         addPart(g, getSphere(0.22, 8, 8), getMat(0x4ade80, { emissive: 0x16a34a, emissiveIntensity: 0.4 }), 0, 0.24, 0);
+        return g;
+    }
+
+    if (p.kind === 'snowball') {
+        // Giant Frosty Snowball + Icy Aura!
+        addPart(g, getSphere(0.58, 12, 10), getMat(0xf0f9ff, { emissive: 0x7dd3fc, emissiveIntensity: 0.65, roughness: 0.45 }), 0, 0, 0);
+        addPart(g, getSphere(0.74, 12, 10), getMat(0xbae6fd, { emissive: 0x38bdf8, emissiveIntensity: 0.8, transparent: true, opacity: 0.42, depthWrite: false }), 0, 0, 0, 0, 0, 0, false);
         return g;
     }
 
