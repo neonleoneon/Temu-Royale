@@ -781,6 +781,7 @@ class CrownArenaTests(unittest.TestCase):
                 const { CARD_DEFS } = await import('./js/cards.js');
                 const g = window.game;
                 g.startMatch();
+                g.aiTimer = 999;
                 g.units = [];
                 g.graveyards = [];
 
