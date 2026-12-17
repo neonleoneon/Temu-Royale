@@ -2684,24 +2684,41 @@ export function attachRendererMethods(ClashGame) {
         const nowHudSec = performance.now() * 0.001;
         for (const u of this.units) {
             if (u.hp <= 0) continue;
-            if (u.abilityWindupTimer > 0) {
-                const maxW = Math.max(0.05, u.abilityWindupMax || 1.0);
-                const frac = Math.max(0, Math.min(1, 1 - u.abilityWindupTimer / maxW));
-                drawProjectedRing(u.gx, u.gy, 0.9 + frac * 0.85, `rgba(250, 204, 21, ${(0.18 + frac * 0.2).toFixed(3)})`, '#fde047', false);
-                const wPt = r3d.projectToScreen(u.gx, u.gy, 3.05);
-                if (wPt) {
+            if (u.bkGrabActive && Array.isArray(u.bkGrabTargets)) {
+                const kingPt = r3d.projectToScreen(u.gx, u.gy, 1.45);
+                if (kingPt) {
                     ctx.save();
-                    ctx.font = 'bold 11px Nunito, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillStyle = 'rgba(120, 53, 15, 0.9)';
+                    for (const t of u.bkGrabTargets) {
+                        const enemy = t.unit;
+                        if (!enemy || enemy.hp <= 0) continue;
+                        const ePt = r3d.projectToScreen(enemy.gx, enemy.gy, enemy.def && enemy.def.flying ? 2.0 : 0.8);
+                        if (!ePt) continue;
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.shadowColor = '#0284c7';
+                        ctx.shadowBlur = 12;
+                        ctx.lineWidth = 3.2;
+                        ctx.beginPath();
+                        ctx.moveTo(kingPt.x, kingPt.y);
+                        ctx.lineTo(ePt.x, ePt.y);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+            }
+            if (u.bkSlashAnimTimer > 0) {
+                const alpha = Math.max(0, Math.min(1, u.bkSlashAnimTimer / 0.36));
+                const sPt = r3d.projectToScreen(u.gx, u.gy + (u.bkGrabDir || -1) * 0.9, 1.1);
+                if (sPt) {
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.shadowColor = '#f59e0b';
+                    ctx.shadowBlur = 16;
+                    ctx.lineWidth = 8 * alpha + 2;
+                    const baseAng = (u.bkGrabDir || -1) < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
                     ctx.beginPath();
-                    ctx.roundRect(wPt.x - 24, wPt.y - 22, 48, 16, 6);
-                    ctx.fill();
-                    ctx.strokeStyle = '#fde047';
-                    ctx.lineWidth = 1.5;
+                    ctx.arc(sPt.x, sPt.y, 44 + (1 - alpha) * 18, baseAng - 1.15, baseAng + 1.15);
                     ctx.stroke();
-                    ctx.fillStyle = '#fef08a';
-                    ctx.fillText(`⚡ ${u.abilityWindupTimer.toFixed(1)}s`, wPt.x, wPt.y - 10);
                     ctx.restore();
                 }
             }

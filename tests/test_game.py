@@ -3068,22 +3068,26 @@ class CrownArenaTests(unittest.TestCase):
                 // 3. Barbarian King: 4 enemy cards -> Permanent King Rage + Gauntlet Grab pulls ground & air!
                 g.units = []; g.projectiles = []; g.effects = [];
                 g.playerElixir = 10;
-                const bk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'barbarianking'), 9, 20, 11);
+                const bk = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'barbarianking'), 9, 15, 11);
                 bk.deployTimer = 0;
                 for (let k = 0; k < 4; k++) {
                     g.deployCard('enemy', knightCard, 3, 8, 11);
                 }
                 const bkPermanentRaged = bk.bkRageCharges === 4 && bk.bkPermanentRage === true;
                 g.units = [bk];
-                const grabGround = g.spawnUnit('enemy', knightCard, 13.5, 20, 11);
-                const grabAir = g.spawnUnit('enemy', minionCard, 5.0, 20, 11);
+                const grabGround = g.spawnUnit('enemy', knightCard, 13.5, 15, 11);
+                const grabAir = g.spawnUnit('enemy', minionCard, 5.0, 15, 11);
                 grabGround.deployTimer = 2.0;
                 grabAir.deployTimer = 2.0;
                 const grabGroundHpBefore = grabGround.hp;
                 const grabAirHpBefore = grabAir.hp;
                 const bkActivated = g.activateChampionAbility('player');
-                for (let s = 0; s < 21; s++) g.update(0.05); // 1.0s windup completes
-                const bkPulledGround = Math.hypot(grabGround.gx - bk.gx, grabGround.gy - bk.gy) < 2.5 && grabGround.hp < grabGroundHpBefore && grabGround.stunTimer > 0;
+                for (let s = 0; s < 21; s++) g.update(0.05); // 1.05s: 1.0s windup finishes & starts 0.45s magnetic pull
+                const bkPullStarted = bk.bkGrabActive === true && grabGround.hp === grabGroundHpBefore && grabAir.hp === grabAirHpBefore;
+                for (let s = 0; s < 4; s++) g.update(0.05); // 0.20s mid-pull: troops sliding toward King, not slashed yet
+                const bkPullingMidway = bk.bkGrabActive === true && grabGround.gx < 13.0 && grabGround.hp === grabGroundHpBefore;
+                for (let s = 0; s < 8; s++) g.update(0.05); // pull finishes -> Greatsword slash damages & stuns!
+                const bkPulledGround = bkPullStarted && bkPullingMidway && !bk.bkGrabActive && Math.hypot(grabGround.gx - bk.gx, grabGround.gy - bk.gy) < 2.5 && grabGround.hp < grabGroundHpBefore && grabGround.stunTimer > 0;
                 const bkPulledAir = Math.hypot(grabAir.gx - bk.gx, grabAir.gy - bk.gy) < 2.5 && grabAir.hp < grabAirHpBefore;
 
                 // 4. Monk Pensive Protection reflects Fireball, Rocket, Arrows, Goblin Barrel & Snowball!

@@ -1102,15 +1102,6 @@ export function attachBattleMethods(ClashGame) {
         champ.abilityWindupTimer = windup;
         champ.abilityWindupMax = Math.max(0.05, windup);
         sfx.playCardSpawn(champ.def.id, { team });
-        this.effects.push({
-            type: 'ring',
-            gx: champ.gx,
-            gy: champ.gy,
-            radius: 0.25,
-            maxRadius: 1.65,
-            alpha: 0.9,
-            color: '#fde047'
-        });
 
         if (team === 'player' && !fromRemote && this.isOnlineMatch && this.mpConn && this.mpConn.open) {
             try { this.mpConn.send({ type: 'champion_ability', champCardId: champ.def.id }); } catch (e) {}
@@ -1374,7 +1365,7 @@ export function attachBattleMethods(ClashGame) {
                 color: '#2dd4bf'
             });
         } else if (champ.def.abilityType === 'gauntlet_grab') {
-            // Barbarian King: Gauntlet Grab — pulls ALL enemy ground & air troops within 5.5 tiles right in front of him, stuns & smashes!
+            // Barbarian King: Gauntlet Grab — Phase 1: magnetically pulls ALL enemy ground & air troops within 5.5 tiles smoothly to him, THEN Phase 2: slashes & smashes them!
             const mult = this.getStatMultiplier(champ.level || 1);
             const grabRad = champ.def.abilityGrabRadius || 5.5;
             const grabDmg = Math.round((champ.def.abilityGrabDmg || 563) * mult);
@@ -1383,55 +1374,53 @@ export function attachBattleMethods(ClashGame) {
             const pullX = champ.gx;
             const pullY = Math.max(1.2, Math.min(GRID_H - 1.2, champ.gy + dir * 1.15));
 
+            const grabbed = [];
             let pulledIdx = 0;
             for (const enemy of this.units) {
-                if (enemy.team !== team && enemy.hp > 0 && !enemy.isHidden) {
+                if (enemy.team !== team && enemy.hp > 0 && !enemy.isHidden && enemy.def.type !== 'building') {
                     const d = Math.hypot(enemy.gx - champ.gx, enemy.gy - champ.gy);
-                    if (enemy.def.type === 'building') {
-                        if (d <= 2.6 + enemy.def.radius) {
-                            this.damageEntity(enemy, grabDmg, champ);
-                        }
-                    } else if (d <= grabRad + enemy.def.radius) {
+                    if (d <= grabRad + enemy.def.radius) {
                         const ang = (pulledIdx * 1.15) % (Math.PI * 2);
                         const spread = Math.min(0.85, 0.25 + pulledIdx * 0.08);
-                        enemy.gx = Math.max(0.8, Math.min(GRID_W - 0.8, pullX + Math.cos(ang) * spread));
-                        enemy.gy = Math.max(0.8, Math.min(GRID_H - 0.8, pullY + Math.sin(ang) * spread));
-                        enemy.stunTimer = Math.max(enemy.stunTimer || 0, grabStun);
+                        const destX = Math.max(0.8, Math.min(GRID_W - 0.8, pullX + Math.cos(ang) * spread));
+                        const destY = Math.max(0.8, Math.min(GRID_H - 0.8, pullY + Math.sin(ang) * spread));
+                        grabbed.push({
+                            unit: enemy,
+                            startX: enemy.gx,
+                            startY: enemy.gy,
+                            destX,
+                            destY
+                        });
                         enemy.lockedTarget = null;
                         enemy.isCharged = false;
                         enemy.chargeDist = 0;
                         enemy.isDashing = false;
                         enemy.beamTime = 0;
-                        this.damageEntity(enemy, grabDmg, champ);
                         pulledIdx++;
                     }
                 }
             }
-            for (const t of this.towers) {
-                if (!t.destroyed && t.team !== team && Math.hypot(t.gx - champ.gx, t.gy - champ.gy) <= 2.8 + t.radius) {
-                    this.damageEntity(t, Math.round(grabDmg * 0.5), champ);
-                }
-            }
+
+            champ.bkGrabActive = true;
+            champ.bkGrabDuration = 0.45;
+            champ.bkGrabTimer = 0.45;
+            champ.bkGrabTargets = grabbed;
+            champ.bkGrabPullX = pullX;
+            champ.bkGrabPullY = pullY;
+            champ.bkGrabDir = dir;
+            champ.bkGrabDmg = grabDmg;
+            champ.bkGrabStun = grabStun;
 
             sfx.playCardSpawn(champ.def.id, { team });
-            sfx.playSpellImpact('mega_slam', champ.gx);
+            sfx.playRangedShot('boomerang', champ.gx);
             this.effects.push({
                 type: 'ring',
                 gx: champ.gx,
                 gy: champ.gy,
                 radius: grabRad,
-                maxRadius: 0.6,
-                alpha: 0.95,
-                color: '#f59e0b'
-            });
-            this.effects.push({
-                type: 'explosion',
-                gx: pullX,
-                gy: pullY,
-                radius: 0.3,
-                maxRadius: 2.5,
-                alpha: 1,
-                color: '#fbbf24'
+                maxRadius: 0.7,
+                alpha: 0.9,
+                color: '#38bdf8'
             });
         }
 
@@ -1975,6 +1964,82 @@ export function attachBattleMethods(ClashGame) {
                 if (u.abilityWindupTimer <= 0 && u.hp > 0) {
                     this._executeChampionAbilityEffect(u);
                 }
+            }
+            if (u.bkSlashAnimTimer > 0) u.bkSlashAnimTimer = Math.max(0, u.bkSlashAnimTimer - dt);
+            // Barbarian King: smooth Gauntlet Grab pull -> massive Greatsword Slash & damage!
+            if (u.bkGrabActive) {
+                const dur = Math.max(0.05, u.bkGrabDuration || 0.45);
+                u.bkGrabTimer = Math.max(0, (u.bkGrabTimer || 0) - dt);
+                const rawProg = Math.max(0, Math.min(1, 1 - u.bkGrabTimer / dur));
+                // Smooth ease-out-cubic yank toward Barbarian King's front
+                const eased = 1 - Math.pow(1 - rawProg, 3);
+                const targets = u.bkGrabTargets || [];
+                for (const t of targets) {
+                    const enemy = t.unit;
+                    if (!enemy || enemy.hp <= 0) continue;
+                    enemy.gx = t.startX + (t.destX - t.startX) * eased;
+                    enemy.gy = t.startY + (t.destY - t.startY) * eased;
+                    enemy.stunTimer = Math.max(enemy.stunTimer || 0, 0.16);
+                    enemy.lockedTarget = null;
+                }
+                if (u.bkGrabTimer <= 0) {
+                    u.bkGrabActive = false;
+                    u.bkSlashAnimTimer = 0.36;
+                    const slashX = u.bkGrabPullX !== undefined ? u.bkGrabPullX : u.gx;
+                    const slashY = u.bkGrabPullY !== undefined ? u.bkGrabPullY : u.gy;
+                    const grabDmg = u.bkGrabDmg || 563;
+                    const grabStun = u.bkGrabStun || 0.7;
+                    const hitIds = new Set();
+
+                    // Slash & damage every pulled enemy + anything right in front of Barbarian King!
+                    for (const t of targets) {
+                        const enemy = t.unit;
+                        if (!enemy || enemy.hp <= 0) continue;
+                        enemy.gx = t.destX;
+                        enemy.gy = t.destY;
+                        enemy.stunTimer = Math.max(enemy.stunTimer || 0, grabStun);
+                        enemy.lockedTarget = null;
+                        hitIds.add(enemy.uid);
+                        this.damageEntity(enemy, grabDmg, u);
+                    }
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && !hitIds.has(enemy.uid)) {
+                            if (Math.hypot(enemy.gx - slashX, enemy.gy - slashY) <= 2.4 + (enemy.def.radius || 0.4)) {
+                                if (enemy.def.type !== 'building') {
+                                    enemy.stunTimer = Math.max(enemy.stunTimer || 0, grabStun);
+                                }
+                                this.damageEntity(enemy, grabDmg, u);
+                            }
+                        }
+                    }
+                    for (const t of this.towers) {
+                        if (!t.destroyed && t.team !== u.team && Math.hypot(t.gx - u.gx, t.gy - u.gy) <= 2.8 + t.radius) {
+                            this.damageEntity(t, Math.round(grabDmg * 0.5), u);
+                        }
+                    }
+                    u.bkGrabTargets = null;
+                    sfx.playMeleeHit('heavy', u.gx);
+                    sfx.playSpellImpact('mega_slam', slashX);
+                    this.effects.push({
+                        type: 'explosion',
+                        gx: slashX,
+                        gy: slashY,
+                        radius: 0.3,
+                        maxRadius: 2.6,
+                        alpha: 1,
+                        color: '#fbbf24'
+                    });
+                    this.effects.push({
+                        type: 'ring',
+                        gx: slashX,
+                        gy: slashY,
+                        radius: 0.35,
+                        maxRadius: 2.9,
+                        alpha: 0.95,
+                        color: '#f59e0b'
+                    });
+                }
+                continue;
             }
             if (u.cursedTimer > 0) u.cursedTimer = Math.max(0, u.cursedTimer - dt);
             if (u.cloakTimer > 0) {

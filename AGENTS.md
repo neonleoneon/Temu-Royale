@@ -79,12 +79,12 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.54`)
+## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.55`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.53`, including 87 cards, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Multi-Champion Ability Buttons + Authentic 1.0s Activation Delay (`v1.0.54`, `index.html`, `js/battle.js`, `js/renderer.js`, `js/bot-ai.js`, `js/multiplayer.js`, `tests/test_game.py`)**:
-    - **One Ability Button per Active Champion**: Replaced the single Champion ability button with `#champion-ability-bar` (`#champion-ability-btn` + `#champion-ability-extra`) powered by `getActiveChampions()`, so deploying 2+ Champions simultaneously renders a dedicated clickable ability button for **every** active Champion on the arena (each independently showing its icon, label, charge count, cost, windup, and cooldown). Online 1v1 sync (`champCardId`) and Bot AI also activate multiple Champions independently.
-    - **Authentic 1.0-Second Activation Delay (Windup)**: Pressing any Champion ability button now immediately spends Elixir and starts a `1.0s` Clash Royale activation windup (`abilityWindupTimer`) before executing `_executeChampionAbilityEffect()` — complete with a live `⚡ 1.0s` golden countdown on the button and an expanding golden cast ring + `⚡ 1.0s` badge above the Champion on the arena (canceling cleanly if the Champion dies during windup).
+  - All core systems (`v1.0.0`–`v1.0.54`, including 87 cards, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Clean Ability Activation + Barbarian King Magnetic Pull → Greatsword Slash (`v1.0.55`, `js/battle.js`, `js/renderer.js`, `tests/test_game.py`)**:
+    - **Removed Yellow Windup Circle & Timer on Arena**: Removed the floating yellow ring & `⚡ Xs` timer badge from Champions during the 1.0s ability activation windup (preserving the authentic 1.0s activation delay and button countdown cleanly without arena visual clutter).
+    - **Barbarian King — Smooth Gauntlet Pull → Heavy Greatsword Slash**: Upgraded **Handschuh-Griff (*Gauntlet Grab*)** from an instant teleport to a dramatic 2-stage attack: Phase 1 (`0.45s`) visibly pulls all enemy ground & air troops within `5.5` tiles smoothly across the arena to Barbarian King's front with glowing cyan energy tether beams; Phase 2 then unleashes a sweeping golden Greatsword cleave arc (`bkSlashAnimTimer`) that deals the full area slash damage & `0.7s` stun once the enemies arrive.
     - Verified with **29/29** automated Playwright + Node ESM syntax tests passing.
 
 ---
