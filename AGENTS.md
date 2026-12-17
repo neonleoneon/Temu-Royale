@@ -79,17 +79,15 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.51`)
+## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.52`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.50`, including 80 cards, detailed 3D & 2D card graphics overhaul for all buildings/troops/Champions, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **4 New Champion Cards + Guardian & Detailed 3D Models (`v1.0.51`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer.js`, `js/card-audio.js`, `js/i18n-data.js`, `js/bot-ai.js`, `tests/test_game.py`)**:
-    - **84 Cards Total (6 Champions)**: Added **Skelettkönig (`skeletonking`)**, **Mächtiger Bergmann (`mightyminer`)**, **Mönch (`monk`)**, and **Kleiner Prinz (`littleprince`)** + his summoned **Wächterin (`guardian`)** sub-unit — all starting at Level 11 and fitting into the 2 yellow Champion deck slots.
-    - **Authentic Champion Abilities & Passives**:
-      - **Skeleton King (`soul_summoning`, 2 Elixir)**: Harvests souls from nearby fallen troops (up to 16, shown via glowing cyan soul ring) and summons 6–14 Skeletons in a ring.
-      - **Mighty Miner (`explosive_escape`, 1 Elixir)**: Ramping Inferno Drill (`isInferno: true`), drops a ticking explosive bomb and burrows underground to the exact mirrored opposite lane (`gx = GRID_W - gx`).
-      - **Monk (`pensive_protection`, 1 Elixir)**: 3-hit martial-arts combo knockback + 4s golden meditation dome (`-80%` damage taken & reflects incoming enemy projectiles right back at the enemy!).
-      - **Little Prince (`royal_rescue`, 3 Elixir)**: Ramping rapid-fire crossbow + summons the heavily armored **Guardian** right in front of him with a knockback shockwave.
-    - **Rich Multi-Part 3D & 2D Models**: Bespoke 3D models (`20–30+` meshes each) and 2D fallbacks for all 4 new Champions + Guardian, plus 3D HUD overlay rings (Monk golden meditation dome & Skeleton King soul aura), German voice lines, 5-language i18n, and smart Bot AI ability triggers.
+  - All core systems (`v1.0.0`–`v1.0.51`, including 84 cards, 6 Champions + Guardian, detailed 3D & 2D card graphics overhaul for all buildings/troops/Champions, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Authentic Clash Royale Mechanics for All 6 Champions (`v1.0.52`, `js/cards.js`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `tests/test_game.py`)**:
+    - **Mighty Miner**: Fixed `isInferno` integration so his Inferno Drill genuinely ramps across all 3 Clash Royale heat stages (`1× → 3× → 9.5×` DPS over time with escalating 3D heat beam & sound, resetting on stun/retarget); **Explosive Escape** now drops a ticking bomb AND smoothly burrows underground (`mmBurrowActive`, untargetable/invulnerable with a visible dirt trail) across the arena to the mirrored opposite lane.
+    - **Skeleton King**: Added `meleeSplashRadius: 1.35` so his club swings splash ground enemies; harvests souls from **any** non-building troop dying anywhere in the arena (up to 16, shown via glowing cyan soul ring + live `👻 X/16` badge); **Soul Summoning** now creates a **Graveyard-style cyan summoning ring** (`isSoulSummoning`) spawning **6–16 Skeletons one-by-one over time** (`0.34s` interval) instead of all at once!
+    - **Monk**: Upgraded 3rd Super Palm Strike to `2.5×` damage + `1.8`-tile knockback with golden chi ring; **Pensive Protection** now reflects **both** incoming enemy projectiles AND **The Log** backwards while granting `-80%` damage reduction.
+    - **Little Prince & Guardian**: Little Prince's rapid-fire ramp now properly resets whenever he moves; **Royal Rescue** spawns Guardian behind him (`guardianChargeActive`) so she **physically charges forward** (`13.5 tiles/sec`) past him, knocking back & damaging every ground enemy along her lane.
+    - **Golden Knight & Archer Queen**: Golden Knight is now invulnerable mid-dash (`gkDashActive`), and Archer Queen's **Cloaking Cape** immediately drops all enemy unit & tower target locks (`lockedTarget = null`).
     - Verified with **27/27** automated Playwright + Node ESM syntax tests passing.
 
 ---

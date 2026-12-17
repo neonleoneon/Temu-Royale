@@ -1443,9 +1443,10 @@ export class Arena3DRenderer {
         }
 
         for (const gyz of game.graveyards) {
-            addSpellZone(gyz.gx, gyz.gy, gyz.radius, 0x581c87, 0xc084fc, 0.46);
-            // 6 miniature 3D cursed stone gravestones around the Graveyard perimeter!
-            const gravMat = getMat(0x94a3b8, { roughness: 0.9, tex: 'stone', emissive: 0x6b21a8, emissiveIntensity: 0.35 });
+            const isSoul = Boolean(gyz.isSoulSummoning);
+            addSpellZone(gyz.gx, gyz.gy, gyz.radius, isSoul ? 0x0f766e : 0x581c87, isSoul ? 0x5eead4 : 0xc084fc, 0.48);
+            // 6 miniature 3D cursed stone gravestones around the perimeter!
+            const gravMat = getMat(0x94a3b8, { roughness: 0.9, tex: 'stone', emissive: isSoul ? 0x14b8a6 : 0x6b21a8, emissiveIntensity: 0.45 });
             for (let k = 0; k < 6; k++) {
                 const ang = (k / 6) * Math.PI * 2 + 0.3;
                 const gx = gyz.gx + Math.cos(ang) * (gyz.radius * 0.78);

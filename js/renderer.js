@@ -2666,8 +2666,22 @@ export function attachRendererMethods(ClashGame) {
                 drawProjectedRing(u.gx, u.gy, 1.45, null, '#ffffff', true);
             }
             if (u.def.id === 'skeletonking' && (u.soulCount || 0) > 0) {
-                const soulRatio = Math.min(1, u.soulCount / (u.def.abilityMaxSouls || 16));
+                const maxSouls = u.def.abilityMaxSouls || 16;
+                const soulRatio = Math.min(1, u.soulCount / maxSouls);
                 drawProjectedRing(u.gx, u.gy, 1.15 + soulRatio * 0.45, `rgba(45, 212, 191, ${(0.12 + soulRatio * 0.16).toFixed(3)})`, '#2dd4bf', true);
+                const sPt = r3d.projectToScreen(u.gx, u.gy, 3.0);
+                if (sPt) {
+                    ctx.save();
+                    ctx.font = 'bold 11px Nunito, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+                    ctx.beginPath();
+                    ctx.roundRect(sPt.x - 24, sPt.y - 22, 48, 16, 6);
+                    ctx.fill();
+                    ctx.fillStyle = '#5eead4';
+                    ctx.fillText(`👻 ${u.soulCount}/${maxSouls}`, sPt.x, sPt.y - 10);
+                    ctx.restore();
+                }
             }
             if (u.def.reflectZapDmg > 0 && u.deployTimer <= 0) {
                 const eRad = u.def.reflectRadius || 2.8;

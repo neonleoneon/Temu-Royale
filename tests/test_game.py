@@ -2840,31 +2840,50 @@ class CrownArenaTests(unittest.TestCase):
 
                 g.startMatch({ mode: 'solo' });
 
-                // 1. Skeleton King: harvest souls + Soul Summoning spawns >= 6 Skeletons!
+                // 1. Skeleton King: arena-wide soul collection + Graveyard-style Soul Summoning OVER TIME!
                 g.units = [];
+                g.graveyards = [];
                 g.playerElixir = 10;
                 const sk = g.spawnUnit('player', byId('skeletonking'), 5.0, 20.0, 11);
                 sk.deployTimer = 0;
-                const fodder = g.spawnUnit('enemy', byId('skeletons'), 5.5, 19.0, 11);
-                g.damageEntity(fodder, 9999, sk);
-                const soulsAfterKill = sk.soulCount || 0;
+                const farFodder = g.spawnUnit('enemy', byId('skeletons'), 14.0, 8.0, 11);
+                g.damageEntity(farFodder, 9999, null);
+                const soulsAfterFarKill = sk.soulCount || 0;
                 sk.soulCount = 6;
                 const skActivated = g.activateChampionAbility('player');
-                const spawnedSkels = g.units.filter(u => u.team === 'player' && u.def.id === 'skeleton_token').length;
+                const skInstantSkels = g.units.filter(u => u.team === 'player' && u.def.id === 'skeleton_token').length;
+                const skCreatedGraveyard = g.graveyards.some(z => z.isSoulSummoning && z.remainingSpawns === 12);
+                for (let step = 0; step < 30; step++) g.update(0.05); // 1.5s elapsed
+                const skGradualSkels = g.units.filter(u => u.team === 'player' && u.def.id === 'skeleton_token').length;
 
-                // 2. Mighty Miner: Explosive Escape drops bomb & burrows to mirrored opposite lane!
+                // 2. Mighty Miner: 3-stage Inferno Drill damage ramp + underground Explosive Escape burrow!
                 g.units = [];
                 g.pendingSpells = [];
+                g.graveyards = [];
                 g.playerElixir = 10;
                 const mm = g.spawnUnit('player', byId('mightyminer'), 4.0, 19.0, 11);
                 mm.deployTimer = 0;
-                const mmActivated = g.activateChampionAbility('player');
-                const mmSwappedLane = Math.abs(mm.gx - 14.0) < 0.2;
-                const mmDroppedBomb = g.pendingSpells.length >= 1;
+                const giantTarget = g.spawnUnit('enemy', byId('giant'), 4.0, 18.0, 11);
+                mm.beamTime = 0.2;
+                const hpBeforeStage1 = giantTarget.hp;
+                g.performAttack(mm, giantTarget);
+                const stage1Dmg = hpBeforeStage1 - giantTarget.hp;
+                mm.beamTime = 4.5;
+                const hpBeforeStage3 = giantTarget.hp;
+                g.performAttack(mm, giantTarget);
+                const stage3Dmg = hpBeforeStage3 - giantTarget.hp;
+                const mmInfernoRamped = stage3Dmg > stage1Dmg * 5;
 
-                // 3. Monk: Pensive Protection (-80% DR + reflects enemy projectile!)
+                const mmActivated = g.activateChampionAbility('player');
+                const mmBurrowing = Boolean(mm.mmBurrowActive && mm.isHidden);
+                const mmDroppedBomb = g.pendingSpells.length >= 1;
+                for (let step = 0; step < 25; step++) g.update(0.05); // 1.25s burrow travel
+                const mmSwappedLane = !mm.mmBurrowActive && Math.abs(mm.gx - 14.0) < 0.25;
+
+                // 3. Monk: Pensive Protection (-80% DR + reflects enemy projectile AND The Log!)
                 g.units = [];
                 g.projectiles = [];
+                g.logs = [];
                 g.playerElixir = 10;
                 const monk = g.spawnUnit('player', byId('monk'), 9.0, 20.0, 11);
                 monk.deployTimer = 0;
@@ -2876,18 +2895,26 @@ class CrownArenaTests(unittest.TestCase):
                     team: 'enemy', x: 9.0, y: 19.4, sx: 9.0, sy: 10.0, tx: 9.0, ty: 20.0,
                     speed: 10, dmg: 200, color: '#ef4444', target: monk
                 });
+                g.logs.push({
+                    team: 'enemy', gx: 9.0, gy: 19.3, dir: 1, speed: 6.5, width: 3.9,
+                    distLeft: 8.0, dmg: 240, towerDmg: 70, hitIds: new Set()
+                });
                 g.update(0.02);
                 const monkReflectedProj = g.projectiles.some(p => p.reflectedByMonk && p.team === 'player');
+                const monkReflectedLog = g.logs.some(lg => lg.reflectedByMonk && lg.team === 'player' && lg.dir === -1);
 
-                // 4. Little Prince: Royal Rescue summons armored Guardian & knocks back enemy!
+                // 4. Little Prince: Royal Rescue spawns Guardian behind him who physically charges forward & knocks back!
                 g.units = [];
+                g.logs = [];
                 g.playerElixir = 10;
                 const lp = g.spawnUnit('player', byId('littleprince'), 9.0, 21.0, 11);
                 lp.deployTimer = 0;
                 const foe = g.spawnUnit('enemy', byId('knight'), 9.0, 19.2, 11);
                 const foeYBefore = foe.gy;
                 const lpActivated = g.activateChampionAbility('player');
-                const guardianSpawned = g.units.some(u => u.team === 'player' && u.def.id === 'guardian');
+                const guard = g.units.find(u => u.team === 'player' && u.def.id === 'guardian');
+                const guardianCharging = Boolean(guard && guard.guardianChargeActive);
+                for (let step = 0; step < 15; step++) g.update(0.04); // 0.6s charge travel
                 const guardianKnockedBack = foe.gy < foeYBefore - 0.5;
 
                 // Verify 2D render works cleanly for all 5 new units
@@ -2901,17 +2928,22 @@ class CrownArenaTests(unittest.TestCase):
                     allPresent,
                     startLevelsOk,
                     meshes,
-                    soulsAfterKill,
+                    soulsAfterFarKill,
                     skActivated,
-                    spawnedSkels,
+                    skInstantSkels,
+                    skCreatedGraveyard,
+                    skGradualSkels,
+                    mmInfernoRamped,
                     mmActivated,
+                    mmBurrowing,
                     mmSwappedLane,
                     mmDroppedBomb,
                     monkActivated,
                     monkTookReducedDmg,
                     monkReflectedProj,
+                    monkReflectedLog,
                     lpActivated,
-                    guardianSpawned,
+                    guardianCharging,
                     guardianKnockedBack
                 };
             }""")
@@ -2923,17 +2955,22 @@ class CrownArenaTests(unittest.TestCase):
             self.assertGreaterEqual(res["meshes"]["monk"], 24)
             self.assertGreaterEqual(res["meshes"]["littleprince"], 18)
             self.assertGreaterEqual(res["meshes"]["guardian"], 16)
-            self.assertGreaterEqual(res["soulsAfterKill"], 1)
+            self.assertGreaterEqual(res["soulsAfterFarKill"], 1)
             self.assertTrue(res["skActivated"])
-            self.assertGreaterEqual(res["spawnedSkels"], 9)
+            self.assertEqual(res["skInstantSkels"], 0)
+            self.assertTrue(res["skCreatedGraveyard"])
+            self.assertGreaterEqual(res["skGradualSkels"], 3)
+            self.assertTrue(res["mmInfernoRamped"])
             self.assertTrue(res["mmActivated"])
+            self.assertTrue(res["mmBurrowing"])
             self.assertTrue(res["mmSwappedLane"])
             self.assertTrue(res["mmDroppedBomb"])
             self.assertTrue(res["monkActivated"])
             self.assertTrue(res["monkTookReducedDmg"])
             self.assertTrue(res["monkReflectedProj"])
+            self.assertTrue(res["monkReflectedLog"])
             self.assertTrue(res["lpActivated"])
-            self.assertTrue(res["guardianSpawned"])
+            self.assertTrue(res["guardianCharging"])
             self.assertTrue(res["guardianKnockedBack"])
             self._assert_clean(errors, failed_local)
         finally:
