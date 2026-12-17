@@ -993,6 +993,60 @@ export const CARD_AUDIO_PROFILES = {
             cue(90, () => sfx.playChime('E5', '8n', -9));
             cue(150, () => sfx.playWhoosh('16n', 2200, -11));
         }
+    },
+    skeletonking: {
+        attackStyle: 'heavy',
+        voiceLine: 'Erhebt euch!',
+        voicePitch: 0.72,
+        voiceRate: 0.92,
+        playSpawn(sfx) {
+            sfx.playBrass(['D2', 'F2', 'A2'], '4n', -6);
+            cue(95, () => sfx.playRattle(1100, '16n', -8));
+            cue(165, () => sfx.playChime('D4', '8n', -10));
+        }
+    },
+    mightyminer: {
+        attackStyle: 'heavy',
+        voiceLine: 'Mächtiger Bergmann!',
+        voicePitch: 0.85,
+        voiceRate: 1.0,
+        playSpawn(sfx) {
+            sfx.playBoom('E2', '8n', -7);
+            cue(75, () => sfx.playMetal('A3', '16n', -8));
+            cue(150, () => sfx.playBrass(['A3', 'C#4', 'E4'], '8n', -8));
+        }
+    },
+    monk: {
+        attackStyle: 'sword',
+        voiceLine: 'Innere Ruhe!',
+        voicePitch: 0.82,
+        voiceRate: 0.9,
+        playSpawn(sfx) {
+            sfx.playChime('C4', '4n', -6);
+            cue(95, () => sfx.playChime('G4', '4n', -7));
+            cue(180, () => sfx.playChime('C5', '8n', -9));
+        }
+    },
+    littleprince: {
+        attackStyle: 'arrow',
+        voiceLine: 'Wächterin, zu mir!',
+        voicePitch: 1.38,
+        voiceRate: 1.15,
+        playSpawn(sfx) {
+            sfx.playBrass(['C4', 'E4', 'G4'], '8n', -8);
+            cue(80, () => sfx.playChime('C5', '16n', -9));
+            cue(145, () => sfx.playWhoosh('16n', 2100, -11));
+        }
+    },
+    guardian: {
+        attackStyle: 'lance',
+        voiceLine: 'Beschützt den Prinzen!',
+        voicePitch: 1.12,
+        voiceRate: 1.05,
+        playSpawn(sfx) {
+            sfx.playMetal('G4', '8n', -7);
+            cue(75, () => sfx.playBrass(['G3', 'B3', 'D4'], '8n', -7));
+        }
     }
 };
 

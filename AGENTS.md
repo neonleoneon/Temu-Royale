@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (26 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (27 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,14 +79,18 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-15 — `v1.0.50`)
+## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.51`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.49`, including 80 cards, Elite Barbarians, 2 Champions with 2 yellow Champion deck slots & in-game Champion abilities, Tactical Clash Royale Bot AI with 15 meta decks / 4-3 pulls / kiting / King Tower activation, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Detailed 3D & 2D Card Graphics Overhaul (`v1.0.50`, `js/models-3d.js`, `js/renderer.js`, `tests/test_game.py`)**:
-    - **All 11 Buildings Upgraded (`buildBuilding3D`)**: Multi-layered plinths, spoked iron-rimmed Cannon wheels + stacked cannonballs, Bomb Tower battlements + wooden ladder + goggled Skeleton bombardier + bomb barrel, Inferno Tower magma ribs + double-ring Eye of Fire, Tesla split trapdoor + 4 stepped copper coils + grounding rods, X-Bow recurve limbs + taut bowstring + loaded glowing bolt + winch, Mortar elevation gear + stacked shells, Elixir Collector glass vat + glowing liquid core + brass pump piston, Tombstone skull relief + wrought-iron fence + eerie spirit mist + reaching skeleton hand, Goblin Cage corner posts + gold padlock + mohawked Brawler, and Goblin/Barbarian Huts with log corners & mounted crossed spears / broadswords + Viking shield.
-    - **All Troops & Champions Upgraded (`buildTroop3D`)**: Added unmistakable iconic details for previously generic cards — **Electro Giant** (twin Tesla-coil zap backpack + glowing blue steampunk goggles + conductive gauntlets), **Mother Witch** (crooked pointed witch hat with gold buckle + silver hair + glowing magenta hex-ring staff), **Elite Barbarians** (horned iron Viking helmets + nose guards + spiked pauldrons + chest harness), **Princess** (3-point golden tiara + chestnut hair + blazing fire arrow), **Magic Archer** (white hooded cowl + glowing cyan magic arrow), **Golden Knight & Archer Queen** (layered winged pauldrons, emerald-gem tiara, 4-bolt emerald X-Bow gauntlet), plus richer **Balloon**, **Dragons/Lava Hound**, **Sparky**, **P.E.K.K.A / Mini P.E.K.K.A / Mega Knight**, **Wizards/Witches**, **Musketeer**, **Hunter**, **Executioner**, **Valkyrie**, **Royal Giant**, **Royal/Cursed Hogs**, and **Flying Machine**.
-    - **2D Canvas Fallback Upgraded (`js/renderer.js`)**: Added bespoke 2D models for Electro Giant, Mother Witch, Elite Barbarians, Barbarians, Golden Knight, Archer Queen, Flying Machine, Royal/Cursed Hogs, Bats, Ice/Electro/Heal Spirits, Ice Golem, Golemite, Wall Breakers, Bomber, Royal Ghost, and Goblin Giant.
-    - Verified with **26/26** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.50`, including 80 cards, detailed 3D & 2D card graphics overhaul for all buildings/troops/Champions, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **4 New Champion Cards + Guardian & Detailed 3D Models (`v1.0.51`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer.js`, `js/card-audio.js`, `js/i18n-data.js`, `js/bot-ai.js`, `tests/test_game.py`)**:
+    - **84 Cards Total (6 Champions)**: Added **Skelettkönig (`skeletonking`)**, **Mächtiger Bergmann (`mightyminer`)**, **Mönch (`monk`)**, and **Kleiner Prinz (`littleprince`)** + his summoned **Wächterin (`guardian`)** sub-unit — all starting at Level 11 and fitting into the 2 yellow Champion deck slots.
+    - **Authentic Champion Abilities & Passives**:
+      - **Skeleton King (`soul_summoning`, 2 Elixir)**: Harvests souls from nearby fallen troops (up to 16, shown via glowing cyan soul ring) and summons 6–14 Skeletons in a ring.
+      - **Mighty Miner (`explosive_escape`, 1 Elixir)**: Ramping Inferno Drill (`isInferno: true`), drops a ticking explosive bomb and burrows underground to the exact mirrored opposite lane (`gx = GRID_W - gx`).
+      - **Monk (`pensive_protection`, 1 Elixir)**: 3-hit martial-arts combo knockback + 4s golden meditation dome (`-80%` damage taken & reflects incoming enemy projectiles right back at the enemy!).
+      - **Little Prince (`royal_rescue`, 3 Elixir)**: Ramping rapid-fire crossbow + summons the heavily armored **Guardian** right in front of him with a knockback shockwave.
+    - **Rich Multi-Part 3D & 2D Models**: Bespoke 3D models (`20–30+` meshes each) and 2D fallbacks for all 4 new Champions + Guardian, plus 3D HUD overlay rings (Monk golden meditation dome & Skeleton King soul aura), German voice lines, 5-language i18n, and smart Bot AI ability triggers.
+    - Verified with **27/27** automated Playwright + Node ESM syntax tests passing.
 
 ---
 

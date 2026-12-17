@@ -2377,6 +2377,61 @@ export function attachRendererMethods(ClashGame) {
                 ctx.fillStyle = '#10b981';
                 ctx.fillRect(cx + r * 0.45, cy - r * 0.55 + bob, r * 0.75, r * 0.24);
             }
+        } else if (id === 'skeletonking' || id === 'mightyminer' || id === 'monk' || id === 'littleprince' || id === 'guardian') {
+            if (id !== 'guardian') {
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.95)';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.arc(cx, cy + bob, r * 1.18, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            if (id === 'skeletonking') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.45 + bob, r * 0.56, '#f1f5f9', '#cbd5e1', '#475569');
+                ctx.fillStyle = '#14b8a6';
+                ctx.fillRect(cx - r * 0.25, cy - r * 0.52 + bob, 4, 4);
+                ctx.fillRect(cx + r * 0.12, cy - r * 0.52 + bob, 4, 4);
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(cx - r * 0.44, cy - r * 1.05 + bob, r * 0.88, r * 0.28);
+            } else if (id === 'mightyminer') {
+                ctx.fillStyle = '#b45309';
+                ctx.beginPath();
+                ctx.arc(cx, cy - r * 0.62 + bob, r * 0.52, Math.PI, 0);
+                ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(cx, cy - r * 0.8 + bob, r * 0.18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.moveTo(cx + r * 0.45, cy - r * 0.4 + bob);
+                ctx.lineTo(cx + r * 1.35, cy - r * 0.15 + bob);
+                ctx.lineTo(cx + r * 0.45, cy + r * 0.1 + bob);
+                ctx.closePath();
+                ctx.fill();
+            } else if (id === 'monk') {
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(cx - r * 0.55, cy - r * 0.3 + bob, r * 1.1, r * 0.85);
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(cx - r * 0.32, cy - r * 0.35 + bob, r * 0.64, r * 0.28);
+                if (u.monkReflectTimer > 0) {
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy + bob, r * 1.45, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            } else if (id === 'littleprince') {
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(cx - r * 0.42, cy - r * 1.08 + bob, r * 0.84, r * 0.34);
+                ctx.fillStyle = '#60a5fa';
+                ctx.fillRect(cx + r * 0.42, cy - r * 0.5 + bob, r * 0.65, r * 0.22);
+            } else {
+                // Guardian
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(cx - r * 0.85, cy - r * 0.65 + bob, r * 0.45, r * 0.95);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(cx - r * 0.18, cy - r * 1.25 + bob, r * 0.36, r * 0.45);
+            }
         } else if (id === 'flyingmachine') {
             // Wooden Barrel + Spinning Brass Propeller Rotor + Side Wings!
             ctx.fillStyle = '#b45309';
@@ -2605,6 +2660,15 @@ export function attachRendererMethods(ClashGame) {
         const nowHudSec = performance.now() * 0.001;
         for (const u of this.units) {
             if (u.hp <= 0) continue;
+            if (u.monkReflectTimer > 0) {
+                const pulse = 0.82 + Math.sin(nowHudSec * 10) * 0.18;
+                drawProjectedRing(u.gx, u.gy, 1.75, `rgba(250, 204, 21, ${(0.24 * pulse).toFixed(3)})`, '#fde047', false);
+                drawProjectedRing(u.gx, u.gy, 1.45, null, '#ffffff', true);
+            }
+            if (u.def.id === 'skeletonking' && (u.soulCount || 0) > 0) {
+                const soulRatio = Math.min(1, u.soulCount / (u.def.abilityMaxSouls || 16));
+                drawProjectedRing(u.gx, u.gy, 1.15 + soulRatio * 0.45, `rgba(45, 212, 191, ${(0.12 + soulRatio * 0.16).toFixed(3)})`, '#2dd4bf', true);
+            }
             if (u.def.reflectZapDmg > 0 && u.deployTimer <= 0) {
                 const eRad = u.def.reflectRadius || 2.8;
                 const pulse = 0.8 + Math.sin(nowHudSec * 9) * 0.2;

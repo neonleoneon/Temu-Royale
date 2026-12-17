@@ -937,11 +937,36 @@ function shouldActivateBotChampionAbility(game, aiChamp) {
         return false;
     }
 
-    if (aiChamp.def.abilityType === 'cloak_rapid') {
+    if (aiChamp.def.abilityType === 'cloaking_cape' || aiChamp.def.abilityType === 'cloak_rapid') {
         // Archer Queen: cloak when under fire / engaging enemies within 5.5 tiles OR locking onto a player tower!
         const nearbyEnemy = playerUnits.some(u => Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 5.5);
         const nearTower = playerTowers.some(t => Math.hypot(t.gx - aiChamp.gx, t.gy - aiChamp.gy) <= 5.8);
         return nearbyEnemy || nearTower || aiChamp.hp < (aiChamp.maxHp || 1) * 0.75;
+    }
+
+    if (aiChamp.def.abilityType === 'soul_summoning') {
+        // Skeleton King: summon skeletons when holding >=6 souls OR near a player tower!
+        const nearTower = playerTowers.some(t => Math.hypot(t.gx - aiChamp.gx, t.gy - aiChamp.gy) <= 6.5);
+        return (aiChamp.soulCount || 0) >= 6 || nearTower || aiChamp.hp < (aiChamp.maxHp || 1) * 0.45;
+    }
+
+    if (aiChamp.def.abilityType === 'explosive_escape') {
+        // Mighty Miner: swap lanes & bomb when surrounded by >=2 ground enemies or under half HP!
+        const nearbyGround = playerUnits.filter(u => !u.def.flying && Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 3.0);
+        return nearbyGround.length >= 2 || aiChamp.hp < (aiChamp.maxHp || 1) * 0.45;
+    }
+
+    if (aiChamp.def.abilityType === 'pensive_protection') {
+        // Monk: reflect when ranged enemies or projectiles are nearby or approaching a player tower!
+        const nearbyRanged = playerUnits.some(u => (u.def.range || 0) >= 3.5 && Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 6.5);
+        const nearTower = playerTowers.some(t => Math.hypot(t.gx - aiChamp.gx, t.gy - aiChamp.gy) <= 6.5);
+        return nearbyRanged || nearTower || aiChamp.hp < (aiChamp.maxHp || 1) * 0.55;
+    }
+
+    if (aiChamp.def.abilityType === 'royal_rescue') {
+        // Little Prince: summon Guardian when enemies get close (<4.5 tiles) or crossing the river!
+        const closeThreat = playerUnits.some(u => Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 4.5);
+        return closeThreat || aiChamp.gy >= RIVER_Y + 1.0;
     }
 
     return playerUnits.some(u => Math.hypot(u.gx - aiChamp.gx, u.gy - aiChamp.gy) <= 5.5);

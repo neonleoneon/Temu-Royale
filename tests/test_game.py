@@ -272,7 +272,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(result["cardCount"], 80)
+            self.assertEqual(result["cardCount"], 84)
             self.assertEqual(result["deckLen"], 8)
             self.assertEqual(result["playerName"], "TestKing")
             self.assertTrue(result["freeChestClaimed"])
@@ -570,7 +570,7 @@ class CrownArenaTests(unittest.TestCase):
                 return count;
             }""")
 
-            self.assertEqual(deployed_count, 80)
+            self.assertEqual(deployed_count, 84)
             self._assert_clean(errors, failed_local)
         finally:
             if owns:
@@ -1237,7 +1237,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 80)
+            self.assertEqual(res["totalCards"], 84)
             self.assertEqual(res["missing"], [])
             self.assertGreaterEqual(res["voiceLineCount"], 38)
             self.assertTrue(res["toggledVoice"])
@@ -1705,7 +1705,7 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["replied"])
             self.assertTrue(res["playerSeesReply"])
             self.assertTrue(res["toolsVisible"])
-            self.assertEqual(res["cardSelectOptions"], 81)
+            self.assertEqual(res["cardSelectOptions"], 85)
             self.assertTrue(res["selfGiftSent"])
             self.assertTrue(res["popupOpen"])
             self.assertIn("Admin-Geschenk", res["popupMsg"])
@@ -2542,9 +2542,9 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 80)
+            self.assertEqual(res["totalCards"], 84)
             self.assertTrue(res["allPresent"])
-            self.assertEqual(res["championCount"], 2)
+            self.assertEqual(res["championCount"], 6)
             self.assertEqual(res["gkStartLv"], 11)
             self.assertEqual(res["aqStartLv"], 11)
             self.assertEqual(res["champSlotCount"], 2)
@@ -2802,6 +2802,139 @@ class CrownArenaTests(unittest.TestCase):
             self.assertGreaterEqual(res["goblincage"], 30)
             self.assertGreaterEqual(res["sparky"], 22)
             self.assertGreaterEqual(res["balloon"], 20)
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_four_new_champions_abilities_and_3d_models(self):
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, GUARDIAN_UNIT_DEF } = await import('./js/cards.js');
+                const { buildTroop3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+
+                const byId = (id) => CARD_DEFS.find(c => c.id === id);
+                const newIds = ['skeletonking', 'mightyminer', 'monk', 'littleprince'];
+                const allPresent = newIds.every(id => {
+                    const c = byId(id);
+                    return Boolean(c && c.rarity === 'champion' && c.isChampion && c.abilityType);
+                });
+                const startLevelsOk = newIds.every(id => g.getCardProg(id).level === 11);
+
+                // Count 3D meshes for all 4 new Champions + Guardian
+                const countMeshes = (obj) => {
+                    let n = 0;
+                    obj.traverse(ch => { if (ch.isMesh) n++; });
+                    return n;
+                };
+                const meshes = {
+                    skeletonking: countMeshes(buildTroop3D({ def: byId('skeletonking'), team: 'player' })),
+                    mightyminer: countMeshes(buildTroop3D({ def: byId('mightyminer'), team: 'player' })),
+                    monk: countMeshes(buildTroop3D({ def: byId('monk'), team: 'player' })),
+                    littleprince: countMeshes(buildTroop3D({ def: byId('littleprince'), team: 'player' })),
+                    guardian: countMeshes(buildTroop3D({ def: GUARDIAN_UNIT_DEF, team: 'player' })),
+                };
+
+                g.startMatch({ mode: 'solo' });
+
+                // 1. Skeleton King: harvest souls + Soul Summoning spawns >= 6 Skeletons!
+                g.units = [];
+                g.playerElixir = 10;
+                const sk = g.spawnUnit('player', byId('skeletonking'), 5.0, 20.0, 11);
+                sk.deployTimer = 0;
+                const fodder = g.spawnUnit('enemy', byId('skeletons'), 5.5, 19.0, 11);
+                g.damageEntity(fodder, 9999, sk);
+                const soulsAfterKill = sk.soulCount || 0;
+                sk.soulCount = 6;
+                const skActivated = g.activateChampionAbility('player');
+                const spawnedSkels = g.units.filter(u => u.team === 'player' && u.def.id === 'skeleton_token').length;
+
+                // 2. Mighty Miner: Explosive Escape drops bomb & burrows to mirrored opposite lane!
+                g.units = [];
+                g.pendingSpells = [];
+                g.playerElixir = 10;
+                const mm = g.spawnUnit('player', byId('mightyminer'), 4.0, 19.0, 11);
+                mm.deployTimer = 0;
+                const mmActivated = g.activateChampionAbility('player');
+                const mmSwappedLane = Math.abs(mm.gx - 14.0) < 0.2;
+                const mmDroppedBomb = g.pendingSpells.length >= 1;
+
+                // 3. Monk: Pensive Protection (-80% DR + reflects enemy projectile!)
+                g.units = [];
+                g.projectiles = [];
+                g.playerElixir = 10;
+                const monk = g.spawnUnit('player', byId('monk'), 9.0, 20.0, 11);
+                monk.deployTimer = 0;
+                const monkActivated = g.activateChampionAbility('player');
+                const hpBefore = monk.hp;
+                g.damageEntity(monk, 500, null);
+                const monkTookReducedDmg = (hpBefore - monk.hp) <= 105;
+                g.projectiles.push({
+                    team: 'enemy', x: 9.0, y: 19.4, sx: 9.0, sy: 10.0, tx: 9.0, ty: 20.0,
+                    speed: 10, dmg: 200, color: '#ef4444', target: monk
+                });
+                g.update(0.02);
+                const monkReflectedProj = g.projectiles.some(p => p.reflectedByMonk && p.team === 'player');
+
+                // 4. Little Prince: Royal Rescue summons armored Guardian & knocks back enemy!
+                g.units = [];
+                g.playerElixir = 10;
+                const lp = g.spawnUnit('player', byId('littleprince'), 9.0, 21.0, 11);
+                lp.deployTimer = 0;
+                const foe = g.spawnUnit('enemy', byId('knight'), 9.0, 19.2, 11);
+                const foeYBefore = foe.gy;
+                const lpActivated = g.activateChampionAbility('player');
+                const guardianSpawned = g.units.some(u => u.team === 'player' && u.def.id === 'guardian');
+                const guardianKnockedBack = foe.gy < foeYBefore - 0.5;
+
+                // Verify 2D render works cleanly for all 5 new units
+                const prev3D = g.use3DGraphics;
+                g.use3DGraphics = false;
+                g.render();
+                g.use3DGraphics = prev3D;
+                g.running = false;
+
+                return {
+                    allPresent,
+                    startLevelsOk,
+                    meshes,
+                    soulsAfterKill,
+                    skActivated,
+                    spawnedSkels,
+                    mmActivated,
+                    mmSwappedLane,
+                    mmDroppedBomb,
+                    monkActivated,
+                    monkTookReducedDmg,
+                    monkReflectedProj,
+                    lpActivated,
+                    guardianSpawned,
+                    guardianKnockedBack
+                };
+            }""")
+
+            self.assertTrue(res["allPresent"])
+            self.assertTrue(res["startLevelsOk"])
+            self.assertGreaterEqual(res["meshes"]["skeletonking"], 28)
+            self.assertGreaterEqual(res["meshes"]["mightyminer"], 24)
+            self.assertGreaterEqual(res["meshes"]["monk"], 24)
+            self.assertGreaterEqual(res["meshes"]["littleprince"], 18)
+            self.assertGreaterEqual(res["meshes"]["guardian"], 16)
+            self.assertGreaterEqual(res["soulsAfterKill"], 1)
+            self.assertTrue(res["skActivated"])
+            self.assertGreaterEqual(res["spawnedSkels"], 9)
+            self.assertTrue(res["mmActivated"])
+            self.assertTrue(res["mmSwappedLane"])
+            self.assertTrue(res["mmDroppedBomb"])
+            self.assertTrue(res["monkActivated"])
+            self.assertTrue(res["monkTookReducedDmg"])
+            self.assertTrue(res["monkReflectedProj"])
+            self.assertTrue(res["lpActivated"])
+            self.assertTrue(res["guardianSpawned"])
+            self.assertTrue(res["guardianKnockedBack"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

@@ -82,7 +82,12 @@ export const CARD_I18N_ROWS = [
     ['Elektro-Riese', 'Electro Giant', 'Gigante eléctrico', 'Géant électrique', 'Elektro Dev'],
     ['Mutterhexe', 'Mother Witch', 'Bruja madre', 'Mère sorcière', 'Anne Cadı'],
     ['Goldener Ritter', 'Golden Knight', 'Caballero dorado', 'Chevalier d\'or', 'Altın Şövalye'],
-    ['Bogenschützen-Königin', 'Archer Queen', 'Reina arquera', 'Reine des archères', 'Okçu Kraliçe']
+    ['Bogenschützen-Königin', 'Archer Queen', 'Reina arquera', 'Reine des archères', 'Okçu Kraliçe'],
+    ['Skelettkönig', 'Skeleton King', 'Rey esqueleto', 'Roi squelette', 'İskelet Kral'],
+    ['Mächtiger Bergmann', 'Mighty Miner', 'Gran minero', 'Maître mineur', 'Güçlü Madenci'],
+    ['Mönch', 'Monk', 'Monje', 'Moine', 'Keşiş'],
+    ['Kleiner Prinz', 'Little Prince', 'Principito', 'Petit prince', 'Küçük Prens'],
+    ['Wächterin', 'Guardian', 'Guardiana', 'Gardienne', 'Muhafız']
 ];
 
 // [de, en, es, fr, tr]

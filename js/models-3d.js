@@ -1524,6 +1524,220 @@ export function buildTroop3D(unit) {
         return root;
     }
 
+    // --- J5. CHAMPION: SKELETON KING (Hulking Undead Monarch + Iron Crown + Soul Aura + Massive Spiked Club!) ---
+    if (id === 'skeletonking') {
+        const soulGlow = getMat(0x5eead4, { emissive: 0x14b8a6, emissiveIntensity: 2.0 });
+        const kingArmor = getMat(0x1e293b, { metalness: 0.85, roughness: 0.28, tex: 'metal' });
+        const kingCape = getMat(0x0f766e, { tex: 'cloth', emissive: 0x115e59, emissiveIntensity: 0.35 });
+
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.24, 0.5, 0);
+        addPart(lLeg, getCyl(0.14, 0.12, 0.46, 8), kingArmor, 0, -0.22, 0);
+        addPart(lLeg, getBox(0.24, 0.16, 0.3), darkArmor, 0, -0.44, 0.05);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.24, 0.5, 0);
+        addPart(rLeg, getCyl(0.14, 0.12, 0.46, 8), kingArmor, 0, -0.22, 0);
+        addPart(rLeg, getBox(0.24, 0.16, 0.3), darkArmor, 0, -0.44, 0.05);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Hulking armored ribcage torso + glowing cyan soul-core + soul-jar belt + tattered royal cloak
+        addPart(body, getBox(0.86, 0.78, 0.54), kingArmor, 0, 0.9, 0);
+        addPart(body, getSphere(0.22, 10, 8), soulGlow, 0, 0.92, 0.22, 0, 0, 0, false);
+        addPart(body, getBox(0.9, 0.16, 0.58), leatherMat, 0, 0.56, 0);
+        addPart(body, getSphere(0.12, 8, 6), soulGlow, -0.34, 0.56, 0.3, 0, 0, 0, false); // Soul jar L
+        addPart(body, getSphere(0.12, 8, 6), soulGlow, 0.34, 0.56, 0.3, 0, 0, 0, false);  // Soul jar R
+        addPart(body, getBox(0.84, 0.96, 0.1), kingCape, 0, 0.84, -0.34, 0.18, 0, 0);
+        // Spiked colossal steel pauldrons
+        for (const sx of [-0.56, 0.56]) {
+            addPart(body, getSphere(0.32, 10, 8), kingArmor, sx, 1.18, 0);
+            addPart(body, getCone(0.1, 0.38, 5), steelMat, sx * 1.22, 1.4, 0, 0, 0, sx < 0 ? 0.55 : -0.55);
+        }
+        // Armored Skull Head + Glowing Cyan Eyes + Tall 5-Spiked Dark-Iron Royal Crown!
+        addPart(body, getSphere(0.34, 12, 10), boneMat, 0, 1.54, 0.04);
+        addPart(body, getBox(0.3, 0.18, 0.24), boneMat, 0, 1.32, 0.16);
+        addPart(body, getSphere(0.08, 6, 6), soulGlow, -0.12, 1.56, 0.32, 0, 0, 0, false);
+        addPart(body, getSphere(0.08, 6, 6), soulGlow, 0.12, 1.56, 0.32, 0, 0, 0, false);
+        addPart(body, getCyl(0.36, 0.32, 0.22, 8), darkArmor, 0, 1.84, 0.02);
+        for (const [cx, cz] of [[0, 0.28], [-0.26, 0.14], [0.26, 0.14], [-0.22, -0.2], [0.22, -0.2]]) {
+            addPart(body, getCone(0.075, 0.32, 5), steelMat, cx, 2.08, cz);
+        }
+        // Arms + Massive Spiked Iron War Club with Glowing Soul Runes!
+        const lArm = new THREE.Group(); lArm.position.set(-0.56, 1.06, 0);
+        addPart(lArm, getCyl(0.12, 0.11, 0.56, 7), kingArmor, 0, -0.24, 0);
+        const rArm = new THREE.Group(); rArm.position.set(0.56, 1.06, 0.06);
+        addPart(rArm, getCyl(0.12, 0.11, 0.56, 7), kingArmor, 0, -0.24, 0);
+        addPart(rArm, getCyl(0.07, 0.06, 1.55, 8), darkArmor, 0, 0.36, 0.42, 0.55, 0, 0);
+        addPart(rArm, getCyl(0.28, 0.2, 0.68, 8), kingArmor, 0, 0.88, 0.74, 0.55, 0, 0);
+        addPart(rArm, getTorus(0.28, 0.05, 6, 12), soulGlow, 0, 0.88, 0.74, 0.55, 0, 0, false);
+        addPart(rArm, getCone(0.09, 0.26, 5), steelMat, 0.24, 0.96, 0.78, 0, 0, -1.2);
+        addPart(rArm, getCone(0.09, 0.26, 5), steelMat, -0.24, 0.96, 0.78, 0, 0, 1.2);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        addPart(root, getTorus(0.68, 0.065, 6, 20), getMat(0xfde047, { emissive: 0xfacc15, emissiveIntensity: 0.95 }), 0, 0.08, 0, Math.PI / 2, 0, 0, false);
+        body.scale.setScalar(scale * 1.18);
+        return root;
+    }
+
+    // --- J6. CHAMPION: MIGHTY MINER (Burly Miner + Blazing Headlamp + Dynamite + Giant Spinning Steel Drill!) ---
+    if (id === 'mightyminer') {
+        const bronzeMat = getMat(0xb45309, { metalness: 0.78, roughness: 0.3, tex: 'metal' });
+        const lampGlow = getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 2.3 });
+
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.22, 0.48, 0);
+        addPart(lLeg, getCyl(0.14, 0.13, 0.46, 8), leatherMat, 0, -0.22, 0);
+        addPart(lLeg, getBox(0.24, 0.16, 0.28), darkArmor, 0, -0.44, 0.05);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.22, 0.48, 0);
+        addPart(rLeg, getCyl(0.14, 0.13, 0.46, 8), leatherMat, 0, -0.22, 0);
+        addPart(rLeg, getBox(0.24, 0.16, 0.28), darkArmor, 0, -0.44, 0.05);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Burly muscular miner torso + leather suspenders + red dynamite bandolier + back bomb pack!
+        addPart(body, getBox(0.8, 0.72, 0.5), skinMat, 0, 0.86, 0);
+        addPart(body, getBox(0.84, 0.22, 0.54), teamCloth, 0, 0.58, 0);
+        addPart(body, getBox(0.14, 0.68, 0.54), leatherMat, -0.22, 0.88, 0);
+        addPart(body, getBox(0.14, 0.68, 0.54), leatherMat, 0.22, 0.88, 0);
+        // Back explosive bomb with lit orange fuse!
+        addPart(body, getSphere(0.36, 10, 8), darkArmor, 0, 0.94, -0.44);
+        addPart(body, getCyl(0.08, 0.1, 0.16, 8), steelMat, 0, 1.3, -0.44);
+        addPart(body, getSphere(0.11, 6, 6), getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 2.3 }), 0, 1.44, -0.44, 0, 0, 0, false);
+        // Head + Thick Handlebar Mustache + Heavy Bronze Mining Helmet with Blazing Headlamp!
+        addPart(body, getSphere(0.3, 10, 8), skinMat, 0, 1.44, 0);
+        addPart(body, getBox(0.52, 0.14, 0.14), getMat(0x5c3317, { tex: 'fur' }), 0, 1.3, 0.28);
+        addPart(body, getCyl(0.34, 0.38, 0.3, 12), bronzeMat, 0, 1.62, 0);
+        addPart(body, getCyl(0.42, 0.42, 0.06, 12), bronzeMat, 0, 1.5, 0);
+        addPart(body, getCyl(0.14, 0.14, 0.12, 8), goldMat, 0, 1.66, 0.34, Math.PI / 2, 0, 0);
+        addPart(body, getSphere(0.12, 8, 8), lampGlow, 0, 1.66, 0.42, 0, 0, 0, false);
+        // Left arm + Giant Tapered Steel Drill Gauntlet with Brass Spiral Collars & Heated Tip!
+        const lArm = new THREE.Group(); lArm.position.set(-0.5, 1.02, 0);
+        addPart(lArm, getCyl(0.13, 0.12, 0.52, 7), skinMat, 0, -0.22, 0);
+        const rArm = new THREE.Group(); rArm.position.set(0.5, 1.02, 0.08);
+        addPart(rArm, getCyl(0.24, 0.26, 0.36, 10), bronzeMat, 0.04, -0.06, 0.24, Math.PI / 2, 0, 0);
+        addPart(rArm, getCone(0.28, 1.25, 10), steelMat, 0.04, -0.06, 0.96, Math.PI / 2, 0, 0);
+        addPart(rArm, getTorus(0.25, 0.045, 6, 12), goldMat, 0.04, -0.06, 0.56);
+        addPart(rArm, getTorus(0.18, 0.04, 6, 12), goldMat, 0.04, -0.06, 0.88);
+        addPart(rArm, getSphere(0.12, 7, 7), getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 2.1 }), 0.04, -0.06, 1.56, 0, 0, 0, false);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        addPart(root, getTorus(0.64, 0.06, 6, 20), getMat(0xfde047, { emissive: 0xfacc15, emissiveIntensity: 0.95 }), 0, 0.08, 0, Math.PI / 2, 0, 0, false);
+        body.scale.setScalar(scale * 1.14);
+        return root;
+    }
+
+    // --- J7. CHAMPION: MONK (Saffron Martial-Arts Robe + Giant Wooden Prayer Beads + White Beard + Golden Aura!) ---
+    if (id === 'monk') {
+        const saffronMat = getMat(0xf59e0b, { roughness: 0.55, tex: 'cloth' });
+        const robeRed = getMat(0xb91c1c, { roughness: 0.58, tex: 'cloth' });
+        const beadMat = getMat(0x78350f, { roughness: 0.5, tex: 'wood' });
+
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.2, 0.48, 0);
+        addPart(lLeg, getCyl(0.13, 0.12, 0.44, 8), saffronMat, 0, -0.22, 0);
+        addPart(lLeg, getBox(0.2, 0.12, 0.26), leatherMat, 0, -0.44, 0.04);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.2, 0.48, 0);
+        addPart(rLeg, getCyl(0.13, 0.12, 0.44, 8), saffronMat, 0, -0.22, 0);
+        addPart(rLeg, getBox(0.2, 0.12, 0.26), leatherMat, 0, -0.44, 0.04);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Muscular torso with diagonal saffron & crimson monk robe + waist sash
+        addPart(body, getBox(0.7, 0.68, 0.44), skinMat, 0, 0.86, 0);
+        addPart(body, getBox(0.46, 0.7, 0.48), saffronMat, -0.14, 0.86, 0, 0, 0, -0.25);
+        addPart(body, getBox(0.74, 0.18, 0.48), robeRed, 0, 0.56, 0);
+        // Giant Wooden Prayer Bead Necklace (8 beads wrapping neck & chest!)
+        for (let b = 0; b < 8; b++) {
+            const ang = (b / 8) * Math.PI * 2;
+            addPart(body, getSphere(0.1, 7, 7), beadMat, Math.cos(ang) * 0.34, 1.14 - Math.sin(ang) * 0.06, Math.sin(ang) * 0.28);
+        }
+        // Bald serene head + flowing white beard + thick white eyebrows + glowing golden forehead bindi!
+        addPart(body, getSphere(0.3, 12, 10), skinMat, 0, 1.44, 0);
+        addPart(body, getBox(0.42, 0.3, 0.22), getMat(0xf1f5f9, { tex: 'fur' }), 0, 1.22, 0.22); // White beard
+        addPart(body, getBox(0.38, 0.08, 0.1), getMat(0xf1f5f9), 0, 1.54, 0.26); // White brows
+        addPart(body, getSphere(0.065, 6, 6), getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 2.2 }), 0, 1.58, 0.29, 0, 0, 0, false);
+        // Muscular bare arms with gleaming gold bracers!
+        const lArm = new THREE.Group(); lArm.position.set(-0.46, 1.02, 0);
+        addPart(lArm, getCyl(0.12, 0.11, 0.5, 7), skinMat, 0, -0.22, 0.06);
+        addPart(lArm, getCyl(0.13, 0.13, 0.14, 8), goldMat, 0, -0.36, 0.06);
+        const rArm = new THREE.Group(); rArm.position.set(0.46, 1.02, 0);
+        addPart(rArm, getCyl(0.12, 0.11, 0.5, 7), skinMat, 0, -0.22, 0.06);
+        addPart(rArm, getCyl(0.13, 0.13, 0.14, 8), goldMat, 0, -0.36, 0.06);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        addPart(root, getTorus(0.62, 0.06, 6, 20), getMat(0xfde047, { emissive: 0xfacc15, emissiveIntensity: 1.0 }), 0, 0.08, 0, Math.PI / 2, 0, 0, false);
+        body.scale.setScalar(scale * 1.12);
+        return root;
+    }
+
+    // --- J8. CHAMPION: LITTLE PRINCE & HIS SUMMONED GUARDIAN ---
+    if (id === 'littleprince' || id === 'guardian') {
+        const isLP = id === 'littleprince';
+        const lLeg = new THREE.Group(); lLeg.position.set(isLP ? -0.14 : -0.2, 0.44, 0);
+        addPart(lLeg, getCyl(isLP ? 0.09 : 0.12, isLP ? 0.08 : 0.11, 0.42, 8), isLP ? leatherMat : steelMat, 0, -0.2, 0);
+        const rLeg = new THREE.Group(); rLeg.position.set(isLP ? 0.14 : 0.2, 0.44, 0);
+        addPart(rLeg, getCyl(isLP ? 0.09 : 0.12, isLP ? 0.08 : 0.11, 0.42, 8), isLP ? leatherMat : steelMat, 0, -0.2, 0);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        if (isLP) {
+            // Cocky young prince in royal velvet tunic, flowing cape, oversized golden crown & rapid-fire crossbow!
+            addPart(body, getBox(0.48, 0.54, 0.32), teamCloth, 0, 0.78, 0);
+            addPart(body, getBox(0.52, 0.12, 0.36), goldMat, 0, 0.54, 0);
+            addPart(body, getBox(0.54, 0.72, 0.08), teamLight, 0, 0.72, -0.22, 0.2, 0, 0);
+            addPart(body, getSphere(0.26, 10, 8), skinMat, 0, 1.28, 0);
+            addPart(body, getSphere(0.042, 6, 6), getMat(0x0f172a), -0.09, 1.3, 0.24, 0, 0, 0, false);
+            addPart(body, getSphere(0.042, 6, 6), getMat(0x0f172a), 0.09, 1.3, 0.24, 0, 0, 0, false);
+            addPart(body, getSphere(0.28, 9, 7), getMat(0xfacc15, { roughness: 0.55 }), 0, 1.38, -0.05); // Blond hair
+            // Oversized gleaming golden crown with ruby gem & crown points!
+            addPart(body, getCyl(0.32, 0.26, 0.26, 8), goldMat, 0, 1.62, 0, 0, 0, 0.12);
+            addPart(body, getCone(0.07, 0.2, 5), goldMat, -0.18, 1.82, 0.08);
+            addPart(body, getCone(0.07, 0.2, 5), goldMat, 0.18, 1.82, 0.08);
+            addPart(body, getSphere(0.08, 6, 6), getMat(0xef4444, { emissive: 0xdc2626, emissiveIntensity: 1.5 }), 0, 1.62, 0.28, 0, 0, 0, false);
+            const lArm = new THREE.Group(); lArm.position.set(-0.34, 0.9, 0);
+            addPart(lArm, getCyl(0.08, 0.07, 0.4, 7), skinMat, 0, -0.18, 0);
+            const rArm = new THREE.Group(); rArm.position.set(0.34, 0.9, 0.06);
+            addPart(rArm, getCyl(0.08, 0.07, 0.4, 7), skinMat, 0, -0.18, 0);
+            // Royal gold-and-blue rapid crossbow
+            addPart(rArm, getBox(0.14, 0.14, 0.72), goldMat, 0, -0.02, 0.32);
+            addPart(rArm, getBox(0.76, 0.09, 0.12), steelMat, 0, 0.02, 0.54);
+            addPart(rArm, getBox(0.09, 0.09, 0.48), getMat(0x60a5fa, { emissive: 0x3b82f6, emissiveIntensity: 1.8 }), 0, 0.08, 0.48, 0, 0, 0, false);
+            body.add(lArm, rArm);
+            root.userData.leftArm = lArm;
+            root.userData.rightArm = rArm;
+            addPart(root, getTorus(0.52, 0.055, 6, 18), getMat(0xfde047, { emissive: 0xfacc15, emissiveIntensity: 0.95 }), 0, 0.08, 0, Math.PI / 2, 0, 0, false);
+            body.scale.setScalar(scale * 0.96);
+        } else {
+            // GUARDIAN: Tall heavily armored royal knight lady with plumed silver helm, huge kite shield & halberd!
+            addPart(body, getBox(0.68, 0.72, 0.44), steelMat, 0, 0.88, 0);
+            addPart(body, getBox(0.72, 0.16, 0.48), teamCloth, 0, 0.56, 0);
+            addPart(body, getSphere(0.24, 8, 8), steelMat, -0.44, 1.14, 0);
+            addPart(body, getSphere(0.24, 8, 8), steelMat, 0.44, 1.14, 0);
+            addPart(body, getBox(0.68, 0.92, 0.09), teamCloth, 0, 0.82, -0.28, 0.18, 0, 0);
+            // Plumed silver knight helmet + sky-blue horsehair crest!
+            addPart(body, getSphere(0.3, 10, 8), steelMat, 0, 1.46, 0);
+            addPart(body, getBox(0.36, 0.1, 0.1), darkArmor, 0, 1.46, 0.28);
+            addPart(body, getCone(0.14, 0.54, 6), getMat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.6 }), 0, 1.9, -0.12, -0.4, 0, 0);
+            // Towering gilded royal kite shield on left arm + long halberd on right arm!
+            const lArm = new THREE.Group(); lArm.position.set(-0.46, 1.02, 0.12);
+            addPart(lArm, getBox(0.12, 0.92, 0.62), steelMat, -0.08, -0.1, 0.24);
+            addPart(lArm, getBox(0.14, 0.68, 0.42), teamCloth, -0.09, -0.1, 0.24);
+            addPart(lArm, getBox(0.16, 0.22, 0.22), goldMat, -0.1, -0.1, 0.24);
+            const rArm = new THREE.Group(); rArm.position.set(0.46, 1.02, 0.08);
+            addPart(rArm, getCyl(0.055, 0.055, 1.75, 7), woodMat, 0, 0.28, 0.44, 0.5, 0, 0);
+            addPart(rArm, getCone(0.12, 0.42, 6), steelMat, 0, 0.94, 0.84, 0.5, 0, 0);
+            addPart(rArm, getBox(0.1, 0.36, 0.36), goldMat, 0, 0.72, 0.72, 0.5, 0, 0);
+            body.add(lArm, rArm);
+            root.userData.leftArm = lArm;
+            root.userData.rightArm = rArm;
+            body.scale.setScalar(scale * 1.12);
+        }
+        return root;
+    }
+
     // --- K. DETAILED HUMAN, ARMORED MECHA, CASTER, BARBARIAN & GIANT HERO TROOPS ---
     const isPekka = id === 'pekka' || id === 'minipekka' || id === 'megaknight';
     const isCaster = id === 'wizard' || id === 'icewizard' || id === 'ewiz' || id === 'witch' || id === 'nightwitch' || id === 'magicarcher' || id === 'motherwitch';

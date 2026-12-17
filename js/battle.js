@@ -8,6 +8,7 @@ import {
     BAT_UNIT_DEF,
     GOLEMITE_UNIT_DEF,
     CURSED_HOG_DEF,
+    GUARDIAN_UNIT_DEF,
     GRID_W,
     GRID_H,
     RIVER_Y,
@@ -1009,6 +1010,133 @@ export function attachBattleMethods(ClashGame) {
                 alpha: 1,
                 color: '#34d399'
             });
+        } else if (champ.def.abilityType === 'soul_summoning') {
+            // Skeleton King: Soul Summoning — raises 6 to 14 Skeletons in a necromancer ring!
+            const baseSkels = champ.def.abilityBaseSkels || 6;
+            const bonusSkels = Math.min(8, Math.floor((champ.soulCount || 0) / 2));
+            const totalSkels = baseSkels + bonusSkels;
+            champ.soulCount = 0;
+            for (let k = 0; k < totalSkels; k++) {
+                const ang = (k / totalSkels) * Math.PI * 2;
+                const rad = 1.35 + (k % 2) * 0.45;
+                const sx = Math.max(1.2, Math.min(GRID_W - 1.2, champ.gx + Math.cos(ang) * rad));
+                const sy = Math.max(1.5, Math.min(GRID_H - 1.5, champ.gy + Math.sin(ang) * rad));
+                this.spawnUnit(team, SKELETON_UNIT_DEF, sx, sy, champ.level || 1);
+            }
+            sfx.playCardSpawn(champ.def.id, { team });
+            sfx.playSpellImpact('graveyard', champ.gx);
+            this.effects.push({
+                type: 'ring',
+                gx: champ.gx,
+                gy: champ.gy,
+                radius: 0.25,
+                maxRadius: 3.1,
+                alpha: 1,
+                color: '#2dd4bf'
+            });
+        } else if (champ.def.abilityType === 'explosive_escape') {
+            // Mighty Miner: Explosive Escape — drops ticking bomb & burrows to the mirrored opposite lane!
+            const oldX = champ.gx;
+            const oldY = champ.gy;
+            const mult = this.getStatMultiplier(champ.level || 1);
+            const bombDmg = Math.round((champ.def.abilityBombDmg || 620) * mult);
+            const bombRad = champ.def.abilityBombRadius || 2.6;
+            this.pendingSpells.push({
+                team,
+                card: {
+                    id: 'mightyminer_bomb',
+                    type: 'spell_zap',
+                    icon: '💣',
+                    dmg: champ.def.abilityBombDmg || 620,
+                    towerDmg: Math.round((champ.def.abilityBombDmg || 620) * 0.35),
+                    radius: bombRad,
+                    stun: 0.35,
+                    color: '#f97316'
+                },
+                gx: oldX,
+                gy: oldY,
+                level: champ.level || 1,
+                mult,
+                timer: 0.85,
+                maxTimer: 0.85
+            });
+            // Clear enemy target locks on Mighty Miner as he burrows underground
+            for (const other of this.units) {
+                if (other.lockedTarget === champ) other.lockedTarget = null;
+            }
+            for (const t of this.towers) {
+                if (t.lockedTarget === champ) t.lockedTarget = null;
+            }
+            champ.gx = Math.max(1.5, Math.min(GRID_W - 1.5, GRID_W - oldX));
+            champ.lockedTarget = null;
+            champ.infernoCharge = 0;
+            champ.deployTimer = 0.55;
+            sfx.playCardSpawn(champ.def.id, { team });
+            sfx.playSpellImpact('explosion', oldX);
+            this.effects.push({
+                type: 'ring',
+                gx: oldX,
+                gy: oldY,
+                radius: 0.2,
+                maxRadius: bombRad,
+                alpha: 1,
+                color: '#f97316'
+            });
+            this.effects.push({
+                type: 'ring',
+                gx: champ.gx,
+                gy: champ.gy,
+                radius: 0.2,
+                maxRadius: 1.8,
+                alpha: 1,
+                color: '#fbbf24'
+            });
+        } else if (champ.def.abilityType === 'pensive_protection') {
+            // Monk: Pensive Protection — 4s meditation dome: -80% damage taken & reflects enemy projectiles!
+            champ.monkReflectTimer = champ.def.abilityDuration || 4.0;
+            sfx.playCardSpawn(champ.def.id, { team });
+            sfx.playSpellImpact('frost_nova', champ.gx);
+            this.effects.push({
+                type: 'ring',
+                gx: champ.gx,
+                gy: champ.gy,
+                radius: 0.2,
+                maxRadius: 2.5,
+                alpha: 1,
+                color: '#facc15'
+            });
+        } else if (champ.def.abilityType === 'royal_rescue') {
+            // Little Prince: Royal Rescue — summons armored Guardian right in front with knockback wave!
+            const dir = team === 'player' ? -1 : 1;
+            const gx = Math.max(1.4, Math.min(GRID_W - 1.4, champ.gx));
+            const gy = Math.max(1.6, Math.min(GRID_H - 1.6, champ.gy + dir * 1.45));
+            const mult = this.getStatMultiplier(champ.level || 1);
+            const chargeDmg = Math.round((champ.def.abilityChargeDmg || 240) * mult);
+            const chargeRad = champ.def.abilityChargeRadius || 2.6;
+            this.spawnUnit(team, GUARDIAN_UNIT_DEF, gx, gy, champ.level || 1);
+            for (const enemy of this.units) {
+                if (enemy.team !== team && enemy.hp > 0 && !enemy.def.flying) {
+                    const d = Math.hypot(enemy.gx - gx, enemy.gy - gy);
+                    if (d <= chargeRad + (enemy.def.radius || 0.4)) {
+                        this.damageEntity(enemy, chargeDmg, champ);
+                        if (enemy.def.type !== 'building') {
+                            enemy.gy = Math.max(1.2, Math.min(GRID_H - 1.2, enemy.gy + dir * 1.6));
+                            enemy.lockedTarget = null;
+                        }
+                    }
+                }
+            }
+            sfx.playCardSpawn('guardian', { team });
+            sfx.playMeleeHit('lance', gx);
+            this.effects.push({
+                type: 'ring',
+                gx,
+                gy,
+                radius: 0.2,
+                maxRadius: chargeRad,
+                alpha: 1,
+                color: '#38bdf8'
+            });
         }
 
         if (team === 'player' && !fromRemote && this.isOnlineMatch && this.mpConn && this.mpConn.open) {
@@ -1527,6 +1655,10 @@ export function attachBattleMethods(ClashGame) {
             } else if (u.isChampion && !u.def.stealthWhenIdle && !u.def.hiddenWhenIdle) {
                 u.isHidden = false;
             }
+            if (u.monkReflectTimer > 0) {
+                u.monkReflectTimer = Math.max(0, u.monkReflectTimer - dt);
+                continue; // Monk meditates stationary while reflecting projectiles!
+            }
 
             // Golden Knight smooth physical chain dash (16 tiles/sec, golden trail, up to 6 targets!)
             if (u.gkDashActive) {
@@ -1602,7 +1734,8 @@ export function attachBattleMethods(ClashGame) {
             }
 
             const speedMult = (u.snareTimer > 0 ? 0.25 : 1.0) * (u.slowTimer > 0 ? 0.65 : 1.0) * (isRaged(u.team, u.gx, u.gy) ? 1.35 : 1.0);
-            const atkSpeedMult = speedMult * (u.cloakTimer > 0 ? (u.def.abilitySpeedMult || 2.8) : 1.0);
+            const lpRampMult = u.def.rampFireRate ? (1.0 + Math.min(2, u.lpRampStacks || 0) * 0.7) : 1.0;
+            const atkSpeedMult = speedMult * (u.cloakTimer > 0 ? (u.def.abilitySpeedMult || 2.8) : 1.0) * lpRampMult;
             u.cooldown -= dt * atkSpeedMult;
 
             // Ram Rider independent Snare Bola throw at nearby enemy troops while charging!
@@ -1918,6 +2051,40 @@ export function attachBattleMethods(ClashGame) {
                         maxRadius: 0.38,
                         alpha: 0.75,
                         color: p.style === 'sparky' ? '#38bdf8' : (p.style === 'fireorb' ? '#fb923c' : '#e879f9')
+                    });
+                }
+            }
+
+            // Monk Pensive Protection: deflect incoming enemy projectiles right back at the enemy!
+            if (!p.reflectedByMonk && p.kind !== 'barrel') {
+                const reflectingMonk = this.units.find(u =>
+                    u.team !== p.team && u.hp > 0 && u.monkReflectTimer > 0 &&
+                    Math.hypot(u.gx - p.x, u.gy - p.y) <= 1.65
+                );
+                if (reflectingMonk) {
+                    p.reflectedByMonk = true;
+                    p.team = reflectingMonk.team;
+                    p.color = '#facc15';
+                    const enemyTower = this.towers.find(t => t.team !== p.team && !t.destroyed);
+                    if (p.target && p.target.team === p.team) {
+                        p.target = enemyTower || null;
+                    }
+                    if (enemyTower) {
+                        p.tx = enemyTower.gx;
+                        p.ty = enemyTower.gy;
+                    } else if (typeof p.sy === 'number') {
+                        p.tx = p.sx;
+                        p.ty = p.sy;
+                    }
+                    sfx.playMeleeHit('dash', reflectingMonk.gx);
+                    this.effects.push({
+                        type: 'ring',
+                        gx: reflectingMonk.gx,
+                        gy: reflectingMonk.gy,
+                        radius: 0.25,
+                        maxRadius: 1.5,
+                        alpha: 1,
+                        color: '#fde047'
                     });
                 }
             }
@@ -2364,6 +2531,9 @@ export function attachBattleMethods(ClashGame) {
     },
 
     performAttack(u, target) {
+        if (u.def && u.def.rampFireRate) {
+            u.lpRampStacks = Math.min(2, (u.lpRampStacks || 0) + 1);
+        }
         // Authentic Clash Royale locking: troops lock onto a target once they attack (hit) it for the first time!
         if (target && !target.destroyed && target.hp > 0) {
             u.lockedTarget = target;
@@ -2859,7 +3029,19 @@ export function attachBattleMethods(ClashGame) {
             u.isDashing = false;
             u.isCharged = false;
             u.chargeDist = 0;
-            this.damageEntity(target, dmgToDeal, u);
+            let finalMeleeDmg = dmgToDeal;
+            if (u.def.comboKnockback) {
+                u.monkComboCount = ((u.monkComboCount || 0) + 1) % 3;
+                if (u.monkComboCount === 0) {
+                    finalMeleeDmg = Math.round(dmgToDeal * 1.5);
+                    if (target.def && target.def.type !== 'building') {
+                        const kDir = u.team === 'player' ? -1 : 1;
+                        target.gy = Math.max(1.2, Math.min(GRID_H - 1.2, target.gy + kDir * 1.4));
+                        target.lockedTarget = null;
+                    }
+                }
+            }
+            this.damageEntity(target, finalMeleeDmg, u);
             const slashAng = Math.atan2(target.gy - u.gy, target.gx - u.gx);
             const slashCol = (u.def.id === 'pekka' || u.def.id === 'minipekka') ? '#38bdf8'
                 : (u.def.id === 'prince' || isChargeHit ? '#facc15'
@@ -2907,6 +3089,9 @@ export function attachBattleMethods(ClashGame) {
 
         // Unit / Building damage handling
         if (target.hp <= 0) return;
+        if (target.monkReflectTimer > 0) {
+            amount = Math.max(1, Math.round(amount * 0.2));
+        }
         target.hitFlash = 0.12;
 
         // Electro Giant Zap-Reflect Pack: stuns & zaps nearby attackers when hit!
@@ -2951,6 +3136,18 @@ export function attachBattleMethods(ClashGame) {
         if (target.hp <= 0) {
             target.hp = 0;
             sfx.playUnitDeath(target.def ? target.def.id : '', target.gx);
+
+            // Skeleton King Soul Collection: harvest souls of any nearby fallen troops!
+            if (target.def && target.def.type !== 'building') {
+                for (const sk of this.units) {
+                    if (sk.hp > 0 && sk.def && sk.def.id === 'skeletonking' && sk !== target) {
+                        if (Math.hypot(sk.gx - target.gx, sk.gy - target.gy) <= 8.5) {
+                            const maxSouls = sk.def.abilityMaxSouls || 16;
+                            sk.soulCount = Math.min(maxSouls, (sk.soulCount || 0) + 1);
+                        }
+                    }
+                }
+            }
 
             // Mother Witch Curse: cursed enemies spawn a friendly Cursed Hog on death!
             if (target.cursedTimer > 0 && target.cursedByTeam && target.def && target.def.type !== 'building' && target.def.id !== 'cursedhog') {
