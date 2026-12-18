@@ -79,13 +79,13 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-17 — `v1.0.55`)
+## 4. Current Status (Last Updated: 2026-12-18 — `v1.0.56`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.54`, including 87 cards, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Clean Ability Activation + Barbarian King Magnetic Pull → Greatsword Slash (`v1.0.55`, `js/battle.js`, `js/renderer.js`, `tests/test_game.py`)**:
-    - **Removed Yellow Windup Circle & Timer on Arena**: Removed the floating yellow ring & `⚡ Xs` timer badge from Champions during the 1.0s ability activation windup (preserving the authentic 1.0s activation delay and button countdown cleanly without arena visual clutter).
-    - **Barbarian King — Smooth Gauntlet Pull → Heavy Greatsword Slash**: Upgraded **Handschuh-Griff (*Gauntlet Grab*)** from an instant teleport to a dramatic 2-stage attack: Phase 1 (`0.45s`) visibly pulls all enemy ground & air troops within `5.5` tiles smoothly across the arena to Barbarian King's front with glowing cyan energy tether beams; Phase 2 then unleashes a sweeping golden Greatsword cleave arc (`bkSlashAnimTimer`) that deals the full area slash damage & `0.7s` stun once the enemies arrive.
-    - Verified with **29/29** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.55`, including 87 cards, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Barbarian King smooth pull→slash, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Authentic Clash Royale Match Loading / Matchmaking Screen (`v1.0.56`, `index.html`, `js/battle.js`, `js/game-core.js`, `js/events.js`, `js/clan.js`, `js/friends.js`, `js/leaderboard.js`, `js/battle-log.js`, `tests/test_game.py`)**:
+    - Added `#match-loading-screen` featuring Clash Royale's rotating sunburst, Red Opponent Plate vs. glowing golden **VS** emblem vs. Blue Player Plate, Arena & Mode badges, glossy blue `0% → 100%` progress bar, German battle tips, and an authentic `ABBRECHEN` (Cancel) button during the initial matchmaking phase.
+    - Implemented `launchMatchWithLoading()` & `cancelMatchLoading()` in `js/battle.js` so pressing **Spielen** (or Event, Clan Friendly, Friend Duel, Leaderboard Duel, Battle Log Rematch, or Restart) opens the loading screen on **frame 0** with zero button freeze, then asynchronously initializes Tone.js audio, resizes the 3D WebGL arena, builds the 6 towers, pre-warms 3D meshes/shaders for the player's 8 cards, and renders the first warm-up frame behind the overlay before fading smoothly into a 60 FPS live match.
+    - Verified with **30/30** automated Playwright + Node ESM syntax tests passing.
 
 ---
 

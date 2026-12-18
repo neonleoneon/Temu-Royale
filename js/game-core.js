@@ -639,17 +639,22 @@ export class ClashGame {
             }
         });
 
-        document.getElementById('start-btn')?.addEventListener('click', async () => {
+        document.getElementById('start-btn')?.addEventListener('click', () => {
+            if (typeof this.launchMatchWithLoading === 'function') {
+                this.launchMatchWithLoading({ mode: 'solo' });
+                return;
+            }
             if (typeof this.ensureCompleteDeckOrWarn === 'function' && !this.ensureCompleteDeckOrWarn()) return;
             sfx.unlockAudioSync();
-            await sfx.init();
-            sfx.stopLoadingJingle();
-            sfx.stopLobbyMusic();
-            document.getElementById('main-lobby').classList.add('hidden');
-            document.getElementById('battle-hud-top').classList.remove('hidden');
-            document.getElementById('battle-hud-bottom').classList.remove('hidden');
-            this.resize();
-            this.startMatch({ mode: 'solo' });
+            sfx.init().then(() => {
+                sfx.stopLoadingJingle();
+                sfx.stopLobbyMusic();
+                document.getElementById('main-lobby').classList.add('hidden');
+                document.getElementById('battle-hud-top').classList.remove('hidden');
+                document.getElementById('battle-hud-bottom').classList.remove('hidden');
+                this.resize();
+                this.startMatch({ mode: 'solo' });
+            });
         });
 
         document.getElementById('restart-btn')?.addEventListener('click', () => {
@@ -667,12 +672,17 @@ export class ClashGame {
                 return;
             }
             document.getElementById('gameover-overlay').classList.add('hidden');
-            this.startMatch({
+            const rematchOpts = {
                 mode: this.matchMode,
-                enemyName: this.enemyDisplayName,
+                enemyName: this.matchMode === 'solo' ? undefined : this.enemyDisplayName,
                 enemyLevel: this.matchEnemyLevel,
                 eventConfig: this.matchMode === 'event' ? this.activeEventConfig : null
-            });
+            };
+            if (typeof this.launchMatchWithLoading === 'function') {
+                this.launchMatchWithLoading(rematchOpts);
+            } else {
+                this.startMatch(rematchOpts);
+            }
         });
 
         document.getElementById('return-lobby-btn')?.addEventListener('click', () => {

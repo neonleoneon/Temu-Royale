@@ -3237,6 +3237,72 @@ class CrownArenaTests(unittest.TestCase):
             if owns:
                 ctx.close()
 
+    def test_clash_royale_match_loading_screen(self):
+        """Verify pressing Play immediately shows the Clash Royale Match Loading Screen, supports Cancel, and smoothly transitions 0%->100% into battle."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+
+                // 1. Clicking Play (#start-btn) shows #match-loading-screen IMMEDIATELY on frame 0!
+                const startBtn = document.getElementById('start-btn');
+                const overlay = document.getElementById('match-loading-screen');
+                startBtn.click();
+                const shownImmediately = !overlay.classList.contains('hidden');
+                const cancelVisibleInitially = !document.getElementById('match-load-cancel-btn').classList.contains('hidden');
+
+                // 2. Clicking Cancel cleanly aborts matchmaking & returns to lobby!
+                const cancelled = g.cancelMatchLoading();
+                const hiddenAfterCancel = overlay.classList.contains('hidden');
+                const lobbyVisibleAfterCancel = !document.getElementById('main-lobby').classList.contains('hidden');
+                const notRunningAfterCancel = !g.running;
+
+                // 3. Full staged launch completes 0% -> 100%, hides overlay, shows Battle HUD & starts match!
+                const launched = await g.launchMatchWithLoading({ mode: 'solo', fastLoad: true });
+                const pctText = document.getElementById('match-load-percent').textContent;
+                const overlayHiddenAfterLoad = overlay.classList.contains('hidden');
+                const hudTopVisible = !document.getElementById('battle-hud-top').classList.contains('hidden');
+                const hudBottomVisible = !document.getElementById('battle-hud-bottom').classList.contains('hidden');
+                const matchRunning = g.running === true && g.towers.length === 6;
+                const enemyNameMatchesHud = document.getElementById('hud-enemy-name').textContent === document.getElementById('match-load-enemy-name').textContent;
+
+                g.running = false;
+                return {
+                    shownImmediately,
+                    cancelVisibleInitially,
+                    cancelled,
+                    hiddenAfterCancel,
+                    lobbyVisibleAfterCancel,
+                    notRunningAfterCancel,
+                    launched,
+                    pctText,
+                    overlayHiddenAfterLoad,
+                    hudTopVisible,
+                    hudBottomVisible,
+                    matchRunning,
+                    enemyNameMatchesHud
+                };
+            }""")
+
+            self.assertTrue(res["shownImmediately"])
+            self.assertTrue(res["cancelVisibleInitially"])
+            self.assertTrue(res["cancelled"])
+            self.assertTrue(res["hiddenAfterCancel"])
+            self.assertTrue(res["lobbyVisibleAfterCancel"])
+            self.assertTrue(res["notRunningAfterCancel"])
+            self.assertTrue(res["launched"])
+            self.assertEqual(res["pctText"], "100%")
+            self.assertTrue(res["overlayHiddenAfterLoad"])
+            self.assertTrue(res["hudTopVisible"])
+            self.assertTrue(res["hudBottomVisible"])
+            self.assertTrue(res["matchRunning"])
+            self.assertTrue(res["enemyNameMatchesHud"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

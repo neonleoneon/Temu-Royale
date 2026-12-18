@@ -18,9 +18,234 @@ import {
 } from './cards.js';
 import { getTowerStatsForLevel, MAX_TOWER_LEVEL, MAX_CARD_LEVEL } from './kings-journey.js';
 import { getArenaForTrophies } from './renderer-3d.js';
+import { buildTroop3D, buildBuilding3D } from './models-3d.js';
+
+const MATCH_LOADING_TIPS = [
+    '💡 Tipp: Ziehe Riesen & Schweinereiter mit Gebäuden in die Arena-Mitte!',
+    '💡 Tipp: Mönchs Reflexion wirft Feuerball, Rakete & Koboldfass direkt zurück!',
+    '💡 Tipp: Im letzten Abschnitt startet 2× Elixier – starte jetzt deinen finalen Push!',
+    '💡 Tipp: Barbarenkönig wird nach 4 gegnerischen Karten dauerhaft wütend!',
+    '💡 Tipp: Setze Fernkämpfer hinter deine Tanks für maximale Durchschlagskraft!',
+    '💡 Tipp: Goblinsteins Blitz-Verbindung schockt Boden- UND Lufttruppen!',
+    '💡 Tipp: Mit Boss-Banditins Ausweich-Granate kannst du sofort erneut anstürmen!',
+    '💡 Tipp: Ein gut platzierter Tornado kann den gegnerischen Königsturm aktivieren!'
+];
+
+const SOLO_BOT_NAMES_LIST = [
+    'Lukas_CR', 'ShadowKing', 'LenaRoyale', 'Kaito', 'Milo99',
+    'TornadoTim', 'ValkyriePro', 'Jonas_YT', 'PekkaBoss', 'Emilia',
+    'Noah_DE', 'GolemMaster', 'XBowQueen', 'Finn2010', 'LogBaitLeo',
+    'Mina_GG', 'HogCycleMax', 'DrachenLord', 'Svenja', 'Kilian',
+    'MegaRitter77', 'Clara', 'Beni_CR', 'Nova_Alex', 'Tobi_Arena',
+    'Alina', 'Dario', 'Felix_GG', 'Sarah_CR', 'Trainer Max'
+];
 
 export function attachBattleMethods(ClashGame) {
     Object.assign(ClashGame.prototype, {
+    cancelMatchLoading() {
+        if (!this._matchLoadingActive) return false;
+        this._matchLoadingCancelled = true;
+        this._matchLoadingActive = false;
+        this._matchLoadingToken = null;
+        const overlay = document.getElementById('match-loading-screen');
+        if (overlay) {
+            overlay.classList.add('hidden');
+            overlay.style.opacity = '1';
+        }
+        const lobby = document.getElementById('main-lobby');
+        if (lobby) lobby.classList.remove('hidden');
+        document.getElementById('battle-hud-top')?.classList.add('hidden');
+        document.getElementById('battle-hud-bottom')?.classList.add('hidden');
+        this.running = false;
+        if (typeof sfx.startLobbyMusic === 'function') sfx.startLobbyMusic();
+        return true;
+    },
+
+    async launchMatchWithLoading(options = {}) {
+        if (this._matchLoadingActive) return false;
+        if (typeof this.ensureCompleteDeckOrWarn === 'function' && !this.ensureCompleteDeckOrWarn()) return false;
+
+        sfx.unlockAudioSync();
+        const overlay = document.getElementById('match-loading-screen');
+        if (!overlay) {
+            // Fallback if loading screen DOM not present
+            await sfx.init();
+            sfx.stopLoadingJingle();
+            sfx.stopLobbyMusic();
+            document.getElementById('main-lobby')?.classList.add('hidden');
+            document.getElementById('battle-hud-top')?.classList.remove('hidden');
+            document.getElementById('battle-hud-bottom')?.classList.remove('hidden');
+            this.resize();
+            this.startMatch(options);
+            return true;
+        }
+
+        const token = Symbol('matchLoad');
+        this._matchLoadingToken = token;
+        this._matchLoadingActive = true;
+        this._matchLoadingCancelled = false;
+
+        const isAborted = () => this._matchLoadingCancelled || this._matchLoadingToken !== token;
+        const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+        const waitMs = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        const mode = options.mode || 'solo';
+        const arena = getArenaForTrophies(this.trophies || 0);
+        const modeLabels = {
+            solo: '🏆 TROPHÄEN-KAMPF',
+            event: options.eventConfig ? `${options.eventConfig.icon || '⚡'} ${(options.eventConfig.title || 'EVENT').toUpperCase()}` : '⚡ EVENT-KAMPF',
+            clan_friendly: '🛡️ TESTKAMPF',
+            online_mp: '🌐 ONLINE 1v1'
+        };
+
+        // Pre-pick opponent name & level cleanly so loading screen and HUD match 100%
+        let resolvedEnemyName = options.enemyName || null;
+        if (!resolvedEnemyName && mode === 'solo') {
+            const pool = SOLO_BOT_NAMES_LIST.filter(n => n !== this._lastSoloBotName);
+            resolvedEnemyName = pool[Math.floor(Math.random() * pool.length)] || 'Lukas_CR';
+            this._lastSoloBotName = resolvedEnemyName;
+        } else if (!resolvedEnemyName) {
+            resolvedEnemyName = mode === 'event' ? 'Event-Herausforderer' : (mode === 'online_mp' ? 'Online-Gegner' : 'Clan-Mitglied');
+        }
+        const filledDeck = this.selectedDeckIds.filter(Boolean);
+        const playerAvgLvl = filledDeck.length > 0
+            ? Math.round(filledDeck.reduce((sum, id) => sum + this.getCardProg(id).level, 0) / filledDeck.length)
+            : 1;
+        const resolvedEnemyLevel = typeof options.enemyLevel === 'number'
+            ? Math.max(1, Math.min(MAX_CARD_LEVEL, options.enemyLevel))
+            : Math.max(1, Math.min(MAX_CARD_LEVEL, playerAvgLvl));
+
+        const modeBadgeEl = document.getElementById('match-load-mode-badge');
+        const arenaBadgeEl = document.getElementById('match-load-arena-badge');
+        const playerNameEl = document.getElementById('match-load-player-name');
+        const playerSubEl = document.getElementById('match-load-player-sub');
+        const playerLvlEl = document.getElementById('match-load-player-lvl');
+        const enemyNameEl = document.getElementById('match-load-enemy-name');
+        const enemySubEl = document.getElementById('match-load-enemy-sub');
+        const enemyLvlEl = document.getElementById('match-load-enemy-lvl');
+        const cancelBtnEl = document.getElementById('match-load-cancel-btn');
+        const statusEl = document.getElementById('match-load-status');
+        const barFillEl = document.getElementById('match-load-bar-fill');
+        const pctEl = document.getElementById('match-load-percent');
+        const tipEl = document.getElementById('match-load-tip');
+
+        const setProgress = (pct, statusText) => {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            if (barFillEl) barFillEl.style.width = `${clamped}%`;
+            if (pctEl) pctEl.textContent = `${clamped}%`;
+            if (statusText && statusEl) statusEl.textContent = statusText;
+        };
+
+        if (modeBadgeEl) modeBadgeEl.textContent = modeLabels[mode] || '⚔️ KAMPF';
+        if (arenaBadgeEl) arenaBadgeEl.textContent = `${arena.icon || '⚔️'} Arena ${arena.id} • ${arena.name}`;
+        if (playerNameEl) playerNameEl.textContent = this.playerName || 'Spieler';
+        const clanTag = this.clan && this.clan.name ? ` • 🛡️ ${this.clan.name}` : '';
+        if (playerSubEl) playerSubEl.textContent = `🏆 ${this.trophies || 0}${clanTag}`;
+        const myTowerLv = typeof this.getTowerLevel === 'function' ? this.getTowerLevel() : (this.kingLevel || 1);
+        if (playerLvlEl) playerLvlEl.textContent = `Turm Lvl ${myTowerLv}`;
+        if (enemyNameEl) enemyNameEl.textContent = mode === 'solo' ? 'Gegner wird gesucht...' : resolvedEnemyName;
+        if (enemySubEl) enemySubEl.textContent = mode === 'solo' ? 'Matchmaking läuft...' : `Arena ${arena.id} • Bereit`;
+        if (enemyLvlEl) enemyLvlEl.textContent = mode === 'solo' ? 'Lvl ?' : `Lvl ${resolvedEnemyLevel}`;
+        if (cancelBtnEl) cancelBtnEl.classList.toggle('hidden', mode === 'online_mp');
+        if (tipEl) tipEl.textContent = MATCH_LOADING_TIPS[Math.floor(Math.random() * MATCH_LOADING_TIPS.length)];
+
+        // Show loading screen IMMEDIATELY on frame 0 so Play button feels 100% lag-free!
+        overlay.style.opacity = '1';
+        overlay.classList.remove('hidden');
+        setProgress(6, mode === 'solo' ? 'Gegner wird gesucht...' : 'Verbinde mit Arena...');
+
+        // Let the browser paint the loading screen before doing ANY heavy initialization!
+        await nextFrame();
+        await nextFrame();
+        if (isAborted()) return false;
+
+        // Stage 1: Initialize audio engine asynchronously while bar advances
+        setProgress(22, mode === 'solo' ? 'Gegner wird gesucht...' : 'Audio wird geladen...');
+        await sfx.init();
+        sfx.stopLoadingJingle();
+        sfx.stopLobbyMusic();
+        if (isAborted()) return false;
+
+        await waitMs(options.fastLoad ? 40 : 220);
+        if (isAborted()) return false;
+
+        // Stage 2: Lock in Opponent! Hide Cancel button just like real Clash Royale
+        if (cancelBtnEl) cancelBtnEl.classList.add('hidden');
+        if (enemyNameEl) enemyNameEl.textContent = resolvedEnemyName;
+        const enemyTrophies = Math.max(0, (this.trophies || 0) + Math.floor((Math.random() - 0.5) * 40));
+        if (enemySubEl) enemySubEl.textContent = mode === 'solo' ? `🏆 ${enemyTrophies} • Gegner gefunden!` : `Arena ${arena.id} • Bereit!`;
+        if (enemyLvlEl) enemyLvlEl.textContent = `Lvl ${resolvedEnemyLevel}`;
+        setProgress(45, 'Gegner gefunden! Arena wird geladen...');
+        await nextFrame();
+        await waitMs(options.fastLoad ? 30 : 180);
+        if (isAborted()) return false;
+
+        // Stage 3: Switch DOM to Battle Arena & initialize/resize 3D WebGL renderer behind the loading screen!
+        document.getElementById('gameover-overlay')?.classList.add('hidden');
+        document.getElementById('main-lobby')?.classList.add('hidden');
+        document.getElementById('battle-hud-top')?.classList.remove('hidden');
+        document.getElementById('battle-hud-bottom')?.classList.remove('hidden');
+        this.resize();
+        setProgress(68, '3D-Arena & Türme werden aufgebaut...');
+        await nextFrame();
+        if (isAborted()) return false;
+
+        // Stage 4: Setup match state & 3D towers without starting the match timer yet
+        this.startMatch({
+            ...options,
+            enemyName: resolvedEnemyName,
+            enemyLevel: resolvedEnemyLevel,
+            deferLoop: true
+        });
+        setProgress(82, 'Truppen & Effekte werden vorbereitet...');
+        await nextFrame();
+        if (isAborted()) return false;
+
+        // Stage 5: Pre-warm 3D meshes & shaders for player's 8 cards + render 1 warm-up frame behind loading screen!
+        if (this.use3DGraphics && this.renderer3D) {
+            try {
+                const warmCards = (this.currentMatchPlayerDeckIds || []).slice(0, 8);
+                for (let i = 0; i < warmCards.length; i++) {
+                    const cDef = CARD_DEFS.find(c => c.id === warmCards[i]);
+                    if (cDef && !String(cDef.type || '').startsWith('spell')) {
+                        if (cDef.type === 'building') {
+                            buildBuilding3D({ def: cDef, team: 'player' });
+                        } else {
+                            buildTroop3D({ def: cDef, team: 'player' });
+                        }
+                    }
+                    if (i === 3) {
+                        setProgress(90, 'Shader werden vorkompiliert...');
+                        await nextFrame();
+                    }
+                }
+            } catch (e) {}
+        }
+        try {
+            this.render(); // First 3D frame + WebGL shader compile happens invisibly behind the loading screen!
+        } catch (e) {}
+        if (isAborted()) return false;
+
+        setProgress(100, 'Bereit zum Kampf!');
+        await waitMs(options.fastLoad ? 40 : 200);
+        if (isAborted()) return false;
+
+        // Stage 6: Smooth fade-out reveal & start battle clock cleanly at 3:00!
+        overlay.style.opacity = '0';
+        this._matchLoadingActive = false;
+        this._matchLoadingToken = null;
+        sfx.playMatchStart();
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+
+        await waitMs(options.fastLoad ? 30 : 280);
+        if (!this._matchLoadingActive) {
+            overlay.classList.add('hidden');
+            overlay.style.opacity = '1';
+        }
+        return true;
+    },
+
     startMatch(options = {}) {
         this.running = true;
         this.matchMode = options.mode || 'solo';
@@ -116,18 +341,15 @@ export function attachBattleMethods(ClashGame) {
             document.getElementById('hud-enemy-name').textContent = this.enemyDisplayName;
             document.getElementById('hud-enemy-arena').textContent = `${this.activeEventConfig.icon} ${this.activeEventConfig.title}`;
         } else {
-            const SOLO_BOT_NAMES = [
-                'Lukas_CR', 'ShadowKing', 'LenaRoyale', 'Kaito', 'Milo99',
-                'TornadoTim', 'ValkyriePro', 'Jonas_YT', 'PekkaBoss', 'Emilia',
-                'Noah_DE', 'GolemMaster', 'XBowQueen', 'Finn2010', 'LogBaitLeo',
-                'Mina_GG', 'HogCycleMax', 'DrachenLord', 'Svenja', 'Kilian',
-                'MegaRitter77', 'Clara', 'Beni_CR', 'Nova_Alex', 'Tobi_Arena',
-                'Alina', 'Dario', 'Felix_GG', 'Sarah_CR', 'Trainer Max'
-            ];
-            const pool = SOLO_BOT_NAMES.filter(n => n !== this._lastSoloBotName);
-            const pickedBot = pool[Math.floor(Math.random() * pool.length)] || 'Lukas_CR';
-            this._lastSoloBotName = pickedBot;
-            this.enemyDisplayName = pickedBot;
+            if (options.enemyName) {
+                this.enemyDisplayName = options.enemyName;
+                this._lastSoloBotName = options.enemyName;
+            } else {
+                const pool = SOLO_BOT_NAMES_LIST.filter(n => n !== this._lastSoloBotName);
+                const pickedBot = pool[Math.floor(Math.random() * pool.length)] || 'Lukas_CR';
+                this._lastSoloBotName = pickedBot;
+                this.enemyDisplayName = pickedBot;
+            }
 
             const filledDeck = this.selectedDeckIds.filter(Boolean);
             const playerAvgLvl = filledDeck.length > 0
@@ -148,10 +370,12 @@ export function attachBattleMethods(ClashGame) {
         this.renderHand();
         if (typeof this.clearEmoteBubbles === 'function') this.clearEmoteBubbles();
         if (typeof this.triggerBotEmote === 'function') this.triggerBotEmote('match_start');
-        sfx.playMatchStart();
 
-        this.lastTime = performance.now();
-        requestAnimationFrame((t) => this.loop(t));
+        if (!options.deferLoop) {
+            sfx.playMatchStart();
+            this.lastTime = performance.now();
+            requestAnimationFrame((t) => this.loop(t));
+        }
     },
 
     initTowers() {

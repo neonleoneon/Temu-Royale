@@ -140,15 +140,7 @@ export function attachBattleLogMethods(ClashGame) {
                 return;
             }
 
-            sfx.unlockAudioSync();
-            await sfx.init();
-            sfx.stopLoadingJingle();
-            sfx.stopLobbyMusic();
-            document.getElementById('main-lobby').classList.add('hidden');
-            document.getElementById('battle-hud-top').classList.remove('hidden');
-            document.getElementById('battle-hud-bottom').classList.remove('hidden');
-            this.resize();
-            this.startMatch({
+            await this.launchMatchWithLoading({
                 mode: entry.mode === 'clan_friendly' ? 'clan_friendly' : 'solo',
                 enemyName: entry.enemyName,
                 enemyLevel: entry.enemyLevel,

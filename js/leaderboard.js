@@ -983,9 +983,7 @@ export function attachLeaderboardMethods(ClashGame) {
 
             this.closeLeaderboardPlayerModal();
             this.closeLeaderboardModal();
-            const lobbyEl = document.getElementById('lobby-screen');
-            if (lobbyEl) lobbyEl.classList.add('hidden');
-            this.startMatch({
+            this.launchMatchWithLoading({
                 mode: 'clan_friendly',
                 enemyName: `${player.name} (#${player.rank})`,
                 enemyLevel: Math.max(1, Math.min(15, player.kingLevel || 9)),

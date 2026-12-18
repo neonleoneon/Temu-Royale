@@ -1052,15 +1052,7 @@ STRENGE REGELN:
     },
 
     async launchClanFriendlyMatch(opponentLabel) {
-        sfx.unlockAudioSync();
-        await sfx.init();
-        sfx.stopLoadingJingle();
-        sfx.stopLobbyMusic();
-        document.getElementById('main-lobby').classList.add('hidden');
-        document.getElementById('battle-hud-top').classList.remove('hidden');
-        document.getElementById('battle-hud-bottom').classList.remove('hidden');
-        this.resize();
-        this.startMatch({
+        await this.launchMatchWithLoading({
             mode: 'clan_friendly',
             enemyName: opponentLabel || 'Clan-Mitglied',
             enemyLevel: Math.max(1, Math.round(this.selectedDeckIds.reduce((s, id) => s + this.getCardProg(id).level, 0) / 8))

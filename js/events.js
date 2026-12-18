@@ -432,7 +432,7 @@ export function attachEventsMethods(ClashGame) {
                 special: 'Saison-König'
             };
 
-            this.startMatch({
+            await this.launchMatchWithLoading({
                 mode: 'event',
                 enemyName: enemyNames[ev.slot] || 'Event-Meister',
                 eventConfig

@@ -324,9 +324,7 @@ export function attachFriendMethods(ClashGame) {
             const friend = this.loadFriends().find(f => f.id === friendId);
             if (!friend) return;
             this.closeFriendsModal();
-            const lobbyEl = document.getElementById('lobby-screen');
-            if (lobbyEl) lobbyEl.classList.add('hidden');
-            this.startMatch({
+            this.launchMatchWithLoading({
                 mode: 'clan_friendly',
                 enemyName: `${friend.name} (Freund)`,
                 enemyLevel: Math.max(1, Math.min(15, friend.kingLevel || 9)),
