@@ -2456,6 +2456,26 @@ export function attachRendererMethods(ClashGame) {
                 ctx.fillStyle = '#38bdf8';
                 ctx.fillRect(cx + r * 0.55, cy - r * 1.0 + bob, r * 0.25, r * 1.25);
             }
+        } else if (id === 'elixirgolem' || id === 'elixirgolemite' || id === 'elixirblob' || id === 'fisherman' || id === 'phoenix' || id === 'phoenix_egg') {
+            if (id === 'elixirgolem' || id === 'elixirgolemite' || id === 'elixirblob') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.1 + bob, r * 0.9, '#f5d0fe', '#d946ef', '#86198f');
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(cx - r * 0.32, cy - r * 0.25 + bob, r * 0.18, r * 0.18);
+                ctx.fillRect(cx + r * 0.14, cy - r * 0.25 + bob, r * 0.18, r * 0.18);
+            } else if (id === 'fisherman') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.1 + bob, r * 0.82, '#fef08a', '#facc15', '#a16207');
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(cx - r * 0.8, cy - r * 0.2 + bob, r * 0.45, r * 0.35);
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(cx + r * 0.42, cy - r * 0.5 + bob, r * 0.28, r * 0.85);
+            } else if (id === 'phoenix') {
+                this.draw3DSphere(ctx, cx, cy - r * 0.15 + bob, r * 0.86, '#fef08a', '#f97316', '#c2410c');
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(cx - r * 1.2, cy - r * 0.25 + bob, r * 2.4, r * 0.26);
+            } else {
+                // Phoenix Egg
+                this.draw3DSphere(ctx, cx, cy - r * 0.1, r * 0.78, '#fed7aa', '#fb923c', '#c2410c');
+            }
         } else if (id === 'flyingmachine') {
             // Wooden Barrel + Spinning Brass Propeller Rotor + Side Wings!
             ctx.fillStyle = '#b45309';
@@ -2719,6 +2739,39 @@ export function attachRendererMethods(ClashGame) {
                     ctx.beginPath();
                     ctx.arc(sPt.x, sPt.y, 44 + (1 - alpha) * 18, baseAng - 1.15, baseAng + 1.15);
                     ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            if (u.fishHookActive && u.fishHookTarget) {
+                const fPt = r3d.projectToScreen(u.gx, u.gy, 1.1);
+                const tPt = r3d.projectToScreen(u.fishHookTarget.gx, u.fishHookTarget.gy, 0.9);
+                if (fPt && tPt) {
+                    ctx.save();
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 10;
+                    ctx.lineWidth = 3.5;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(fPt.x, fPt.y);
+                    ctx.lineTo(tPt.x, tPt.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            if (u.def.id === 'phoenix_egg' && u.eggHatchTimer > 0) {
+                drawProjectedRing(u.gx, u.gy, 1.1, 'rgba(249, 115, 22, 0.22)', '#fb923c', true);
+                const ePt = r3d.projectToScreen(u.gx, u.gy, 2.2);
+                if (ePt) {
+                    ctx.save();
+                    ctx.font = 'bold 11px Nunito, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = 'rgba(124, 45, 18, 0.88)';
+                    ctx.beginPath();
+                    ctx.roundRect(ePt.x - 24, ePt.y - 20, 48, 16, 6);
+                    ctx.fill();
+                    ctx.fillStyle = '#fed7aa';
+                    ctx.fillText(`🥚 ${u.eggHatchTimer.toFixed(1)}s`, ePt.x, ePt.y - 8);
                     ctx.restore();
                 }
             }

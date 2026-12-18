@@ -272,7 +272,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(result["cardCount"], 87)
+            self.assertEqual(result["cardCount"], 90)
             self.assertEqual(result["deckLen"], 8)
             self.assertEqual(result["playerName"], "TestKing")
             self.assertTrue(result["freeChestClaimed"])
@@ -570,7 +570,7 @@ class CrownArenaTests(unittest.TestCase):
                 return count;
             }""")
 
-            self.assertEqual(deployed_count, 87)
+            self.assertEqual(deployed_count, 90)
             self._assert_clean(errors, failed_local)
         finally:
             if owns:
@@ -1238,7 +1238,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 87)
+            self.assertEqual(res["totalCards"], 90)
             self.assertEqual(res["missing"], [])
             self.assertGreaterEqual(res["voiceLineCount"], 38)
             self.assertTrue(res["toggledVoice"])
@@ -1706,7 +1706,7 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["replied"])
             self.assertTrue(res["playerSeesReply"])
             self.assertTrue(res["toolsVisible"])
-            self.assertEqual(res["cardSelectOptions"], 88)
+            self.assertEqual(res["cardSelectOptions"], 91)
             self.assertTrue(res["selfGiftSent"])
             self.assertTrue(res["popupOpen"])
             self.assertIn("Admin-Geschenk", res["popupMsg"])
@@ -2548,7 +2548,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalCards"], 87)
+            self.assertEqual(res["totalCards"], 90)
             self.assertTrue(res["allPresent"])
             self.assertEqual(res["championCount"], 9)
             self.assertEqual(res["gkStartLv"], 11)
@@ -3298,6 +3298,87 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["hudBottomVisible"])
             self.assertTrue(res["matchRunning"])
             self.assertTrue(res["enemyNameMatchesHud"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_90_cards_elixirgolem_fisherman_phoenix(self):
+        """Verify 90-card milestone with Elixir Golem split + enemy Elixir grant, Fisherman Anchor Hook, Phoenix Egg rebirth, and detailed 3D models."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, ELIXIR_GOLEMITE_DEF, ELIXIR_BLOB_DEF, PHOENIX_EGG_DEF } = await import('./js/cards.js');
+                const { buildTroop3D, buildBuilding3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+
+                const totalCards = CARD_DEFS.length;
+                const countMeshes = (obj) => { let m = 0; obj.traverse(c => { if (c.isMesh) m++; }); return m; };
+                const meshes = {
+                    elixirgolem: countMeshes(buildTroop3D({ def: CARD_DEFS.find(c => c.id === 'elixirgolem'), team: 'player' })),
+                    fisherman: countMeshes(buildTroop3D({ def: CARD_DEFS.find(c => c.id === 'fisherman'), team: 'player' })),
+                    phoenix: countMeshes(buildTroop3D({ def: CARD_DEFS.find(c => c.id === 'phoenix'), team: 'player' })),
+                    phoenix_egg: countMeshes(buildBuilding3D({ def: PHOENIX_EGG_DEF, team: 'player' })),
+                };
+
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+
+                // 1. Elixir Golem -> 2 Elixir Golemites -> 4 Elixir Blobs -> +4 Enemy Elixir!
+                g.units = []; g.projectiles = []; g.effects = [];
+                g.aiElixir = 2;
+                const eg = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'elixirgolem'), 9, 15, 11);
+                g.damageEntity(eg, 99999);
+                const golemites = g.units.filter(u => u.def.id === 'elixirgolemite' && u.hp > 0);
+                golemites.forEach(gm => g.damageEntity(gm, 99999));
+                const blobs = g.units.filter(u => u.def.id === 'elixirblob' && u.hp > 0);
+                blobs.forEach(b => g.damageEntity(b, 99999));
+                const egSplitAndGrantedElixir = golemites.length === 2 && blobs.length === 4 && g.aiElixir >= 6;
+
+                // 2. Fisherman Anchor Hook: pulls enemy ground troop to Fisherman!
+                g.units = []; g.projectiles = []; g.effects = [];
+                const fish = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'fisherman'), 9, 18, 11);
+                fish.deployTimer = 0;
+                const knight = g.spawnUnit('enemy', CARD_DEFS.find(c => c.id === 'knight'), 9, 13, 11);
+                knight.deployTimer = 2.0;
+                for (let s = 0; s < 15; s++) g.update(0.05);
+                const fishermanPulledTroop = Math.hypot(knight.gx - fish.gx, knight.gy - fish.gy) < 2.2 && knight.slowTimer > 0.5;
+
+                // 3. Phoenix -> drops Phoenix Egg -> hatches after 4.0s into Reborn Phoenix (no 2nd egg)!
+                g.units = []; g.projectiles = []; g.effects = [];
+                const phx = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'phoenix'), 9, 15, 11);
+                g.damageEntity(phx, 99999);
+                const egg = g.units.find(u => u.def.id === 'phoenix_egg' && u.hp > 0);
+                const spawnedEgg = Boolean(egg);
+                for (let s = 0; s < 85; s++) g.update(0.05); // 4.25s -> hatches!
+                const reborn = g.units.find(u => u.def.id === 'phoenix' && u.isRebornPhoenix && u.hp > 0);
+                const eggHatchedIntoReborn = Boolean(reborn);
+                if (reborn) g.damageEntity(reborn, 99999);
+                const noSecondEgg = !g.units.some(u => u.def.id === 'phoenix_egg' && u.hp > 0);
+
+                g.running = false;
+                return {
+                    totalCards,
+                    meshes,
+                    egSplitAndGrantedElixir,
+                    fishermanPulledTroop,
+                    spawnedEgg,
+                    eggHatchedIntoReborn,
+                    noSecondEgg
+                };
+            }""")
+
+            self.assertEqual(res["totalCards"], 90)
+            self.assertGreaterEqual(res["meshes"]["elixirgolem"], 14)
+            self.assertGreaterEqual(res["meshes"]["fisherman"], 16)
+            self.assertGreaterEqual(res["meshes"]["phoenix"], 16)
+            self.assertGreaterEqual(res["meshes"]["phoenix_egg"], 7)
+            self.assertTrue(res["egSplitAndGrantedElixir"])
+            self.assertTrue(res["fishermanPulledTroop"])
+            self.assertTrue(res["spawnedEgg"])
+            self.assertTrue(res["eggHatchedIntoReborn"])
+            self.assertTrue(res["noSecondEgg"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

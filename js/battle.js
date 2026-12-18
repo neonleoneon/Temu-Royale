@@ -10,6 +10,9 @@ import {
     CURSED_HOG_DEF,
     GUARDIAN_UNIT_DEF,
     GOBLINSTEIN_MONSTER_DEF,
+    ELIXIR_GOLEMITE_DEF,
+    ELIXIR_BLOB_DEF,
+    PHOENIX_EGG_DEF,
     GRID_W,
     GRID_H,
     RIVER_Y,
@@ -2265,6 +2268,77 @@ export function attachBattleMethods(ClashGame) {
                 }
                 continue;
             }
+            // Phoenix Egg: hatches into a Reborn Phoenix (80% HP/DMG, no 2nd egg) if it survives 4.0s!
+            if (u.def.id === 'phoenix_egg') {
+                if (u.eggHatchTimer === undefined) u.eggHatchTimer = u.def.hatchTimer || 4.0;
+                u.eggHatchTimer -= dt;
+                if (u.eggHatchTimer <= 0) {
+                    const phxBase = CARD_DEFS.find(c => c.id === 'phoenix');
+                    if (phxBase) {
+                        const rebornDef = {
+                            ...phxBase,
+                            hp: Math.round(phxBase.hp * 0.8),
+                            dmg: Math.round(phxBase.dmg * 0.8),
+                            deathSpawnId: null,
+                            deployTime: 0.25
+                        };
+                        const reborn = this.spawnUnit(u.team, rebornDef, u.gx, u.gy, u.level || 1);
+                        if (reborn) reborn.isRebornPhoenix = true;
+                    }
+                    sfx.playSpellImpact('fireball', u.gx);
+                    this.effects.push({
+                        type: 'explosion',
+                        gx: u.gx,
+                        gy: u.gy,
+                        radius: 0.25,
+                        maxRadius: 2.1,
+                        alpha: 1,
+                        color: '#f97316'
+                    });
+                    if (typeof this.spawnFloatingText === 'function') {
+                        this.spawnFloatingText(u.gx, u.gy - 0.6, '🔥 WIEDERGEBOREN!', '#fb923c');
+                    }
+                    u.hp = 0;
+                }
+                continue;
+            }
+            // Fisherman Anchor Hook: reels enemy ground troops to him, or pulls HIMSELF to enemy buildings/towers!
+            if (u.fishHookCooldown > 0) u.fishHookCooldown = Math.max(0, u.fishHookCooldown - dt);
+            if (u.fishHookActive) {
+                const dur = Math.max(0.05, u.fishHookDuration || 0.38);
+                u.fishHookTimer = Math.max(0, (u.fishHookTimer || 0) - dt);
+                const rawP = Math.max(0, Math.min(1, 1 - u.fishHookTimer / dur));
+                const eased = 1 - Math.pow(1 - rawP, 2);
+                const tgt = u.fishHookTarget;
+                const tgtDead = !tgt || (tgt.destroyed) || (tgt.hp !== undefined && tgt.hp <= 0);
+                if (tgtDead) {
+                    u.fishHookActive = false;
+                    u.fishHookTarget = null;
+                } else {
+                    if (u.fishHookPullSelf) {
+                        u.gx = u.fishHookStartX + (u.fishHookDestX - u.fishHookStartX) * eased;
+                        u.gy = u.fishHookStartY + (u.fishHookDestY - u.fishHookStartY) * eased;
+                    } else {
+                        tgt.gx = u.fishHookStartX + (u.fishHookDestX - u.fishHookStartX) * eased;
+                        tgt.gy = u.fishHookStartY + (u.fishHookDestY - u.fishHookStartY) * eased;
+                        tgt.stunTimer = Math.max(tgt.stunTimer || 0, 0.14);
+                        tgt.lockedTarget = null;
+                    }
+                    if (u.fishHookTimer <= 0) {
+                        u.fishHookActive = false;
+                        if (u.fishHookPullSelf) {
+                            u.gx = u.fishHookDestX;
+                            u.gy = u.fishHookDestY;
+                        } else {
+                            tgt.gx = u.fishHookDestX;
+                            tgt.gy = u.fishHookDestY;
+                            tgt.slowTimer = Math.max(tgt.slowTimer || 0, u.def.hookSlowDuration || 2.5);
+                        }
+                        u.fishHookTarget = null;
+                    }
+                }
+                continue;
+            }
             if (u.cursedTimer > 0) u.cursedTimer = Math.max(0, u.cursedTimer - dt);
             if (u.cloakTimer > 0) {
                 u.cloakTimer = Math.max(0, u.cloakTimer - dt);
@@ -2639,6 +2713,40 @@ export function attachBattleMethods(ClashGame) {
                     u.isDashing = true;
                     u.dashTarget = target;
                     sfx.playMeleeHit('dash', u.gx);
+                }
+
+                // Fisherman Anchor Hook Initiation (3.5–7.0 tiles: pulls ground troops to him, or pulls HIMSELF to buildings/towers!)
+                if (u.def.canHook && !u.fishHookActive && (u.fishHookCooldown || 0) <= 0 && !(target.def && target.def.flying)) {
+                    const hMin = u.def.hookRangeMin || 3.5;
+                    const hMax = u.def.hookRangeMax || 7.0;
+                    const centerDist = Math.hypot(target.gx - u.gx, target.gy - u.gy);
+                    if (centerDist >= hMin && centerDist <= hMax) {
+                        const isStructure = Boolean(target.kind === 'princess' || target.kind === 'king' || (target.def && target.def.type === 'building'));
+                        const hdx = target.gx - u.gx;
+                        const hdy = target.gy - u.gy;
+                        const hlen = Math.max(0.1, Math.hypot(hdx, hdy));
+                        u.fishHookActive = true;
+                        u.fishHookDuration = 0.38;
+                        u.fishHookTimer = 0.38;
+                        u.fishHookCooldown = u.def.hookCooldown || 3.5;
+                        u.fishHookTarget = target;
+                        u.fishHookPullSelf = isStructure;
+                        if (isStructure) {
+                            const stopPad = (target.radius || (target.def ? target.def.radius : 0.6)) + u.def.radius + 0.45;
+                            u.fishHookStartX = u.gx;
+                            u.fishHookStartY = u.gy;
+                            u.fishHookDestX = Math.max(0.8, Math.min(GRID_W - 0.8, target.gx - (hdx / hlen) * stopPad));
+                            u.fishHookDestY = Math.max(0.8, Math.min(GRID_H - 0.8, target.gy - (hdy / hlen) * stopPad));
+                        } else {
+                            const stopPad = u.def.radius + (target.def ? target.def.radius : 0.4) + 0.35;
+                            u.fishHookStartX = target.gx;
+                            u.fishHookStartY = target.gy;
+                            u.fishHookDestX = Math.max(0.8, Math.min(GRID_W - 0.8, u.gx + (hdx / hlen) * stopPad));
+                            u.fishHookDestY = Math.max(0.8, Math.min(GRID_H - 0.8, u.gy + (hdy / hlen) * stopPad));
+                        }
+                        sfx.playRangedShot('boomerang', u.gx);
+                        continue;
+                    }
                 }
 
                 // Mega Knight Jump Initiation onto ground targets (authentic tighter Clash Royale leap range!)
@@ -4011,8 +4119,8 @@ export function attachBattleMethods(ClashGame) {
                 });
             }
 
-            // Death Spawn Units (Golem -> 2 Golemites, Goblin Giant -> 2 Spear Goblins, Lavahound -> 6 Lavapups, Goblin Cage -> Goblin Brawler, Night Witch -> 2 Bats)
-            if (target.def && target.def.deathSpawnId) {
+            // Death Spawn Units (Golem -> 2 Golemites, Elixir Golem -> 2 Elixir Golemites -> 4 Blobs, Phoenix -> Phoenix Egg, Goblin Giant -> 2 Spear Goblins, Lavahound -> 6 Lavapups, Goblin Cage -> Goblin Brawler, Night Witch -> 2 Bats)
+            if (target.def && target.def.deathSpawnId && !(target.def.deathSpawnId === 'phoenix_egg' && target.isRebornPhoenix)) {
                 sfx.playCardSpawn(target.def.deathSpawnId, { team: target.team });
                 const spawnDef = target.def.deathSpawnId === 'lavapup'
                     ? LAVAPUP_UNIT_DEF
@@ -4020,16 +4128,35 @@ export function attachBattleMethods(ClashGame) {
                         ? BAT_UNIT_DEF
                         : (target.def.deathSpawnId === 'golemite'
                             ? GOLEMITE_UNIT_DEF
-                            : (target.def.deathSpawnId === 'speargoblins'
-                                ? (CARD_DEFS.find(c => c.id === 'speargoblins') || GOBLIN_UNIT_DEF)
-                                : GOBLIN_BRAWLER_DEF)));
+                            : (target.def.deathSpawnId === 'elixirgolemite'
+                                ? ELIXIR_GOLEMITE_DEF
+                                : (target.def.deathSpawnId === 'elixirblob'
+                                    ? ELIXIR_BLOB_DEF
+                                    : (target.def.deathSpawnId === 'phoenix_egg'
+                                        ? PHOENIX_EGG_DEF
+                                        : (target.def.deathSpawnId === 'speargoblins'
+                                            ? (CARD_DEFS.find(c => c.id === 'speargoblins') || GOBLIN_UNIT_DEF)
+                                            : GOBLIN_BRAWLER_DEF))))));
                 const count = target.def.deathSpawnCount || 1;
                 for (let k = 0; k < count; k++) {
                     const ang = (k / count) * Math.PI * 2;
-                    const spread = target.def.deathSpawnId === 'golemite' ? 0.72 : 0.6;
+                    const spread = (target.def.deathSpawnId === 'golemite' || target.def.deathSpawnId === 'elixirgolemite') ? 0.72 : (target.def.deathSpawnId === 'phoenix_egg' ? 0 : 0.6);
                     const sx = Math.max(0.8, Math.min(GRID_W - 0.8, target.gx + Math.cos(ang) * spread));
                     const sy = Math.max(0.8, Math.min(GRID_H - 0.8, target.gy + Math.sin(ang) * spread));
                     this.spawnUnit(target.team, spawnDef, sx, sy, target.level || 1);
+                }
+            }
+
+            // Elixir Blob Death Reward: grants opposing team +1 Elixir (up to 4 total per Elixir Golem!)
+            if (target.def && target.def.givesEnemyElixirOnDeath > 0) {
+                const gain = target.def.givesEnemyElixirOnDeath;
+                if (target.team === 'player') {
+                    this.aiElixir = Math.min(10, (this.aiElixir || 0) + gain);
+                } else {
+                    this.playerElixir = Math.min(10, (this.playerElixir || 0) + gain);
+                }
+                if (typeof this.spawnFloatingText === 'function') {
+                    this.spawnFloatingText(target.gx, target.gy - 0.5, `+${gain} Elixier`, '#e879f9');
                 }
             }
 

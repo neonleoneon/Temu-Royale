@@ -79,13 +79,16 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-18 — `v1.0.56`)
+## 4. Current Status (Last Updated: 2026-12-18 — `v1.0.57`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.55`, including 87 cards, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Barbarian King smooth pull→slash, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Authentic Clash Royale Match Loading / Matchmaking Screen (`v1.0.56`, `index.html`, `js/battle.js`, `js/game-core.js`, `js/events.js`, `js/clan.js`, `js/friends.js`, `js/leaderboard.js`, `js/battle-log.js`, `tests/test_game.py`)**:
-    - Added `#match-loading-screen` featuring Clash Royale's rotating sunburst, Red Opponent Plate vs. glowing golden **VS** emblem vs. Blue Player Plate, Arena & Mode badges, glossy blue `0% → 100%` progress bar, German battle tips, and an authentic `ABBRECHEN` (Cancel) button during the initial matchmaking phase.
-    - Implemented `launchMatchWithLoading()` & `cancelMatchLoading()` in `js/battle.js` so pressing **Spielen** (or Event, Clan Friendly, Friend Duel, Leaderboard Duel, Battle Log Rematch, or Restart) opens the loading screen on **frame 0** with zero button freeze, then asynchronously initializes Tone.js audio, resizes the 3D WebGL arena, builds the 6 towers, pre-warms 3D meshes/shaders for the player's 8 cards, and renders the first warm-up frame behind the overlay before fading smoothly into a 60 FPS live match.
-    - Verified with **30/30** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.56`, including Authentic Clash Royale Match Loading Screen with staged 3D/audio pre-warming, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Barbarian King smooth pull→slash, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **90-Card Milestone — 3 Iconic Clash Royale Cards (`v1.0.57`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer.js`, `js/card-audio.js`, `js/i18n-data.js`, `js/settings.js`, `tests/test_game.py`)**:
+    - Expanded roster from 87 → **90 cards** (clean multiple of 10):
+      - **🟣 Elixiergolem (`elixirgolem`, 3 Elixir, Rare)**: Building-targeting crystal-magenta tank that splits on death into **2 Elixiergolemiten** (`elixirgolemite`) → **4 Elixier-Blobs** (`elixirblob`), with each defeated Blob granting the opposing team **`+1` Elixir** (`+4` total)!
+      - **⚓ Fischer (`fisherman`, 3 Elixir, Legendary)**: Yellow-raincoat sailor with slapping fish & **Anchor Hook** (`3.5–7.0` tiles) — pulls enemy ground troops smoothly to himself (applying `2.5s` slow) OR reels himself straight up to enemy buildings/towers with a taut chain visual!
+      - **🦅 Phönix (`phoenix`, 4 Elixir, Legendary)**: Blazing flying firebird with death-explosion damage that drops a **Phönix-Ei (`phoenix_egg`)** on first death; if the egg survives `4.0s`, it hatches into a **Reborn Phoenix** (`80%` HP/DMG, no 2nd egg)!
+    - Added sculpted 3D models (`>= 14` meshes each) + 2D fallbacks, Fisherman chain & Phoenix Egg hatch HUD overlays, bespoke audio profiles, and 5-language translations.
+    - Verified with **31/31** automated Playwright + Node ESM syntax tests passing.
 
 ---
 

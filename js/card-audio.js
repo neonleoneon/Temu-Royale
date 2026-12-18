@@ -1090,6 +1090,56 @@ export const CARD_AUDIO_PROFILES = {
             cue(70, () => sfx.playBrass(['C3', 'G3', 'C4'], '4n', -6));
             cue(165, () => sfx.playFormantGrunt({ f0: 92, f1: 360, f2: 880, dur: 0.36, pitchEnd: 78 }));
         }
+    },
+    elixirgolem: {
+        attackStyle: 'club',
+        voiceLine: 'Elixier!',
+        voicePitch: 0.68,
+        voiceRate: 0.85,
+        playSpawn(sfx) {
+            sfx.playBoom('G2', '8n', -7);
+            cue(70, () => sfx.playPitchSlide(260, 520, 0.16, 'sine', -10));
+        }
+    },
+    elixirgolemite: {
+        attackStyle: 'club',
+        playSpawn(sfx) {
+            sfx.playPitchSlide(340, 620, 0.12, 'sine', -12);
+        }
+    },
+    elixirblob: {
+        attackStyle: 'club',
+        playSpawn(sfx) {
+            sfx.playPitchSlide(480, 780, 0.09, 'sine', -14);
+        }
+    },
+    fisherman: {
+        attackStyle: 'heavy',
+        voiceLine: 'Fisch-Klatsche!',
+        voicePitch: 0.92,
+        voiceRate: 1.05,
+        playSpawn(sfx) {
+            sfx.playWhoosh('16n', 1800, -9);
+            cue(75, () => sfx.playMetal('D4', '16n', -8));
+            cue(145, () => sfx.playBrass(['E4', 'G4', 'B4'], '8n', -8));
+        }
+    },
+    phoenix: {
+        attackStyle: 'fire',
+        voiceLine: 'Aus der Asche!',
+        voicePitch: 1.32,
+        voiceRate: 1.12,
+        playSpawn(sfx) {
+            sfx.playWhoosh('8n', 2600, -7);
+            cue(65, () => sfx.playChime('E5', '8n', -7));
+            cue(140, () => sfx.playChime('B5', '8n', -8));
+        }
+    },
+    phoenix_egg: {
+        attackStyle: 'fire',
+        playSpawn(sfx) {
+            sfx.playChime('A4', '16n', -10);
+        }
     }
 };
 

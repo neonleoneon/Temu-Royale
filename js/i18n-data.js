@@ -91,7 +91,13 @@ export const CARD_I18N_ROWS = [
     ['Goblinstein', 'Goblinstein', 'Goblinstein', 'Goblinstein', 'Goblinstein'],
     ['Goblinstein-Monster', 'Goblinstein Monster', 'Monstruo Goblinstein', 'Monstre Goblinstein', 'Goblinstein Canavarı'],
     ['Boss-Banditin', 'Boss Bandit', 'Bandida líder', 'Voleuse boss', 'Patron Haydut'],
-    ['Barbarenkönig', 'Barbarian King', 'Rey bárbaro', 'Roi des barbares', 'Barbar Kral']
+    ['Barbarenkönig', 'Barbarian King', 'Rey bárbaro', 'Roi des barbares', 'Barbar Kral'],
+    ['Elixiergolem', 'Elixir Golem', 'Gólem de elixir', 'Golem d\'élixir', 'İksir Golemi'],
+    ['Elixiergolemit', 'Elixir Golemite', 'Golemita de elixir', 'Golémite d\'élixir', 'İksir Golemiti'],
+    ['Elixier-Blob', 'Elixir Blob', 'Gota de elixir', 'Bulle d\'élixir', 'İksir Damlası'],
+    ['Fischer', 'Fisherman', 'Pescador', 'Pêcheur', 'Balıkçı'],
+    ['Phönix', 'Phoenix', 'Fénix', 'Phénix', 'Anka Kuşu'],
+    ['Phönix-Ei', 'Phoenix Egg', 'Huevo de fénix', 'Œuf de phénix', 'Anka Yumurtası']
 ];
 
 // [de, en, es, fr, tr]

@@ -760,6 +760,20 @@ export function buildBuilding3D(unit) {
         }
     }
 
+    if (id === 'phoenix_egg') {
+        root.children.slice().forEach(ch => { if (ch !== turret) root.remove(ch); });
+        const emberMat = getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 1.4 });
+        const shellMat = getMat(0xfed7aa, { roughness: 0.4, emissive: 0xf97316, emissiveIntensity: 0.35 });
+        const flameTip = getMat(0xfef08a, { emissive: 0xf59e0b, emissiveIntensity: 1.7 });
+        addPart(root, getTorus(0.62, 0.12, 7, 16), emberMat, 0, 0.14, 0, Math.PI / 2, 0, 0);
+        addPart(root, getSphere(0.46, 12, 10), shellMat, 0, 0.64, 0);
+        addPart(root, getCone(0.42, 0.52, 10), shellMat, 0, 1.05, 0);
+        addPart(root, getTorus(0.44, 0.055, 6, 12), emberMat, 0, 0.68, 0, Math.PI / 2, 0.25, 0);
+        addPart(root, getCone(0.14, 0.45, 6), flameTip, -0.38, 0.35, 0.22);
+        addPart(root, getCone(0.14, 0.45, 6), flameTip, 0.38, 0.35, -0.22);
+        addPart(root, getCone(0.16, 0.48, 6), flameTip, 0, 0.38, 0.42);
+    }
+
     root.add(turret);
     root.userData.turret = turret;
     return root;
@@ -1932,6 +1946,128 @@ export function buildTroop3D(unit) {
         root.userData.leftArm = lArm;
         root.userData.rightArm = rArm;
         body.scale.setScalar(scale * 1.24);
+        return root;
+    }
+
+    // --- J8. ELIXIR GOLEM, ELIXIR GOLEMITE & ELIXIR BLOB ---
+    if (id === 'elixirgolem' || id === 'elixirgolemite' || id === 'elixirblob') {
+        const elixMain = getMat(0xd946ef, { emissive: 0xa21caf, emissiveIntensity: 0.72, roughness: 0.22, metalness: 0.18 });
+        const elixGlow = getMat(0xf5d0fe, { emissive: 0xe879f9, emissiveIntensity: 1.4, roughness: 0.15 });
+        const elixDark = getMat(0x86198f, { roughness: 0.35, metalness: 0.25 });
+        const isBlob = id === 'elixirblob';
+        const isGolemite = id === 'elixirgolemite';
+        const sz = isBlob ? 0.62 : (isGolemite ? 0.84 : 1.18);
+
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.24, 0.42, 0);
+        addPart(lLeg, getCyl(0.16, 0.18, 0.42, 8), elixDark, 0, -0.2, 0);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.24, 0.42, 0);
+        addPart(rLeg, getCyl(0.16, 0.18, 0.42, 8), elixDark, 0, -0.2, 0);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Crystalline glowing magenta-pink Elixir body & crystal spikes
+        addPart(body, getSphere(0.54, 12, 10), elixMain, 0, 0.9, 0);
+        addPart(body, getSphere(0.32, 10, 8), elixGlow, 0, 0.96, 0.28);
+        addPart(body, getCone(0.18, 0.56, 6), elixGlow, -0.34, 1.38, -0.06, -0.2, 0, 0.45);
+        addPart(body, getCone(0.18, 0.56, 6), elixGlow, 0.34, 1.38, -0.06, -0.2, 0, -0.45);
+        addPart(body, getCone(0.15, 0.48, 6), elixMain, 0, 1.48, -0.18, -0.35, 0, 0);
+        // Glowing white-cyan eyes + grinning jaw
+        addPart(body, getSphere(0.085, 8, 8), getMat(0xffffff, { emissive: 0x38bdf8, emissiveIntensity: 1.8 }), -0.16, 1.06, 0.48);
+        addPart(body, getSphere(0.085, 8, 8), getMat(0xffffff, { emissive: 0x38bdf8, emissiveIntensity: 1.8 }), 0.16, 1.06, 0.48);
+        addPart(body, getBox(0.36, 0.1, 0.14), elixDark, 0, 0.84, 0.48);
+        // Floating Elixir droplets + big crystalline fists
+        addPart(body, getSphere(0.11, 8, 8), elixGlow, -0.56, 1.45, 0.12);
+        addPart(body, getSphere(0.1, 8, 8), elixGlow, 0.56, 1.5, -0.08);
+        const lArm = new THREE.Group(); lArm.position.set(-0.56, 0.96, 0.08);
+        addPart(lArm, getCyl(0.16, 0.14, 0.54, 8), elixMain, 0, -0.24, 0.08);
+        addPart(lArm, getSphere(0.24, 10, 8), elixGlow, 0, -0.52, 0.12);
+        const rArm = new THREE.Group(); rArm.position.set(0.56, 0.96, 0.08);
+        addPart(rArm, getCyl(0.16, 0.14, 0.54, 8), elixMain, 0, -0.24, 0.08);
+        addPart(rArm, getSphere(0.24, 10, 8), elixGlow, 0, -0.52, 0.12);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        body.scale.setScalar(scale * sz);
+        return root;
+    }
+
+    // --- J9. FISHERMAN (YELLOW RAINCOAT, SOU'WESTER HAT, SLAPPING FISH & IRON ANCHOR!) ---
+    if (id === 'fisherman') {
+        const rainYellow = getMat(0xfacc15, { roughness: 0.48, tex: 'cloth' });
+        const beardOrange = getMat(0xea580c, { roughness: 0.78 });
+        const fishBlue = getMat(0x38bdf8, { metalness: 0.3, roughness: 0.35 });
+        const lLeg = new THREE.Group(); lLeg.position.set(-0.18, 0.44, 0);
+        addPart(lLeg, getCyl(0.11, 0.1, 0.42, 8), darkArmor, 0, -0.21, 0);
+        addPart(lLeg, getBox(0.2, 0.16, 0.3), rainYellow, 0, -0.4, 0.04);
+        const rLeg = new THREE.Group(); rLeg.position.set(0.18, 0.44, 0);
+        addPart(rLeg, getCyl(0.11, 0.1, 0.42, 8), darkArmor, 0, -0.21, 0);
+        addPart(rLeg, getBox(0.2, 0.16, 0.3), rainYellow, 0, -0.4, 0.04);
+        body.add(lLeg, rLeg);
+        root.userData.leftLeg = lLeg;
+        root.userData.rightLeg = rLeg;
+
+        // Yellow waterproof slicker raincoat + rope belt + team neckerchief
+        addPart(body, getCyl(0.32, 0.44, 0.72, 10), rainYellow, 0, 0.82, 0);
+        addPart(body, getBox(0.68, 0.12, 0.44), leatherMat, 0, 0.62, 0);
+        addPart(body, getTorus(0.28, 0.07, 6, 12), teamCloth, 0, 1.16, 0, Math.PI / 2, 0, 0);
+        // Head, bushy orange sailor beard & wide-brim yellow Sou'wester hat!
+        addPart(body, getSphere(0.26, 12, 10), skinMat, 0, 1.38, 0.02);
+        addPart(body, getCone(0.26, 0.36, 8), beardOrange, 0, 1.18, 0.18, Math.PI, 0, 0);
+        addPart(body, getCyl(0.26, 0.3, 0.2, 10), rainYellow, 0, 1.58, -0.02);
+        addPart(body, getCyl(0.44, 0.48, 0.07, 12), rainYellow, 0, 1.5, -0.06, -0.18, 0, 0);
+        // Left Arm holding slapping Blue Fish!
+        const lArm = new THREE.Group(); lArm.position.set(-0.42, 1.02, 0.08);
+        addPart(lArm, getCyl(0.09, 0.08, 0.4, 7), rainYellow, 0, -0.16, 0.12, 0.6, 0, 0);
+        addPart(lArm, getSphere(0.16, 10, 8), fishBlue, -0.04, -0.26, 0.44);
+        addPart(lArm, getCone(0.14, 0.24, 6), fishBlue, -0.04, -0.26, 0.64, Math.PI / 2, 0, 0);
+        // Right Arm holding Heavy Iron Anchor Hook!
+        const rArm = new THREE.Group(); rArm.position.set(0.42, 1.02, 0.08);
+        addPart(rArm, getCyl(0.09, 0.08, 0.4, 7), rainYellow, 0, -0.16, 0.12, 0.6, 0, 0);
+        addPart(rArm, getCyl(0.055, 0.055, 0.85, 7), steelMat, 0.04, -0.1, 0.48, 0.45, 0, 0);
+        addPart(rArm, getBox(0.48, 0.09, 0.09), steelMat, 0.04, -0.32, 0.64);
+        addPart(rArm, getTorus(0.24, 0.055, 6, 12), steelMat, 0.04, -0.34, 0.64, 0, 0, 0);
+        body.add(lArm, rArm);
+        root.userData.leftArm = lArm;
+        root.userData.rightArm = rArm;
+        body.scale.setScalar(scale * 1.08);
+        return root;
+    }
+
+    // --- J10. PHOENIX (MAJESTIC BLAZING FIREBIRD WITH ARTICULATED WINGS & TAIL PLUMES!) ---
+    if (id === 'phoenix') {
+        const fireBody = getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 0.95, roughness: 0.35 });
+        const fireGold = getMat(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 1.35, roughness: 0.25 });
+        const fireRed = getMat(0xdc2626, { emissive: 0xb91c1c, emissiveIntensity: 0.85, roughness: 0.4 });
+
+        // Sculpted avian torso + golden breastplate + glowing head & beak + crown crest
+        addPart(body, getSphere(0.42, 12, 10), fireBody, 0, 0.95, 0);
+        addPart(body, getSphere(0.28, 10, 8), fireGold, 0, 0.92, 0.26);
+        addPart(body, getSphere(0.24, 10, 8), fireRed, 0, 1.34, 0.28);
+        addPart(body, getCone(0.11, 0.34, 6), goldMat, 0, 1.32, 0.56, Math.PI / 2, 0, 0);
+        addPart(body, getCone(0.08, 0.38, 6), fireGold, 0, 1.62, 0.16, -0.45, 0, 0);
+        addPart(body, getCone(0.07, 0.32, 6), fireBody, -0.12, 1.56, 0.14, -0.4, 0, 0.25);
+        addPart(body, getCone(0.07, 0.32, 6), fireBody, 0.12, 1.56, 0.14, -0.4, 0, -0.25);
+        // Blazing triple tail plumes
+        addPart(body, getCone(0.16, 0.95, 6), fireRed, 0, 0.82, -0.68, -Math.PI * 0.42, 0, 0);
+        addPart(body, getCone(0.12, 0.82, 6), fireGold, -0.2, 0.84, -0.62, -Math.PI * 0.4, 0.25, 0);
+        addPart(body, getCone(0.12, 0.82, 6), fireGold, 0.2, 0.84, -0.62, -Math.PI * 0.4, -0.25, 0);
+        // Talons
+        addPart(body, getCone(0.08, 0.26, 5), goldMat, -0.16, 0.5, 0.08, Math.PI, 0, 0);
+        addPart(body, getCone(0.08, 0.26, 5), goldMat, 0.16, 0.5, 0.08, Math.PI, 0, 0);
+        // Articulated Blazing Wings!
+        const lWing = new THREE.Group(); lWing.position.set(-0.34, 1.05, 0);
+        addPart(lWing, getBox(1.15, 0.08, 0.54), fireBody, -0.58, 0.08, -0.04, 0, 0.15, 0.12);
+        addPart(lWing, getBox(0.85, 0.06, 0.32), fireGold, -0.95, 0.12, -0.14, 0, 0.22, 0.18);
+        addPart(lWing, getCone(0.14, 0.48, 5), fireRed, -1.22, 0.14, -0.18, 0, 0, Math.PI / 2);
+        const rWing = new THREE.Group(); rWing.position.set(0.34, 1.05, 0);
+        addPart(rWing, getBox(1.15, 0.08, 0.54), fireBody, 0.58, 0.08, -0.04, 0, -0.15, -0.12);
+        addPart(rWing, getBox(0.85, 0.06, 0.32), fireGold, 0.95, 0.12, -0.14, 0, -0.22, -0.18);
+        addPart(rWing, getCone(0.14, 0.48, 5), fireRed, 1.22, 0.14, -0.18, 0, 0, -Math.PI / 2);
+        body.add(lWing, rWing);
+        root.userData.leftWing = lWing;
+        root.userData.rightWing = rWing;
+        body.scale.setScalar(scale * 1.12);
         return root;
     }
 
