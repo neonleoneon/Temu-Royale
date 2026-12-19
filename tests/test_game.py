@@ -2410,27 +2410,27 @@ class CrownArenaTests(unittest.TestCase):
                 const gkStartLv = g.getCardProg('goldenknight').level;
                 const aqStartLv = g.getCardProg('archerqueen').level;
 
-                // 2. Verify 2 yellow Champion slots in #active-deck-grid (indices 0 & 1)
+                // 2. Verify 2 purple Evo slots (0 & 1) + 2 yellow Champion slots (2 & 3) in #active-deck-grid
                 const champSlotCount = document.querySelectorAll('#active-deck-grid .cr-champion-slot').length;
 
-                // Try equipping Golden Knight: when slots 0 & 1 are full, it enters swap mode and blocks slots >= 2
+                // Try equipping Golden Knight: when slots 2 & 3 are full, it enters swap mode and blocks non-Champion slots (0, 1, 4..7)
                 g.openCardDetail('goldenknight');
                 g.useInspectedCard();
-                const blockedNonChampSlot = g.handleDeckCardTap(g.selectedDeckIds[3], 3);
-                const allowedChampSlot0 = g.handleDeckCardTap(g.selectedDeckIds[0], 0);
-                const gkInSlot0 = g.selectedDeckIds[0] === 'goldenknight';
+                const blockedNonChampSlot = g.handleDeckCardTap(g.selectedDeckIds[4], 4);
+                const allowedChampSlot0 = g.handleDeckCardTap(g.selectedDeckIds[2], 2);
+                const gkInSlot0 = g.selectedDeckIds[2] === 'goldenknight';
 
-                // Put Archer Queen in slot 1 (second yellow slot)
+                // Put Archer Queen in slot 3 (second yellow Champion slot)
                 g.openCardDetail('archerqueen');
                 g.useInspectedCard();
-                const allowedChampSlot1 = g.handleDeckCardTap(g.selectedDeckIds[1], 1);
-                const aqInSlot1 = g.selectedDeckIds[1] === 'archerqueen';
+                const allowedChampSlot1 = g.handleDeckCardTap(g.selectedDeckIds[3], 3);
+                const aqInSlot1 = g.selectedDeckIds[3] === 'archerqueen';
 
-                // Regular card (Elite Barbarians) CAN also be placed in yellow slot 0
+                // Regular card (Elite Barbarians) CAN also be placed in yellow slot 2
                 g.openCardDetail('elitebarbarians');
                 g.useInspectedCard();
-                const ebInSlot0Ok = g.handleDeckCardTap(g.selectedDeckIds[0], 0);
-                const ebInSlot0 = g.selectedDeckIds[0] === 'elitebarbarians';
+                const ebInSlot0Ok = g.handleDeckCardTap(g.selectedDeckIds[2], 2);
+                const ebInSlot0 = g.selectedDeckIds[2] === 'elitebarbarians';
 
                 // 3. In-battle: Golden Knight smooth Dashing Dash (not instant teleport),
                 //    Archer Queen Cloaking Cape, Royal Hogs horizontal row spawn, Solo bot level matching,
@@ -3379,6 +3379,300 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["spawnedEgg"])
             self.assertTrue(res["eggHatchedIntoReborn"])
             self.assertTrue(res["noSecondEgg"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_card_evolutions_slots_cycle_and_all_10_evos(self):
+        """Verify 2 Purple Evo Slots + 2 Golden Champion Slots, Evolution Cycle system, Hand Diamonds UI, 3D Evo visuals, and all 10 authentic Evolutions."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, EVO_DEFS, EVO_WB_RUNNER_DEF } = await import('./js/cards.js');
+                const { buildTroop3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                g.switchTab('cards');
+
+                // 1. Verify all 10 Evolutions exist with authentic cycle counts
+                const evoIds = Object.keys(EVO_DEFS);
+                const evoCount = evoIds.length;
+                const allEvosMatchCards = evoIds.every(id => CARD_DEFS.some(c => c.id === id));
+
+                // 2. Verify 2 Purple Evo Slots (0 & 1) + 2 Golden Champion Slots (2 & 3)
+                const evoSlotEls = document.querySelectorAll('#active-deck-grid .cr-evo-slot');
+                const champSlotEls = document.querySelectorAll('#active-deck-grid .cr-champion-slot');
+                const evoSlotCount = evoSlotEls.length;
+                const champSlotCount = champSlotEls.length;
+                const evoSlotsIndicesOk = Array.from(evoSlotEls).map(el => el.dataset.evoSlot).join(',') === '0,1';
+                const champSlotsIndicesOk = Array.from(champSlotEls).map(el => el.dataset.championSlot).join(',') === '2,3';
+
+                // Champion blocked from Evo slot 0, allowed in Champion slot 2
+                g.openCardDetail('goldenknight');
+                const nonEvoBoxHidden = document.getElementById('cd-evo-box').classList.contains('hidden');
+                g.useInspectedCard();
+                const champBlockedFromEvo0 = !g.handleDeckCardTap(g.selectedDeckIds[0], 0);
+                const champAllowedInSlot2 = g.handleDeckCardTap(g.selectedDeckIds[2], 2);
+
+                // Card Detail shows #cd-evo-box for Evolution card
+                g.openCardDetail('knight');
+                const evoBoxVisible = !document.getElementById('cd-evo-box').classList.contains('hidden') &&
+                    document.getElementById('cd-evo-box').textContent.toUpperCase().includes('SCHILD-RÜSTUNG');
+                g.closeCardDetail();
+
+                // 3. Configure deck: Slot 0 = knight (2-cycle), Slot 1 = pekka (1-cycle), Slot 4 = wizard (non-Evo slot!)
+                g.selectedDeckIds = ['knight', 'pekka', 'goldenknight', 'archerqueen', 'wizard', 'zap', 'archers', 'skeletons'];
+                g.deckSlots[g.activeDeckSlot] = [...g.selectedDeckIds];
+                g.renderLobbyDeckBuilder();
+                const activeEvoIds = g.getActiveEvoCardIds();
+                const activeEvoIdsOk = activeEvoIds.length === 2 && activeEvoIds[0] === 'knight' && activeEvoIds[1] === 'pekka';
+
+                // 4. Verify 3D Evo Visuals (evoAuraRing, evoCrown, evoMoveShield, evo_wb_runner)
+                const knightDef = CARD_DEFS.find(c => c.id === 'knight');
+                const evoKnightMesh = buildTroop3D({ def: knightDef, team: 'player', isEvolved: true });
+                const evo3DVisualsOk = Boolean(
+                    evoKnightMesh.userData.evoAuraRing &&
+                    evoKnightMesh.userData.evoCrown &&
+                    evoKnightMesh.userData.evoMoveShield
+                );
+                const evoWbRunnerMesh = buildTroop3D({ def: EVO_WB_RUNNER_DEF, team: 'player', isEvolved: true });
+                let runnerMeshCount = 0;
+                evoWbRunnerMesh.traverse(c => { if (c.isMesh) runnerMeshCount++; });
+
+                // 5. Start Match & Verify Authentic Evolution Cycle System + Hand Diamonds UI
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+
+                const knightCard = CARD_DEFS.find(c => c.id === 'knight');
+                const pekkaCard = CARD_DEFS.find(c => c.id === 'pekka');
+                const wizardCard = CARD_DEFS.find(c => c.id === 'wizard');
+
+                // Knight (2-cycle in Slot 0): Play 1 (normal, 1/2) -> Play 2 (normal, 2/2 READY!) -> Play 3 (EVOLVED, resets 0/2!)
+                g.units = [];
+                g.deployCard('player', knightCard, 9, 22, 11);
+                const kPlay1Normal = g.units[0] && !g.units[0].isEvolved && g.getEvoCycleState('player', 'knight').progress === 1;
+                g.units = [];
+                g.deployCard('player', knightCard, 9, 22, 11);
+                const kPlay2NormalAndReady = g.units[0] && !g.units[0].isEvolved && g.getEvoCycleState('player', 'knight').ready === true;
+
+                // Verify Hand UI renders .cr-evo-card-ready & 2 filled .evo-diamond.filled when Knight is ready in hand!
+                g.playerHand[0] = knightCard;
+                g.renderHand();
+                const handSlot0 = document.querySelector('#hand-container .card-slot[data-card-id="knight"]');
+                const handReadyUiOk = Boolean(
+                    handSlot0 &&
+                    handSlot0.classList.contains('cr-evo-card-ready') &&
+                    handSlot0.querySelectorAll('.evo-diamond.filled').length === 2
+                );
+
+                g.units = [];
+                g.deployCard('player', knightCard, 9, 22, 11);
+                const kPlay3EvolvedAndReset = g.units[0] && g.units[0].isEvolved === true && g.getEvoCycleState('player', 'knight').progress === 0;
+
+                // P.E.K.K.A (1-cycle in Slot 1): Play 1 (normal, 1/1 READY!) -> Play 2 (EVOLVED, resets 0/1!)
+                g.units = [];
+                g.deployCard('player', pekkaCard, 9, 22, 11);
+                const pPlay1Ready = g.units[0] && !g.units[0].isEvolved && g.getEvoCycleState('player', 'pekka').ready === true;
+                g.units = [];
+                g.deployCard('player', pekkaCard, 9, 22, 11);
+                const pPlay2Evolved = g.units[0] && g.units[0].isEvolved === true && g.getEvoCycleState('player', 'pekka').progress === 0;
+
+                // Wizard (Slot 4 — NOT in Evo slot 0 or 1!): Never evolves even after 3 deploys!
+                g.units = [];
+                g.deployCard('player', wizardCard, 9, 22, 11);
+                g.deployCard('player', wizardCard, 9, 22, 11);
+                g.deployCard('player', wizardCard, 9, 22, 11);
+                const nonEvoSlotNeverEvolves = g.units.every(u => !u.isEvolved);
+
+                // 6. Test ALL 10 Authentic Evolution Mechanics in Battle!
+                // 6.1 Evo Knight: +20% HP & -60% damage taken while moving
+                g.units = [];
+                const normK = g.spawnUnit('player', knightCard, 9, 22, 11, { isEvolved: false });
+                const evoK = g.spawnUnit('player', knightCard, 11, 22, 11, { isEvolved: true });
+                evoK.deployTimer = 0;
+                const evoKnightHpBoosted = evoK.maxHp > normK.maxHp * 1.15;
+                evoK.isMoving = true;
+                const hpBeforeMoveHit = evoK.hp;
+                g.damageEntity(evoK, 200);
+                const moveDmgTaken = hpBeforeMoveHit - evoK.hp;
+                evoK.isMoving = false;
+                const hpBeforeStillHit = evoK.hp;
+                g.damageEntity(evoK, 200);
+                const stillDmgTaken = hpBeforeStillHit - evoK.hp;
+                const evoKnightOk = evoKnightHpBoosted && moveDmgTaken === 80 && stillDmgTaken === 200;
+
+                // 6.2 Evo Firecracker: spawns burning purple Spark Zones that damage enemies
+                g.units = []; g.projectiles = []; g.evoSparkZones = [];
+                const evoFc = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'firecracker'), 9, 20, 11, { isEvolved: true });
+                evoFc.deployTimer = 0;
+                const fcTarget = g.spawnUnit('enemy', knightCard, 9, 15, 11);
+                fcTarget.deployTimer = 2.0;
+                const fcTargetHpBefore = fcTarget.hp;
+                g.performAttack(evoFc, fcTarget);
+                for (let s = 0; s < 35; s++) g.update(0.05);
+                const evoFirecrackerOk = g.evoSparkZones.length >= 1 && fcTarget.hp < fcTargetHpBefore - 180;
+
+                // 6.3 Evo Skeletons: clones on melee hit up to cap of 8
+                g.units = [];
+                const skelCard = CARD_DEFS.find(c => c.id === 'skeletons');
+                const evoSkel = g.spawnUnit('player', skelCard, 9, 18, 11, { isEvolved: true });
+                evoSkel.deployTimer = 0;
+                const skelTarget = g.spawnUnit('enemy', CARD_DEFS.find(c => c.id === 'golem'), 9, 17.5, 11);
+                skelTarget.deployTimer = 5.0;
+                for (let hit = 0; hit < 12; hit++) {
+                    g.performAttack(evoSkel, skelTarget);
+                }
+                const evoSkelCount = g.units.filter(u => u.team === 'player' && u.isEvolved && u.def.id === 'skeletons' && u.hp > 0).length;
+                const evoSkeletonsOk = evoSkelCount === 8;
+
+                // 6.4 Evo Archers: +1.0 range & +50% Power Shot at >= 4.0 tiles
+                g.units = []; g.projectiles = [];
+                const archCard = CARD_DEFS.find(c => c.id === 'archers');
+                const evoArch = g.spawnUnit('player', archCard, 9, 22, 11, { isEvolved: true });
+                evoArch.deployTimer = 0;
+                const farTarget = g.spawnUnit('enemy', knightCard, 9, 16.5, 11); // 5.5 tiles away!
+                const closeTarget = g.spawnUnit('enemy', knightCard, 9, 20.0, 11); // 2.0 tiles away!
+                g.performAttack(evoArch, farTarget);
+                const powerProj = g.projectiles[g.projectiles.length - 1];
+                g.performAttack(evoArch, closeTarget);
+                const normalProj = g.projectiles[g.projectiles.length - 1];
+                const evoArchersOk = evoArch.def.range === archCard.range + 1.0 &&
+                    powerProj && normalProj && powerProj.isEvoPowerShot === true && powerProj.dmg > normalProj.dmg * 1.4;
+
+                // 6.5 Evo Valkyrie: Tornado Spin pulls & damages BOTH ground and air enemies!
+                g.units = [];
+                const valkCard = CARD_DEFS.find(c => c.id === 'valkyrie');
+                const evoValk = g.spawnUnit('player', valkCard, 9, 18, 11, { isEvolved: true });
+                evoValk.deployTimer = 0;
+                const vGround = g.spawnUnit('enemy', knightCard, 12.2, 18, 11);
+                const vAir = g.spawnUnit('enemy', CARD_DEFS.find(c => c.id === 'babydragon'), 5.8, 18, 11);
+                const vGroundHpBefore = vGround.hp;
+                const vAirHpBefore = vAir.hp;
+                const vGroundDistBefore = Math.hypot(vGround.gx - evoValk.gx, vGround.gy - evoValk.gy);
+                const vAirDistBefore = Math.hypot(vAir.gx - evoValk.gx, vAir.gy - evoValk.gy);
+                g.performAttack(evoValk, vGround);
+                const evoValkyrieOk = vGround.hp < vGroundHpBefore && vAir.hp < vAirHpBefore &&
+                    Math.hypot(vGround.gx - evoValk.gx, vGround.gy - evoValk.gy) < vGroundDistBefore - 0.5 &&
+                    Math.hypot(vAir.gx - evoValk.gx, vAir.gy - evoValk.gy) < vAirDistBefore - 0.5;
+
+                // 6.6 Evo Wall Breakers: spawns evo_wb_runner on death/explosion!
+                g.units = [];
+                const wbCard = CARD_DEFS.find(c => c.id === 'wallbreakers');
+                const evoWb = g.spawnUnit('player', wbCard, 9, 18, 11, { isEvolved: true });
+                g.damageEntity(evoWb, 99999);
+                const wbRunner = g.units.find(u => u.team === 'player' && u.def.id === 'evo_wb_runner' && u.hp > 0);
+                const evoWallBreakersOk = Boolean(wbRunner && wbRunner.isEvolved);
+
+                // 6.7 Evo Zap: 3 waves with expanding radii 2.5 -> 3.0 -> 3.5!
+                g.units = []; g.evoZapWaves = [];
+                const zapCard = CARD_DEFS.find(c => c.id === 'zap');
+                const zapDummy = g.spawnUnit('enemy', CARD_DEFS.find(c => c.id === 'golem'), 9, 15, 11);
+                zapDummy.deployTimer = 5.0;
+                const zapHpBefore = zapDummy.hp;
+                g.deployCard('player', zapCard, 9, 15, 11, true);
+                const zapWavesQueued = g.evoZapWaves.length === 2;
+                const zapHpAfterWave1 = zapDummy.hp;
+                for (let s = 0; s < 35; s++) g.update(0.05); // 1.75s -> wave 2 & wave 3 fire!
+                const evoZapOk = zapWavesQueued && g.evoZapWaves.length === 0 &&
+                    zapHpAfterWave1 < zapHpBefore && zapDummy.hp < zapHpAfterWave1 - 150;
+
+                // 6.8 Evo Wizard: Fiery Shield absorbs hit & blasts + knocks back enemies on break!
+                g.units = [];
+                const evoWiz = g.spawnUnit('player', wizardCard, 9, 18, 11, { isEvolved: true });
+                const hasFireShield = evoWiz.hasEvoFireShield === true && evoWiz.shieldHp > 0;
+                const wizEnemy = g.spawnUnit('enemy', knightCard, 9, 16.8, 11);
+                const wizEnemyHpBefore = wizEnemy.hp;
+                const wizEnemyYBefore = wizEnemy.gy;
+                g.damageEntity(evoWiz, 9999); // breaks Fiery Shield!
+                const evoWizardOk = hasFireShield && evoWiz.shieldHp === 0 && evoWiz.hp === evoWiz.maxHp &&
+                    wizEnemy.hp < wizEnemyHpBefore && wizEnemy.gy < wizEnemyYBefore - 1.5;
+
+                // 6.9 Evo Mega Knight: Uppercut knocks heavy ground troop (Giant) 3.5 tiles toward enemy King Tower + stuns!
+                g.units = [];
+                const mkCard = CARD_DEFS.find(c => c.id === 'megaknight');
+                const evoMk = g.spawnUnit('player', mkCard, 9, 18, 11, { isEvolved: true });
+                evoMk.deployTimer = 0;
+                const giantTarget = g.spawnUnit('enemy', CARD_DEFS.find(c => c.id === 'giant'), 9, 16.8, 11);
+                const giantYBefore = giantTarget.gy;
+                g.performAttack(evoMk, giantTarget);
+                const evoMegaKnightOk = giantTarget.gy <= giantYBefore - 3.0 && giantTarget.stunTimer >= 0.4;
+
+                // 6.10 Evo P.E.K.K.A: heals & overheals past maxHp on troop kill!
+                g.units = [];
+                const evoPekka = g.spawnUnit('player', pekkaCard, 9, 18, 11, { isEvolved: true });
+                evoPekka.deployTimer = 0;
+                const pekkaMaxHp = evoPekka.maxHp;
+                const prey = g.spawnUnit('enemy', knightCard, 9, 17.2, 11);
+                prey.hp = 10;
+                g.performAttack(evoPekka, prey);
+                const evoPekkaOk = prey.hp <= 0 && evoPekka.hp > pekkaMaxHp && evoPekka.hp <= Math.round(pekkaMaxHp * 1.3);
+
+                g.running = false;
+                return {
+                    evoCount,
+                    allEvosMatchCards,
+                    evoSlotCount,
+                    champSlotCount,
+                    evoSlotsIndicesOk,
+                    champSlotsIndicesOk,
+                    nonEvoBoxHidden,
+                    champBlockedFromEvo0,
+                    champAllowedInSlot2,
+                    evoBoxVisible,
+                    activeEvoIdsOk,
+                    evo3DVisualsOk,
+                    runnerMeshCount,
+                    kPlay1Normal,
+                    kPlay2NormalAndReady,
+                    handReadyUiOk,
+                    kPlay3EvolvedAndReset,
+                    pPlay1Ready,
+                    pPlay2Evolved,
+                    nonEvoSlotNeverEvolves,
+                    evoKnightOk,
+                    evoFirecrackerOk,
+                    evoSkeletonsOk,
+                    evoArchersOk,
+                    evoValkyrieOk,
+                    evoWallBreakersOk,
+                    evoZapOk,
+                    evoWizardOk,
+                    evoMegaKnightOk,
+                    evoPekkaOk
+                };
+            }""")
+
+            self.assertEqual(res["evoCount"], 10)
+            self.assertTrue(res["allEvosMatchCards"])
+            self.assertEqual(res["evoSlotCount"], 2)
+            self.assertEqual(res["champSlotCount"], 2)
+            self.assertTrue(res["evoSlotsIndicesOk"])
+            self.assertTrue(res["champSlotsIndicesOk"])
+            self.assertTrue(res["nonEvoBoxHidden"])
+            self.assertTrue(res["champBlockedFromEvo0"])
+            self.assertTrue(res["champAllowedInSlot2"])
+            self.assertTrue(res["evoBoxVisible"])
+            self.assertTrue(res["activeEvoIdsOk"])
+            self.assertTrue(res["evo3DVisualsOk"])
+            self.assertGreaterEqual(res["runnerMeshCount"], 14)
+            self.assertTrue(res["kPlay1Normal"])
+            self.assertTrue(res["kPlay2NormalAndReady"])
+            self.assertTrue(res["handReadyUiOk"])
+            self.assertTrue(res["kPlay3EvolvedAndReset"])
+            self.assertTrue(res["pPlay1Ready"])
+            self.assertTrue(res["pPlay2Evolved"])
+            self.assertTrue(res["nonEvoSlotNeverEvolves"])
+            self.assertTrue(res["evoKnightOk"])
+            self.assertTrue(res["evoFirecrackerOk"])
+            self.assertTrue(res["evoSkeletonsOk"])
+            self.assertTrue(res["evoArchersOk"])
+            self.assertTrue(res["evoValkyrieOk"])
+            self.assertTrue(res["evoWallBreakersOk"])
+            self.assertTrue(res["evoZapOk"])
+            self.assertTrue(res["evoWizardOk"])
+            self.assertTrue(res["evoMegaKnightOk"])
+            self.assertTrue(res["evoPekkaOk"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

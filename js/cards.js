@@ -2193,6 +2193,144 @@ export const PHOENIX_EGG_DEF = {
     splash: 0
 };
 
+export const EVO_WB_RUNNER_DEF = {
+    id: 'evo_wb_runner',
+    name: 'Evo-Mauerbrecher-Läufer',
+    icon: '💣',
+    color: '#c026d3',
+    deployTime: 0.15,
+    hp: 290,
+    dmg: 360,
+    hitSpeed: 1.0,
+    speed: 2.85,
+    range: 0.9,
+    radius: 0.3,
+    mass: 2,
+    flying: false,
+    targetType: 'buildings',
+    suicideSplash: 1.8,
+    isEvoUnit: true,
+    splash: 0
+};
+
+// --- 10 AUTHENTIC CLASH ROYALE CARD EVOLUTIONS ---
+export const EVO_DEFS = {
+    knight: {
+        cardId: 'knight',
+        name: 'Evo-Ritter',
+        title: 'Schild-Rüstung',
+        icon: '🛡️',
+        cycles: 2,
+        hpMult: 1.2,
+        moveDamageReduction: 0.6,
+        desc: 'Nimmt in Bewegung 60% weniger Schaden durch seinen lila Energieschild & erhält +20% Trefferpunkte!'
+    },
+    firecracker: {
+        cardId: 'firecracker',
+        name: 'Evo-Feuerwerkerin',
+        title: 'Funken-Felder',
+        icon: '🎆',
+        cycles: 2,
+        hpMult: 1.1,
+        sparkZoneRadius: 2.2,
+        sparkZoneDuration: 2.5,
+        sparkZoneDps: 112,
+        sparkZoneTowerDps: 36,
+        desc: 'Schüsse & Funken hinterlassen brennende lila Funken-Felder (2,5 Sek. Schaden & Verlangsamung)!'
+    },
+    skeletons: {
+        cardId: 'skeletons',
+        name: 'Evo-Skelette',
+        title: 'Endlos-Skelette',
+        icon: '💀',
+        cycles: 2,
+        maxClones: 8,
+        desc: 'Jeder Treffer klont sofort ein weiteres Evo-Skelett (bis zu 8 gleichzeitig auf dem Feld)!'
+    },
+    archers: {
+        cardId: 'archers',
+        name: 'Evo-Bogenschützen',
+        title: 'Kraftschuss',
+        icon: '🏹',
+        cycles: 2,
+        rangeBonus: 1.0,
+        powerMinRange: 4.0,
+        powerDmgMult: 1.5,
+        desc: '+1 Feld Reichweite & lila Kraftschuss (+50% Schaden) gegen Ziele auf 4–6 Felder Distanz!'
+    },
+    valkyrie: {
+        cardId: 'valkyrie',
+        name: 'Evo-Walküre',
+        title: 'Tornado-Wirbel',
+        icon: '🌪️',
+        cycles: 2,
+        hpMult: 1.1,
+        tornadoRadius: 4.2,
+        tornadoDmg: 88,
+        desc: 'Jeder Axthieb erzeugt einen lila Tornado, der Boden- & Lufttruppen heranzieht und schädigt!'
+    },
+    wallbreakers: {
+        cardId: 'wallbreakers',
+        name: 'Evo-Mauerbrecher',
+        title: 'Zwei-Stufen-Fässer',
+        icon: '💣',
+        cycles: 2,
+        hpMult: 1.35,
+        barrelExplosionDmg: 280,
+        barrelExplosionRadius: 2.0,
+        desc: 'Gepanzerte Fässer explodieren beim Aufprall/Tod & entlassen flinke Läufer für eine 2. Explosion!'
+    },
+    zap: {
+        cardId: 'zap',
+        name: 'Evo-Knall',
+        title: 'Dreifach-Schlag',
+        icon: '⚡',
+        cycles: 2,
+        waves: 3,
+        waveInterval: 0.75,
+        waveRadii: [2.5, 3.0, 3.5],
+        desc: 'Schlägt 3× hintereinander mit wachsendem Radius ein & betäubt jedes Mal für 0,5 Sek.!'
+    },
+    wizard: {
+        cardId: 'wizard',
+        name: 'Evo-Magier',
+        title: 'Feuerschild',
+        icon: '🔥',
+        cycles: 1,
+        evoShieldHp: 440,
+        shieldBlastRadius: 3.0,
+        shieldBlastDmg: 245,
+        shieldBlastKnockback: 2.4,
+        desc: 'Spawnt mit einem feurigen Schild – beim Zerbrechen explodiert er & schleudert Gegner weit zurück!'
+    },
+    megaknight: {
+        cardId: 'megaknight',
+        name: 'Evo-Megaritter',
+        title: 'Aufwärtshaken',
+        icon: '🥊',
+        cycles: 1,
+        uppercutKnockback: 3.5,
+        uppercutStun: 0.45,
+        desc: 'Jeder Schlag schleudert sogar schwere Bodentruppen 3,5 Felder Richtung gegnerischem Turm zurück!'
+    },
+    pekka: {
+        cardId: 'pekka',
+        name: 'Evo-P.E.K.K.A',
+        title: 'Seelen-Heilung',
+        icon: '🦋',
+        cycles: 1,
+        overhealCap: 1.3,
+        healSmall: 220,
+        healMed: 420,
+        healBig: 750,
+        desc: 'Jeder Kill heilt Evo-P.E.K.K.A mit lila Schmetterlingen (Überheilung bis 130% HP)!'
+    }
+};
+
+export function getEvoDef(cardId) {
+    return (cardId && EVO_DEFS[cardId]) ? EVO_DEFS[cardId] : null;
+}
+
 // --- ARENA CONSTANTS (18 x 32 Grid) ---
 export const GRID_W = 18;
 export const GRID_H = 32;

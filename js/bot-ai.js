@@ -93,7 +93,7 @@ export const BOT_META_DECKS = [
     {
         name: 'Royal Hogs Queen Cycle',
         minTrophies: 1500,
-        cards: ['royalhogs', 'archerqueen', 'cannon', 'valkyrie', 'icegolem', 'skeletons', 'fireball', 'thelog']
+        cards: ['royalhogs', 'valkyrie', 'cannon', 'archerqueen', 'icegolem', 'skeletons', 'fireball', 'thelog']
     },
     {
         name: 'E-Barbs Bridge Control',

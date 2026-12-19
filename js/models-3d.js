@@ -813,6 +813,62 @@ export function buildTroop3D(unit) {
     baseRing.rotation.x = -Math.PI / 2;
     baseRing.position.y = 0.04;
     root.add(baseRing);
+    root.userData.baseRing = baseRing;
+
+    // --- CARD EVOLUTION 3D VISUALS (Glowing Violet Ground Ring + Floating Crystal + Evo Shields) ---
+    if (unit.isEvolved) {
+        const evoRingScale = Math.max(0.88, Math.min(2.2, (unit.def.radius || 0.42) * 2.2));
+        const evoAuraRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.42 * evoRingScale, 0.62 * evoRingScale, 24),
+            getMat(0xf0abfc, { emissive: 0xc026d3, emissiveIntensity: 1.55, transparent: true, opacity: 0.85, doubleSide: true, depthWrite: false })
+        );
+        evoAuraRing.rotation.x = -Math.PI / 2;
+        evoAuraRing.position.y = 0.06;
+        root.add(evoAuraRing);
+        root.userData.evoAuraRing = evoAuraRing;
+
+        // Floating spinning royal-purple Evolution Crystal Diamond above unit
+        const evoCrown = new THREE.Mesh(
+            new THREE.OctahedronGeometry(Math.max(0.14, Math.min(0.26, evoRingScale * 0.16)), 0),
+            getMat(0xf5d0fe, { emissive: 0xd946ef, emissiveIntensity: 1.9, roughness: 0.15, metalness: 0.35 })
+        );
+        evoCrown.scale.set(0.85, 1.35, 0.85);
+        const crownBaseY = Math.max(1.85, Math.min(3.35, evoRingScale * 1.95));
+        evoCrown.position.y = crownBaseY;
+        root.add(evoCrown);
+        root.userData.evoCrown = evoCrown;
+        root.userData.evoCrownBaseY = crownBaseY;
+
+        // Evo Knight Shielded Armor: shimmering translucent purple dome while moving!
+        if (id === 'knight') {
+            const evoMoveShield = new THREE.Mesh(
+                new THREE.SphereGeometry(0.92, 16, 12),
+                getMat(0xe879f9, { emissive: 0xa21caf, emissiveIntensity: 1.35, transparent: true, opacity: 0.34, doubleSide: true, depthWrite: false })
+            );
+            evoMoveShield.position.y = 0.95;
+            evoMoveShield.visible = false;
+            root.add(evoMoveShield);
+            root.userData.evoMoveShield = evoMoveShield;
+        }
+
+        // Evo Wizard Fiery Shield: fiery violet-orange energy barrier until broken!
+        if (id === 'wizard') {
+            const fireShieldGroup = new THREE.Group();
+            const shieldOrb = new THREE.Mesh(
+                new THREE.SphereGeometry(0.98, 16, 12),
+                getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 1.4, transparent: true, opacity: 0.32, doubleSide: true, depthWrite: false })
+            );
+            const shieldBand = new THREE.Mesh(
+                new THREE.TorusGeometry(0.95, 0.065, 8, 20),
+                getMat(0xfb923c, { emissive: 0xf97316, emissiveIntensity: 1.8, transparent: true, opacity: 0.82, depthWrite: false })
+            );
+            shieldBand.rotation.x = Math.PI / 2;
+            fireShieldGroup.add(shieldOrb, shieldBand);
+            fireShieldGroup.position.y = 0.98;
+            root.add(fireShieldGroup);
+            root.userData.shieldMesh = fireShieldGroup;
+        }
+    }
 
     // --- A. FLYING DRAGONS, LAVA HOUND, MINIONS, BATS & BALLOON ---
     if (id === 'balloon') {
@@ -1173,12 +1229,13 @@ export function buildTroop3D(unit) {
         return root;
     }
 
-    // --- G. AUTHENTIC CLASH ROYALE 3D SKELETONS (skeletons, skarmy, skeleton_token, guards, giantskeleton, bomber, wallbreakers) ---
-    if (id === 'skeletons' || id === 'skarmy' || id === 'skeleton_token' || id === 'guards' || id === 'giantskeleton' || id === 'bomber' || id === 'wallbreakers') {
+    // --- G. AUTHENTIC CLASH ROYALE 3D SKELETONS (skeletons, skarmy, skeleton_token, guards, giantskeleton, bomber, wallbreakers, evo_wb_runner) ---
+    if (id === 'skeletons' || id === 'skarmy' || id === 'skeleton_token' || id === 'guards' || id === 'giantskeleton' || id === 'bomber' || id === 'wallbreakers' || id === 'evo_wb_runner') {
         const isGiantSkel = id === 'giantskeleton';
         const isGuard = id === 'guards';
         const isBomber = id === 'bomber';
-        const isWallBreaker = id === 'wallbreakers';
+        const isWallBreaker = id === 'wallbreakers' || id === 'evo_wb_runner';
+        const isEvoWbRunner = id === 'evo_wb_runner';
         const darkSocket = getMat(0x0f172a, { roughness: 0.9 });
 
         const lLeg = new THREE.Group();
@@ -1231,13 +1288,21 @@ export function buildTroop3D(unit) {
             addPart(body, getSphere(0.15, 7, 7), getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 2.2 }), 0, 1.72, -0.44, 0, 0, 0, false);
         } else if (isBomber || isWallBreaker) {
             // Iconic Leather Aviator Bomber Cap + Brass Goggles!
-            addPart(body, getSphere(0.35, 10, 8), isWallBreaker ? teamCloth : leatherMat, 0, 1.52, -0.02);
+            const evoPurpleMat = getMat(0xc026d3, { emissive: 0x9333ea, emissiveIntensity: 0.75, roughness: 0.35, metalness: 0.55 });
+            addPart(body, getSphere(0.35, 10, 8), isEvoWbRunner ? evoPurpleMat : (isWallBreaker ? teamCloth : leatherMat), 0, 1.52, -0.02);
             addPart(body, getTorus(0.1, 0.03, 6, 10), goldMat, -0.12, 1.44, 0.31, 0, 0, 0, false);
             addPart(body, getTorus(0.1, 0.03, 6, 10), goldMat, 0.12, 1.44, 0.31, 0, 0, 0, false);
             if (isWallBreaker) {
-                // Hugging a HUGE iron barrel-bomb with blazing fuse out in front!
-                addPart(body, getSphere(0.36, 10, 8), darkArmor, 0, 0.88, 0.44);
-                addPart(body, getSphere(0.12, 6, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0, 1.28, 0.44, 0, 0, 0, false);
+                // Hugging a HUGE iron barrel-bomb (or blazing purple Evo Barrel!) out in front!
+                if (unit.isEvolved && !isEvoWbRunner) {
+                    addPart(body, getCyl(0.42, 0.42, 0.74, 12), darkArmor, 0, 0.88, 0.44, 0, 0, Math.PI / 2);
+                    addPart(body, getTorus(0.43, 0.055, 6, 14), evoPurpleMat, -0.22, 0.88, 0.44, 0, Math.PI / 2, 0);
+                    addPart(body, getTorus(0.43, 0.055, 6, 14), evoPurpleMat, 0.22, 0.88, 0.44, 0, Math.PI / 2, 0);
+                    addPart(body, getSphere(0.14, 7, 7), getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 2.3 }), 0, 1.36, 0.44, 0, 0, 0, false);
+                } else {
+                    addPart(body, getSphere(0.36, 10, 8), isEvoWbRunner ? evoPurpleMat : darkArmor, 0, 0.88, 0.44);
+                    addPart(body, getSphere(0.12, 6, 6), getMat(isEvoWbRunner ? 0xf0abfc : 0xfef08a, { emissive: isEvoWbRunner ? 0xd946ef : 0xf97316, emissiveIntensity: 2.2 }), 0, 1.28, 0.44, 0, 0, 0, false);
+                }
             } else {
                 // Bomber holding a big lit iron bomb in his throwing hand!
                 addPart(rArm, getSphere(0.28, 10, 8), darkArmor, 0, 0.22, 0.24);
@@ -1251,7 +1316,7 @@ export function buildTroop3D(unit) {
         body.add(lArm, rArm);
         root.userData.leftArm = lArm;
         root.userData.rightArm = rArm;
-        body.scale.setScalar(isGiantSkel ? 1.52 : (isGuard || isBomber ? 0.84 : (isWallBreaker ? 0.8 : 0.68)));
+        body.scale.setScalar(isGiantSkel ? 1.52 : (isGuard || isBomber ? 0.84 : (isEvoWbRunner ? 0.72 : (isWallBreaker ? 0.8 : 0.68))));
         if (isGiantSkel) baseRing.scale.setScalar(1.65);
         return root;
     }

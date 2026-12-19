@@ -1081,6 +1081,24 @@ export class Arena3DRenderer {
                 }
                 if (mesh.userData.shieldMesh) {
                     mesh.userData.shieldMesh.visible = Boolean(u.shieldHp && u.shieldHp > 0);
+                    if (mesh.userData.shieldMesh.visible && u.hasEvoFireShield) {
+                        mesh.userData.shieldMesh.rotation.y = nowSec * 3.4;
+                    }
+                }
+                if (mesh.userData.evoAuraRing) {
+                    mesh.userData.evoAuraRing.position.y = 0.06 - yPos;
+                    const pulse = 1 + Math.sin(nowSec * 6 + u.uid) * 0.08;
+                    mesh.userData.evoAuraRing.scale.set(pulse, pulse, 1);
+                }
+                if (mesh.userData.evoCrown) {
+                    mesh.userData.evoCrown.rotation.y = nowSec * 2.8 + u.uid;
+                    mesh.userData.evoCrown.position.y = (mesh.userData.evoCrownBaseY || 2.1) + Math.sin(nowSec * 4.5 + u.uid) * 0.14;
+                }
+                if (mesh.userData.evoMoveShield) {
+                    mesh.userData.evoMoveShield.visible = Boolean(u.isEvolved && u.def.id === 'knight' && u.isMoving && u.deployTimer <= 0);
+                    if (mesh.userData.evoMoveShield.visible) {
+                        mesh.userData.evoMoveShield.rotation.y = nowSec * 2.5;
+                    }
                 }
 
                 // Hidden Tesla smoothly sinks underground when idle!
@@ -1438,6 +1456,21 @@ export class Arena3DRenderer {
                     new THREE.SphereGeometry(r, 8, 6),
                     getMat(0xc084fc, { emissive: 0xa855f7, emissiveIntensity: 1.4, transparent: true, opacity: 0.8 * (1 - life * 0.5), depthWrite: false }),
                     pz.gx + Math.cos(ang) * dist, 0.2 + life * 1.35, pz.gy + Math.sin(ang) * dist
+                );
+            }
+        }
+
+        // Evo Firecracker burning purple Spark Zones
+        for (const sz of (game.evoSparkZones || [])) {
+            addSpellZone(sz.gx, sz.gy, sz.radius, 0xc026d3, 0xf5d0fe, 0.5);
+            for (let k = 0; k < 5; k++) {
+                const ang = k * 1.26 + nowSec * 2.2;
+                const dist = sz.radius * (0.25 + ((k * 43) % 65) / 100);
+                const life = (nowSec * 2.4 + k * 0.2) % 1;
+                addFx(
+                    new THREE.OctahedronGeometry(0.11 + Math.sin(life * Math.PI) * 0.08, 0),
+                    getMat(0xf0abfc, { emissive: 0xe879f9, emissiveIntensity: 2.0, transparent: true, opacity: 0.9 * (1 - life * 0.45), depthWrite: false }),
+                    sz.gx + Math.cos(ang) * dist, 0.18 + life * 1.25, sz.gy + Math.sin(ang) * dist, nowSec * 4, ang, 0
                 );
             }
         }

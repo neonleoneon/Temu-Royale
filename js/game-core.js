@@ -97,7 +97,7 @@ export class ClashGame {
             this.cardProgress[c.id] = { level: 1, count: 0 };
         });
 
-        this.selectedDeckIds = ['hogrider', 'valkyrie', 'wizard', 'thelog', 'zap', 'minionhorde', 'knight', 'cannon'];
+        this.selectedDeckIds = ['valkyrie', 'wizard', 'hogrider', 'thelog', 'zap', 'minionhorde', 'knight', 'cannon'];
         this.activeDeckSlot = 0;
         this.deckSlots = null;
 

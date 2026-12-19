@@ -1186,14 +1186,14 @@ STRENGE REGELN:
         });
     },
 
-    receiveRemoteDeploy(cardId, gx, gy, level) {
+    receiveRemoteDeploy(cardId, gx, gy, level, isEvolved = false) {
         if (!this.running || this.matchMode !== 'online_mp') return;
         const card = CARD_DEFS.find(c => c.id === cardId);
         if (!card) return;
         // Mirror coordinates horizontally and vertically so opponent's bottom half maps cleanly to our top half!
         const mirroredX = GRID_W - gx;
         const mirroredY = GRID_H - gy;
-        this.deployCard('enemy', card, mirroredX, mirroredY, level || 1);
+        this.deployCard('enemy', card, mirroredX, mirroredY, level || 1, Boolean(isEvolved));
     },
 
     receiveRemoteSync(syncData) {

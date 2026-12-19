@@ -276,6 +276,24 @@ export function attachRendererMethods(ClashGame) {
             ctx.stroke();
         }
 
+        // Evo Firecracker burning purple Spark Zones
+        for (const sz of (this.evoSparkZones || [])) {
+            const sx = sz.gx * ts;
+            const sy = sz.gy * ts;
+            const sr = sz.radius * ts;
+            const fade = Math.min(1, (sz.timer || 1) / 0.5);
+            ctx.save();
+            ctx.globalAlpha = fade;
+            ctx.fillStyle = 'rgba(217, 70, 239, 0.30)';
+            ctx.strokeStyle = '#f0abfc';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
         for (const gyz of this.graveyards) {
             const gzx = gyz.gx * ts;
             const gzy = gyz.gy * ts;
@@ -2491,14 +2509,23 @@ export function attachRendererMethods(ClashGame) {
         } else if (id === 'icegolem' || id === 'golemite') {
             const isI = id === 'icegolem';
             this.draw3DSphere(ctx, cx, cy - r * 0.12 + bob, r * 0.86, isI ? '#e0f2fe' : '#94a3b8', isI ? '#7dd3fc' : '#64748b', isI ? '#0284c7' : '#334155');
-        } else if (id === 'wallbreakers' || id === 'bomber') {
-            // Aviator cap + blazing iron bomb!
-            ctx.fillStyle = '#f1f5f9';
+        } else if (id === 'wallbreakers' || id === 'bomber' || id === 'evo_wb_runner') {
+            // Aviator cap + blazing iron bomb (or purple Evo bomb)!
+            const isEvoRunner = id === 'evo_wb_runner';
+            ctx.fillStyle = isEvoRunner ? '#f0abfc' : '#f1f5f9';
             ctx.beginPath();
             ctx.arc(cx, cy - r * 0.52 + bob, r * 0.42, 0, Math.PI * 2);
             ctx.fill();
-            this.draw3DSphere(ctx, cx + r * 0.45, cy - r * 0.2 + bob, r * 0.38, '#64748b', '#1e293b', '#0f172a');
-            ctx.fillStyle = '#f97316';
+            this.draw3DSphere(
+                ctx,
+                cx + r * 0.45,
+                cy - r * 0.2 + bob,
+                r * 0.38,
+                isEvoRunner ? '#f0abfc' : '#64748b',
+                isEvoRunner ? '#c026d3' : '#1e293b',
+                isEvoRunner ? '#581c87' : '#0f172a'
+            );
+            ctx.fillStyle = isEvoRunner ? '#e879f9' : '#f97316';
             ctx.beginPath();
             ctx.arc(cx + r * 0.45, cy - r * 0.62 + bob, 3.5, 0, Math.PI * 2);
             ctx.fill();
@@ -2511,6 +2538,15 @@ export function attachRendererMethods(ClashGame) {
             this.draw3DSphere(ctx, cx, cy - r * 0.15 + bob, r * 0.9, '#86efac', '#22c55e', '#15803d');
             ctx.fillStyle = '#854d0e';
             ctx.fillRect(cx - r * 0.72, cy - r * 0.92 + bob, r * 1.44, r * 0.52);
+        }
+
+        // Purple Evolution Aura Ring in 2D mode
+        if (u.isEvolved) {
+            ctx.strokeStyle = 'rgba(217, 70, 239, 0.92)';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(cx, cy + bob, r * 1.24, 0, Math.PI * 2);
+            ctx.stroke();
         }
 
         // Golden Charge Speed Aura (Dark Prince & Ram Rider)
@@ -2885,6 +2921,12 @@ export function attachRendererMethods(ClashGame) {
             } else if (u.gkDashActive) {
                 drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 2.1, 'rgba(250, 204, 21, 0.22)', '#fde047', false);
             }
+            if (u.isEvolved && u.def.id === 'knight' && u.isMoving && u.deployTimer <= 0) {
+                drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 2.15, 'rgba(192, 38, 211, 0.24)', '#e879f9', false);
+            }
+            if (u.hasEvoFireShield && u.shieldHp > 0) {
+                drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 2.35, 'rgba(249, 115, 22, 0.18)', '#f0abfc', true);
+            }
             const elev = u.def.flying ? 3.55 : (u.def.type === 'building' ? 2.55 : (u.isJumping ? 4.8 : Math.max(1.85, (u.def.radius || 0.42) * 3.5)));
             const pt = r3d.projectToScreen(u.gx, u.gy, elev);
             if (!pt) continue;
@@ -2906,11 +2948,22 @@ export function attachRendererMethods(ClashGame) {
                 ctx.restore();
             }
 
-            if (u.hp < u.maxHp || u.def.type === 'building' || (u.shieldHp && u.shieldHp > 0)) {
+            if (u.hp < u.maxHp || u.hp > u.maxHp || u.isEvolved || u.def.type === 'building' || (u.shieldHp && u.shieldHp > 0)) {
                 const bw = Math.max(24, Math.min(48, (u.def.radius || 0.4) * 58));
                 this.drawHealthBar(pt.x, pt.y, bw, 4.5, u.hp, u.maxHp, u.team, false);
                 if (u.shieldHp && u.shieldHp > 0) {
-                    this.drawHealthBar(pt.x, pt.y - 6, bw, 3.8, u.shieldHp, u.maxShieldHp || u.shieldHp, 'shield', false);
+                    this.drawHealthBar(pt.x, pt.y - 6, bw, 3.8, u.shieldHp, u.maxShieldHp || u.shieldHp, u.hasEvoFireShield ? 'evo_shield' : 'shield', false);
+                }
+                if (u.isEvolved) {
+                    ctx.save();
+                    ctx.font = "900 10px 'Nunito', sans-serif";
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#f0abfc';
+                    ctx.strokeStyle = '#4a044e';
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeText('💎', pt.x - bw / 2 - 2, pt.y + 4.5);
+                    ctx.fillText('💎', pt.x - bw / 2 - 2, pt.y + 4.5);
+                    ctx.restore();
                 }
             }
         }
@@ -2938,8 +2991,16 @@ export function attachRendererMethods(ClashGame) {
         const pct = Math.max(0, Math.min(1, hp / maxHp));
         ctx.fillStyle = 'rgba(0,0,0,0.8)';
         ctx.fillRect(cx - w / 2 - 1, cy - 1, w + 2, h + 2);
-        ctx.fillStyle = team === 'shield' ? '#e2e8f0' : (team === 'player' ? '#3b82f6' : '#ef4444');
+        ctx.fillStyle = team === 'evo_shield'
+            ? '#e879f9'
+            : (team === 'shield' ? '#e2e8f0' : (team === 'player' ? '#3b82f6' : '#ef4444'));
         ctx.fillRect(cx - w / 2, cy, w * pct, h);
+        // Evo P.E.K.K.A Overheal (> 100% max HP) shimmering purple overlay!
+        if (hp > maxHp && maxHp > 0 && team !== 'shield' && team !== 'evo_shield') {
+            const overPct = Math.max(0, Math.min(1, (hp - maxHp) / (maxHp * 0.3)));
+            ctx.fillStyle = '#e879f9';
+            ctx.fillRect(cx - w / 2, cy, w * overPct, h);
+        }
 
         if (showHpText && hp > 0) {
             const hpLabel = Math.ceil(hp).toLocaleString('de-DE');

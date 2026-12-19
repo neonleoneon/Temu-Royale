@@ -106,6 +106,40 @@ canvas {
     border: 2px solid #facc15;
     box-shadow: 0 0 14px rgba(250, 204, 21, 0.38), inset 0 0 12px rgba(253, 224, 71, 0.22);
 }
+.cr-evo-slot {
+    background: linear-gradient(180deg, rgba(217, 70, 239, 0.34) 0%, rgba(126, 34, 206, 0.26) 100%);
+    border: 2px solid #e879f9;
+    box-shadow: 0 0 16px rgba(217, 70, 239, 0.52), inset 0 0 14px rgba(240, 171, 252, 0.28);
+}
+@keyframes evo-card-pulse {
+    0%, 100% {
+        box-shadow: 0 0 14px rgba(217, 70, 239, 0.85), 0 0 26px rgba(168, 85, 247, 0.5), inset 0 0 10px rgba(245, 208, 254, 0.45);
+        border-color: #f0abfc;
+    }
+    50% {
+        box-shadow: 0 0 22px rgba(232, 121, 249, 1), 0 0 38px rgba(192, 38, 211, 0.8), inset 0 0 14px rgba(255, 255, 255, 0.65);
+        border-color: #ffffff;
+    }
+}
+.cr-evo-card-ready {
+    background: linear-gradient(165deg, #c026d3 0%, #6b21a8 52%, #3b0764 100%) !important;
+    border-color: #f0abfc !important;
+    animation: evo-card-pulse 1.25s ease-in-out infinite;
+}
+.evo-diamond {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    transform: rotate(45deg);
+    border: 1.5px solid #e879f9;
+    background: rgba(15, 23, 42, 0.85);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.evo-diamond.filled {
+    background: linear-gradient(135deg, #fdf4ff 0%, #e879f9 45%, #a21caf 100%);
+    border-color: #ffffff;
+    box-shadow: 0 0 8px rgba(232, 121, 249, 0.95);
+}
 @keyframes champion-ability-glow {
     0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.7), 0 4px 0 #854d0e; transform: scale(1); }
     50% { box-shadow: 0 0 26px rgba(254, 240, 138, 1), 0 4px 0 #854d0e; transform: scale(1.05); }

@@ -316,5 +316,10 @@ export const PHRASE_I18N_ROWS = [
     ['Leer', 'Empty', 'Vacío', 'Vide', 'Boş'],
     ['FERTIG', 'DONE', 'LISTO', 'FAIT', 'BİTTİ'],
     ['Geholt', 'Claimed', 'Listo', 'Pris', 'Alındı'],
-    ['Noch', 'Need', 'Faltan', 'Encore', 'Kalan']
+    ['Noch', 'Need', 'Faltan', 'Encore', 'Kalan'],
+    ['Karten-Evolution', 'Card Evolution', 'Evolución de Carta', 'Évolution de Carte', 'Kart Evrimi'],
+    ['Evo-Platz', 'Evo Slot', 'Espacio Evo', 'Emplacement Évo', 'Evrim Yuvası'],
+    ['Aktive Evolution', 'Active Evolution', 'Evolución Activa', 'Évolution Active', 'Aktif Evrim'],
+    ['Zyklen', 'Cycles', 'Ciclos', 'Cycles', 'Döngü'],
+    ['Zyklus', 'Cycle', 'Ciclo', 'Cycle', 'Döngü']
 ];

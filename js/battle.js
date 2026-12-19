@@ -13,6 +13,9 @@ import {
     ELIXIR_GOLEMITE_DEF,
     ELIXIR_BLOB_DEF,
     PHOENIX_EGG_DEF,
+    EVO_WB_RUNNER_DEF,
+    EVO_DEFS,
+    getEvoDef,
     GRID_W,
     GRID_H,
     RIVER_Y,
@@ -280,6 +283,8 @@ export function attachBattleMethods(ClashGame) {
         this.graveyards = [];
         this.freezeZones = [];
         this.tornadoZones = [];
+        this.evoSparkZones = [];
+        this.evoZapWaves = [];
         const overtimeBadge = document.getElementById('overtime-badge');
         if (overtimeBadge) {
             if (this.overtime) overtimeBadge.classList.remove('hidden');
@@ -289,7 +294,31 @@ export function attachBattleMethods(ClashGame) {
         let chosenCards;
         let aiCardPool;
         if (this.activeEventConfig && this.activeEventConfig.mirrorDeck) {
-            const mirrorCards = [...CARD_DEFS].sort(() => Math.random() - 0.5).slice(0, 8);
+            const shuffledAll = [...CARD_DEFS].sort(() => Math.random() - 0.5);
+            const mirrorChamps = [];
+            const mirrorNonChamps = [];
+            for (const c of shuffledAll) {
+                if (c.rarity === 'champion' || c.isChampion) {
+                    if (mirrorChamps.length < 2) mirrorChamps.push(c);
+                } else {
+                    mirrorNonChamps.push(c);
+                }
+            }
+            const champCount = Math.min(2, Math.floor(Math.random() * 2)); // 0 or 1 Champion like real Mirror Duels
+            const pickedChamps = mirrorChamps.slice(0, champCount);
+            const pickedOthers = mirrorNonChamps.slice(0, 8 - pickedChamps.length);
+            // Put Evo-eligible cards in slots 0 & 1, Champions in slots 2 & 3!
+            const evoFirst = [
+                ...pickedOthers.filter(c => getEvoDef(c.id)),
+                ...pickedOthers.filter(c => !getEvoDef(c.id))
+            ];
+            const mirrorCards = [
+                evoFirst[0],
+                evoFirst[1],
+                pickedChamps[0] || evoFirst[2],
+                pickedChamps[1] || (pickedChamps.length === 1 ? evoFirst[2] : evoFirst[3]),
+                ...evoFirst.slice(4 - pickedChamps.length)
+            ].slice(0, 8);
             chosenCards = [...mirrorCards];
             aiCardPool = [...mirrorCards];
         } else {
@@ -310,6 +339,20 @@ export function attachBattleMethods(ClashGame) {
 
         this.currentMatchPlayerDeckIds = chosenCards.map(c => c.id);
         this.currentMatchEnemyDeckIds = this.matchMode === 'online_mp' ? [] : aiCardPool.map(c => c.id);
+
+        // Evolution Slots: Player's active Evos come from Deck Slots 0 & 1 (or first 2 Evo cards in Mirror Deck)!
+        const activePlayerEvos = (this.activeEventConfig && this.activeEventConfig.mirrorDeck)
+            ? chosenCards.filter(c => getEvoDef(c.id)).slice(0, 2).map(c => c.id)
+            : (typeof this.getActiveEvoCardIds === 'function' ? this.getActiveEvoCardIds(this.selectedDeckIds) : []);
+        const activeEnemyEvos = this.matchMode === 'online_mp'
+            ? []
+            : aiCardPool.filter(c => getEvoDef(c.id)).slice(0, 2).map(c => c.id);
+        this.playerEvoIds = new Set(activePlayerEvos);
+        this.enemyEvoIds = new Set(activeEnemyEvos);
+        this.playerEvoCycle = {};
+        this.enemyEvoCycle = {};
+        activePlayerEvos.forEach(id => { this.playerEvoCycle[id] = 0; });
+        activeEnemyEvos.forEach(id => { this.enemyEvoCycle[id] = 0; });
 
         const shuffled = [...chosenCards].sort(() => Math.random() - 0.5);
         this.playerHand = shuffled.slice(0, 4);
@@ -429,6 +472,40 @@ export function attachBattleMethods(ClashGame) {
         }
     },
 
+    getEvoCycleState(team, cardId) {
+        const evoDef = getEvoDef(cardId);
+        if (!evoDef) return { active: false, current: 0, required: 0, ready: false, evoDef: null };
+        const evoSet = team === 'player' ? this.playerEvoIds : this.enemyEvoIds;
+        if (!evoSet || !evoSet.has(cardId)) {
+            return { active: false, current: 0, progress: 0, required: evoDef.cycles, cycles: evoDef.cycles, ready: false, evoDef };
+        }
+        const map = team === 'player' ? (this.playerEvoCycle || {}) : (this.enemyEvoCycle || {});
+        const cur = map[cardId] || 0;
+        return {
+            active: true,
+            current: cur,
+            progress: cur,
+            required: evoDef.cycles,
+            cycles: evoDef.cycles,
+            ready: cur >= evoDef.cycles,
+            evoDef
+        };
+    },
+
+    consumeOrAdvanceEvoCycle(team, cardId) {
+        const st = this.getEvoCycleState(team, cardId);
+        if (!st.active) return false;
+        const map = team === 'player'
+            ? (this.playerEvoCycle = this.playerEvoCycle || {})
+            : (this.enemyEvoCycle = this.enemyEvoCycle || {});
+        if (st.current >= st.required) {
+            map[cardId] = 0;
+            return true;
+        }
+        map[cardId] = st.current + 1;
+        return false;
+    },
+
     tryPlayPlayerCard(handIdx, gx, gy) {
         const card = this.playerHand[handIdx];
         if (!card) return;
@@ -448,11 +525,12 @@ export function attachBattleMethods(ClashGame) {
         this.playerElixir -= card.cost;
         sfx.playElixirDrop(gx);
         const myLevel = this.getCardProg(card.id).level;
-        this.deployCard('player', card, gx, gy, myLevel);
+        const isEvolved = this.consumeOrAdvanceEvoCycle('player', card.id);
+        this.deployCard('player', card, gx, gy, myLevel, isEvolved);
 
         // Broadcast deploy to online opponent if in Online 1v1 mode!
         if (this.matchMode === 'online_mp' && typeof this.mpState.onSendDeploy === 'function') {
-            this.mpState.onSendDeploy(card.id, gx, gy, myLevel);
+            this.mpState.onSendDeploy(card.id, gx, gy, myLevel, isEvolved);
         }
 
         this.playerDeck.push(card);
@@ -465,7 +543,7 @@ export function attachBattleMethods(ClashGame) {
         this.renderHand();
     },
 
-    deployCard(team, card, gx, gy, explicitLevel = null) {
+    deployCard(team, card, gx, gy, explicitLevel = null, explicitEvolved = null) {
         if (team === 'player' && card && card.id) {
             if (!this._matchPlayedCardIds) this._matchPlayedCardIds = new Set();
             this._matchPlayedCardIds.add(card.id);
@@ -515,22 +593,79 @@ export function attachBattleMethods(ClashGame) {
             level = Math.max(1, (this.matchEnemyLevel || 1) + cardOffset);
         }
         const mult = this.getStatMultiplier(level);
+        const isEvolved = typeof explicitEvolved === 'boolean'
+            ? explicitEvolved
+            : this.consumeOrAdvanceEvoCycle(team, card.id);
 
-        const spawnAudioOpts = { team, allowEnemyVoice: card.rarity === 'legendary' };
+        const spawnAudioOpts = { team, allowEnemyVoice: card.rarity === 'legendary' || isEvolved };
+
+        if (isEvolved) {
+            this.effects.push({
+                type: 'ring',
+                gx,
+                gy,
+                radius: 0.3,
+                maxRadius: 2.3,
+                alpha: 1,
+                color: '#e879f9'
+            });
+            if (typeof this.spawnFloatingText === 'function') {
+                const evoDef = getEvoDef(card.id);
+                this.spawnFloatingText(gx, gy - 0.8, `💎 ${evoDef ? evoDef.name : 'EVO'}!`, '#f0abfc');
+            }
+        }
 
         if (card.type && card.type.startsWith('spell')) {
-            this.executeSpellCard(team, card, gx, gy, level, mult);
+            this.executeSpellCard(team, card, gx, gy, level, mult, isEvolved);
             return;
         }
-        this.deployNonSpellCard(team, card, gx, gy, level, mult, spawnAudioOpts);
+        this.deployNonSpellCard(team, card, gx, gy, level, mult, spawnAudioOpts, isEvolved);
     },
 
     getSpellDeployTime() {
         return 0;
     },
 
-    executeSpellCard(team, card, gx, gy, level, mult) {
-        const spawnAudioOpts = { team, allowEnemyVoice: card.rarity === 'legendary' };
+    _triggerZapWave(team, gx, gy, radius, dmg, towerDmg, stunDuration, isEvoWave = false) {
+        this.effects.push({
+            type: 'skybolt',
+            gx,
+            gy,
+            alpha: 1,
+            color: isEvoWave ? '#e879f9' : '#38bdf8'
+        });
+        this.effects.push({
+            type: 'explosion',
+            gx,
+            gy,
+            radius: 0.4,
+            maxRadius: radius,
+            alpha: 1,
+            color: isEvoWave ? '#c026d3' : '#38bdf8'
+        });
+        for (const u of this.units) {
+            if (u.team !== team && u.hp > 0 && Math.hypot(u.gx - gx, u.gy - gy) <= radius + u.def.radius) {
+                this.damageEntity(u, dmg);
+                u.stunTimer = Math.max(u.stunTimer || 0, stunDuration || 0.5);
+                u.cooldown = Math.max(u.cooldown, 0.5);
+                u.lockedTarget = null;
+                u.beamTime = 0;
+                u.isCharged = false;
+                u.chargeDist = 0;
+                if (u.def && u.def.id === 'sparky') u.cooldown = u.def.hitSpeed;
+            }
+        }
+        for (const t of this.towers) {
+            if (!t.destroyed && t.team !== team && Math.hypot(t.gx - gx, t.gy - gy) <= radius + t.radius) {
+                this.damageEntity(t, towerDmg);
+                t.cooldown = Math.max(t.cooldown, 0.5);
+                t.lockedTarget = null;
+            }
+        }
+    },
+
+    executeSpellCard(team, card, gx, gy, level, mult, isEvolved = false) {
+        const spawnAudioOpts = { team, allowEnemyVoice: card.rarity === 'legendary' || isEvolved };
 
         if (card.type === 'spell_barrel') {
             sfx.playCardSpawn(card.id, spawnAudioOpts);
@@ -554,36 +689,28 @@ export function attachBattleMethods(ClashGame) {
 
         if (card.type === 'spell_zap') {
             sfx.playCardSpawn(card.id, spawnAudioOpts);
-            // Sky-to-ground Thunderstrike Bolt + Electric Shockwave
-            this.effects.push({
-                type: 'skybolt',
-                gx,
-                gy,
-                alpha: 1,
-                color: '#38bdf8'
-            });
-            this.effects.push({
-                type: 'explosion',
-                gx,
-                gy,
-                radius: 0.4,
-                maxRadius: card.radius,
-                alpha: 1,
-                color: '#38bdf8'
-            });
-            for (const u of this.units) {
-                if (u.team !== team && Math.hypot(u.gx - gx, u.gy - gy) <= card.radius + u.def.radius) {
-                    this.damageEntity(u, Math.round(card.dmg * mult));
-                    u.stunTimer = card.stunDuration;
-                    u.cooldown = Math.max(u.cooldown, 0.5);
-                    u.lockedTarget = null; // Zap resets locked target like real Clash Royale!
-                }
-            }
-            for (const t of this.towers) {
-                if (!t.destroyed && t.team !== team && Math.hypot(t.gx - gx, t.gy - gy) <= card.radius + t.radius) {
-                    this.damageEntity(t, Math.round(card.towerDmg * mult));
-                    t.cooldown = Math.max(t.cooldown, 0.5);
-                    t.lockedTarget = null; // Zap retargets towers!
+            const zDmg = Math.round(card.dmg * mult);
+            const zTowerDmg = Math.round(card.towerDmg * mult);
+            const stunDur = card.stunDuration || 0.5;
+            const evoDef = isEvolved ? getEvoDef('zap') : null;
+            const waveRadii = (evoDef && Array.isArray(evoDef.waveRadii)) ? evoDef.waveRadii : [card.radius || 2.5];
+            // Strike Wave 1 immediately!
+            this._triggerZapWave(team, gx, gy, waveRadii[0], zDmg, zTowerDmg, stunDur, Boolean(evoDef));
+            // Evo Zap: schedule Waves 2 & 3 (expanding radius 3.0 -> 3.5, 0.75s apart)!
+            if (evoDef && evoDef.waves > 1) {
+                const interval = evoDef.waveInterval || 0.75;
+                if (!Array.isArray(this.evoZapWaves)) this.evoZapWaves = [];
+                for (let w = 1; w < evoDef.waves; w++) {
+                    this.evoZapWaves.push({
+                        team,
+                        gx,
+                        gy,
+                        radius: waveRadii[w] || (2.5 + w * 0.5),
+                        dmg: zDmg,
+                        towerDmg: zTowerDmg,
+                        stunDuration: stunDur,
+                        timer: w * interval
+                    });
                 }
             }
             return;
@@ -870,7 +997,7 @@ export function attachBattleMethods(ClashGame) {
         }
     },
 
-    deployNonSpellCard(team, card, gx, gy, level, mult, spawnAudioOpts) {
+    deployNonSpellCard(team, card, gx, gy, level, mult, spawnAudioOpts, isEvolved = false) {
         // Human-like AI reaction delay whenever the player deploys a troop/building
         if (team === 'player') {
             this.aiTimer = Math.max(this.aiTimer, 0.95 + Math.random() * 0.55);
@@ -889,6 +1016,7 @@ export function attachBattleMethods(ClashGame) {
                 team,
                 def: card,
                 level,
+                isEvolved: Boolean(isEvolved),
                 x: king.gx,
                 y: king.gy,
                 tx: gx,
@@ -909,7 +1037,7 @@ export function attachBattleMethods(ClashGame) {
             const docY = Math.max(0.8, Math.min(GRID_H - 0.8, gy));
             const monX = docX;
             const monY = Math.max(1.0, Math.min(GRID_H - 1.0, gy + dir * 1.6));
-            const doctor = this.spawnUnit(team, card, docX, docY, level);
+            const doctor = this.spawnUnit(team, card, docX, docY, level, { isEvolved });
             const monster = this.spawnUnit(team, GOBLINSTEIN_MONSTER_DEF, monX, monY, level);
             if (doctor && monster) {
                 doctor.linkedMonster = monster;
@@ -934,7 +1062,7 @@ export function attachBattleMethods(ClashGame) {
             }
             const sx = Math.max(0.8, Math.min(GRID_W - 0.8, gx + ox));
             const sy = Math.max(0.8, Math.min(GRID_H - 0.8, gy + oy));
-            this.spawnUnit(team, card, sx, sy, level);
+            this.spawnUnit(team, card, sx, sy, level, { isEvolved });
         }
 
         // Authentic Ice Wizard Spawn Frost Nova (damages & slows nearby enemies immediately!)
@@ -1058,18 +1186,23 @@ export function attachBattleMethods(ClashGame) {
         }
     },
 
-    spawnUnit(team, baseDef, gx, gy, level = 1) {
+    spawnUnit(team, baseDef, gx, gy, level = 1, opts = {}) {
+        const isEvolved = Boolean((opts && opts.isEvolved) || baseDef.isEvoUnit);
+        const evoDef = isEvolved ? getEvoDef(baseDef.id) : null;
         const mult = this.getStatMultiplier(level);
+        const hpBonusMult = (evoDef && evoDef.hpMult) ? evoDef.hpMult : 1.0;
+        const evoShieldScaled = (evoDef && evoDef.evoShieldHp) ? Math.round(evoDef.evoShieldHp * mult) : 0;
         const scaledDef = {
             ...baseDef,
-            hp: Math.round((baseDef.hp || 100) * mult),
+            hp: Math.round((baseDef.hp || 100) * mult * hpBonusMult),
             dmg: Math.round((baseDef.dmg || 0) * mult),
+            range: (baseDef.range || 1.0) + ((evoDef && evoDef.rangeBonus) ? evoDef.rangeBonus : 0),
             towerDmg: baseDef.towerDmg ? Math.round(baseDef.towerDmg * mult) : 0,
             dashDmg: baseDef.dashDmg ? Math.round(baseDef.dashDmg * mult) : 0,
             sparkDmg: baseDef.sparkDmg ? Math.round(baseDef.sparkDmg * mult) : 0,
             bolaDmg: baseDef.bolaDmg ? Math.round(baseDef.bolaDmg * mult) : 0,
             deathBombDmg: baseDef.deathBombDmg ? Math.round(baseDef.deathBombDmg * mult) : 0,
-            shieldHp: baseDef.shieldHp ? Math.round(baseDef.shieldHp * mult) : 0,
+            shieldHp: (baseDef.shieldHp ? Math.round(baseDef.shieldHp * mult) : 0) + evoShieldScaled,
             reflectZapDmg: baseDef.reflectZapDmg ? Math.round(baseDef.reflectZapDmg * mult) : 0,
             abilityDashDmg: baseDef.abilityDashDmg ? Math.round(baseDef.abilityDashDmg * mult) : 0
         };
@@ -1079,6 +1212,9 @@ export function attachBattleMethods(ClashGame) {
             uid: 'u_' + Math.random().toString(36).slice(2, 9),
             team,
             level,
+            isEvolved,
+            hasEvoFireShield: Boolean(evoShieldScaled > 0 && baseDef.id === 'wizard'),
+            isMoving: false,
             def: scaledDef,
             gx,
             gy,
@@ -1709,6 +1845,45 @@ export function attachBattleMethods(ClashGame) {
                     this.pendingSpells.splice(i, 1);
                     this.executeSpellCard(ps.team, ps.card, ps.gx, ps.gy, ps.level, ps.mult);
                 }
+            }
+        }
+
+        // 1c. Evo Zap Delayed Waves (Waves 2 & 3 with expanding radii!)
+        if (Array.isArray(this.evoZapWaves) && this.evoZapWaves.length > 0) {
+            for (let i = this.evoZapWaves.length - 1; i >= 0; i--) {
+                const zw = this.evoZapWaves[i];
+                zw.timer -= dt;
+                if (zw.timer <= 0) {
+                    this.evoZapWaves.splice(i, 1);
+                    sfx.playZap(zw.gx);
+                    this._triggerZapWave(zw.team, zw.gx, zw.gy, zw.radius, zw.dmg, zw.towerDmg, zw.stunDuration, true);
+                }
+            }
+        }
+
+        // 1d. Evo Firecracker Purple Spark DoT & Slow Zones!
+        if (Array.isArray(this.evoSparkZones) && this.evoSparkZones.length > 0) {
+            for (let i = this.evoSparkZones.length - 1; i >= 0; i--) {
+                const sz = this.evoSparkZones[i];
+                sz.timer -= dt;
+                sz.tickTimer = (sz.tickTimer || 0) - dt;
+                if (sz.tickTimer <= 0) {
+                    sz.tickTimer = 0.5;
+                    const tickDmg = Math.max(1, Math.round((sz.dps || 112) * 0.5));
+                    const tickTowerDmg = Math.max(1, Math.round((sz.towerDps || 36) * 0.5));
+                    for (const u of this.units) {
+                        if (u.team !== sz.team && u.hp > 0 && !u.isHidden && Math.hypot(u.gx - sz.gx, u.gy - sz.gy) <= sz.radius + u.def.radius) {
+                            this.damageEntity(u, tickDmg);
+                            u.slowTimer = Math.max(u.slowTimer || 0, 0.6);
+                        }
+                    }
+                    for (const t of this.towers) {
+                        if (!t.destroyed && t.team !== sz.team && Math.hypot(t.gx - sz.gx, t.gy - sz.gy) <= sz.radius + t.radius) {
+                            this.damageEntity(t, tickTowerDmg);
+                        }
+                    }
+                }
+                if (sz.timer <= 0) this.evoSparkZones.splice(i, 1);
             }
         }
 
@@ -2762,6 +2937,7 @@ export function attachBattleMethods(ClashGame) {
                 }
 
                 if (dist <= effectiveRange && !tooCloseForMortar) {
+                    u.isMoving = false;
                     if (isInferno) {
                         u.beamTime += dt;
                         const stage = u.beamTime >= 4.0 ? 3 : (u.beamTime >= 2.0 ? 2 : 1);
@@ -2786,7 +2962,11 @@ export function attachBattleMethods(ClashGame) {
             }
 
             // Buildings do not move
-            if (u.def.type === 'building' || u.def.speed <= 0) continue;
+            if (u.def.type === 'building' || u.def.speed <= 0) {
+                u.isMoving = false;
+                continue;
+            }
+            u.isMoving = true;
 
             // Little Prince loses rapid-fire ramp whenever he moves!
             if (u.def.rampFireRate) u.lpRampStacks = 0;
@@ -3300,12 +3480,33 @@ export function attachBattleMethods(ClashGame) {
                         sfx.playSpellImpact('firecracker_split', tx);
                         const baseAng = p.fireAng !== undefined ? p.fireAng : Math.atan2(ty - p.sy, tx - p.sx);
                         const sparkDmg = p.sparkDmg || Math.max(1, Math.round(p.dmg * 0.5));
+                        if (p.isEvolved) {
+                            const evoFc = getEvoDef('firecracker');
+                            const fcMult = this.getStatMultiplier(p.level || 11);
+                            const zRad = (evoFc && evoFc.sparkZoneRadius) || 2.2;
+                            const zDur = (evoFc && evoFc.sparkZoneDuration) || 2.5;
+                            const zDps = Math.round(((evoFc && evoFc.sparkZoneDps) || 112) * fcMult);
+                            const zTowerDps = Math.round(((evoFc && evoFc.sparkZoneTowerDps) || 36) * fcMult);
+                            if (!Array.isArray(this.evoSparkZones)) this.evoSparkZones = [];
+                            // Primary impact Spark Zone + secondary cone-end Spark Zone!
+                            this.evoSparkZones.push({
+                                team: p.team, gx: tx, gy: ty, radius: zRad, timer: zDur, maxTimer: zDur,
+                                tickTimer: 0.05, dps: zDps, towerDps: zTowerDps
+                            });
+                            const endX = Math.max(0.8, Math.min(GRID_W - 0.8, tx + Math.cos(baseAng) * 2.4));
+                            const endY = Math.max(0.8, Math.min(GRID_H - 0.8, ty + Math.sin(baseAng) * 2.4));
+                            this.evoSparkZones.push({
+                                team: p.team, gx: endX, gy: endY, radius: zRad * 0.85, timer: zDur, maxTimer: zDur,
+                                tickTimer: 0.1, dps: zDps, towerDps: zTowerDps
+                            });
+                        }
                         for (let sIdx = 0; sIdx < 5; sIdx++) {
                             const spread = ((sIdx / 4) - 0.5) * 0.68;
                             const sAng = baseAng + spread;
                             this.projectiles.push({
                                 kind: 'fc_spark',
                                 team: p.team,
+                                isEvolved: Boolean(p.isEvolved),
                                 x: tx + Math.cos(sAng) * 0.25,
                                 y: ty + Math.sin(sAng) * 0.25,
                                 vx: Math.cos(sAng),
@@ -3315,7 +3516,7 @@ export function attachBattleMethods(ClashGame) {
                                 distLeft: 4.2,
                                 dmg: sparkDmg,
                                 hitIds: new Set(),
-                                color: '#fb7185'
+                                color: p.isEvolved ? '#e879f9' : '#fb7185'
                             });
                         }
                     }
@@ -3560,6 +3761,8 @@ export function attachBattleMethods(ClashGame) {
                 kind: 'shot',
                 style: 'firecracker',
                 team: u.team,
+                isEvolved: Boolean(u.isEvolved),
+                level: u.level || 11,
                 x: u.gx,
                 y: u.gy,
                 sx: u.gx,
@@ -3572,7 +3775,7 @@ export function attachBattleMethods(ClashGame) {
                 dmg: u.def.dmg,
                 sparkDmg: u.def.sparkDmg || Math.round(u.def.dmg * 0.5),
                 splash: u.def.splash || 0.85,
-                color: '#fb7185'
+                color: u.isEvolved ? '#e879f9' : '#fb7185'
             });
             return;
         }
@@ -3674,6 +3877,19 @@ export function attachBattleMethods(ClashGame) {
                 if (healedAny) {
                     this.spawnFloatingText(ex, ey - 0.5, `+${healAmt} HP`, '#fde047');
                 }
+            }
+            if (u.isEvolved && u.def.id === 'wallbreakers' && !u._evoWbRunnerSpawned) {
+                u._evoWbRunnerSpawned = true;
+                this.spawnUnit(u.team, EVO_WB_RUNNER_DEF, u.gx, u.gy, u.level || 1, { isEvolved: true });
+                this.effects.push({
+                    type: 'ring',
+                    gx: u.gx,
+                    gy: u.gy,
+                    radius: 0.25,
+                    maxRadius: 2.0,
+                    alpha: 1,
+                    color: '#e879f9'
+                });
             }
             u.hp = 0;
             return;
@@ -3876,13 +4092,22 @@ export function attachBattleMethods(ClashGame) {
                     }
                 }
             }
-            const primaryDmg = (u.def.id === 'ewiz' && secondTarget) ? Math.round(u.def.dmg * 0.5) : u.def.dmg;
+            const isEvoPowerArcher = Boolean(
+                u.isEvolved && u.def.id === 'archers' &&
+                Math.hypot(target.gx - u.gx, target.gy - u.gy) >= ((getEvoDef('archers') && getEvoDef('archers').powerMinRange) || 4.0)
+            );
+            const archerMult = isEvoPowerArcher ? ((getEvoDef('archers') && getEvoDef('archers').powerDmgMult) || 1.5) : 1.0;
+            const primaryDmg = (u.def.id === 'ewiz' && secondTarget)
+                ? Math.round(u.def.dmg * 0.5)
+                : Math.round(u.def.dmg * archerMult);
 
             this.projectiles.push({
                 kind: 'shot',
                 style: projStyle,
                 team: u.team,
                 sourceUnit: u,
+                isEvolved: Boolean(u.isEvolved),
+                isEvoPowerShot: isEvoPowerArcher,
                 level: u.level || 1,
                 x: u.gx,
                 y: u.gy,
@@ -3891,13 +4116,13 @@ export function attachBattleMethods(ClashGame) {
                 targetUnit: u.def.id === 'mortar' ? null : target,
                 tx: target.gx,
                 ty: target.gy,
-                speed: u.def.id === 'xbow' || u.def.id === 'dartgoblin' ? 22 : (u.def.id === 'mortar' || u.def.id === 'bombtower' ? 10.5 : (u.def.id === 'sparky' ? 18 : 14)),
+                speed: u.def.id === 'xbow' || u.def.id === 'dartgoblin' ? 22 : (u.def.id === 'mortar' || u.def.id === 'bombtower' ? 10.5 : (u.def.id === 'sparky' ? 18 : (isEvoPowerArcher ? 19 : 14))),
                 dmg: primaryDmg,
                 splash: u.def.splash || 0,
                 stunOnHit: u.def.stunOnHit || 0,
                 slowOnHit: u.def.slowOnHit || 0,
                 curseOnHit: u.def.curseDuration || 0,
-                color: u.def.projColor || '#fff'
+                color: isEvoPowerArcher ? '#e879f9' : (u.def.projColor || '#fff')
             });
 
             if (secondTarget) {
@@ -3941,7 +4166,7 @@ export function attachBattleMethods(ClashGame) {
                 radius: 0.3,
                 maxRadius: u.def.meleeSplashRadius * (isChargeHit ? 1.25 : 1.0),
                 alpha: 0.95,
-                color: u.def.id === 'royalghost' ? '#2dd4bf' : (isChargeHit ? '#facc15' : '#fb923c')
+                color: u.isEvolved ? '#e879f9' : (u.def.id === 'royalghost' ? '#2dd4bf' : (isChargeHit ? '#facc15' : '#fb923c'))
             });
             for (const enemy of this.units) {
                 if (enemy.team !== u.team && !enemy.def.flying && Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) <= u.def.meleeSplashRadius + enemy.def.radius) {
@@ -3952,6 +4177,60 @@ export function attachBattleMethods(ClashGame) {
                 if (!t.destroyed && t.team !== u.team && Math.hypot(t.gx - u.gx, t.gy - u.gy) <= u.def.meleeSplashRadius + t.radius) {
                     this.damageEntity(t, splashDmg, u);
                 }
+            }
+
+            // Evo Valkyrie: Tornado Spin — pulls ALL enemy ground AND air troops within 4.2 tiles inward + deals Tornado damage!
+            if (u.isEvolved && u.def.id === 'valkyrie') {
+                const evoValk = getEvoDef('valkyrie');
+                const tRad = (evoValk && evoValk.tornadoRadius) || 4.2;
+                const tDmg = Math.round(((evoValk && evoValk.tornadoDmg) || 88) * this.getStatMultiplier(u.level || 11));
+                this.effects.push({
+                    type: 'ring',
+                    gx: u.gx,
+                    gy: u.gy,
+                    radius: tRad,
+                    maxRadius: 0.7,
+                    alpha: 0.92,
+                    color: '#c026d3'
+                });
+                for (const enemy of this.units) {
+                    if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && enemy.def.type !== 'building') {
+                        const dx = u.gx - enemy.gx;
+                        const dy = u.gy - enemy.gy;
+                        const d = Math.hypot(dx, dy);
+                        if (d <= tRad + enemy.def.radius) {
+                            if (d > 0.85) {
+                                const pullStep = Math.min(1.35, d - 0.75);
+                                enemy.gx = Math.max(0.8, Math.min(GRID_W - 0.8, enemy.gx + (dx / d) * pullStep));
+                                enemy.gy = Math.max(0.8, Math.min(GRID_H - 0.8, enemy.gy + (dy / d) * pullStep));
+                            }
+                            this.damageEntity(enemy, tDmg, u);
+                        }
+                    }
+                }
+            }
+
+            // Evo Mega Knight: Uppercut — launches even heavy enemy ground troops 3.5 tiles back toward their King Tower!
+            if (u.isEvolved && u.def.id === 'megaknight' && target && target.def && target.def.type !== 'building' && !target.def.flying && target.hp > 0) {
+                const evoMk = getEvoDef('megaknight');
+                const kbDist = (evoMk && evoMk.uppercutKnockback) || 3.5;
+                const kbStun = (evoMk && evoMk.uppercutStun) || 0.45;
+                const pushDir = u.team === 'player' ? -1 : 1;
+                target.gy = Math.max(1.2, Math.min(GRID_H - 1.2, target.gy + pushDir * kbDist));
+                target.stunTimer = Math.max(target.stunTimer || 0, kbStun);
+                target.lockedTarget = null;
+                target.isCharged = false;
+                target.chargeDist = 0;
+                target.beamTime = 0;
+                this.effects.push({
+                    type: 'ring',
+                    gx: target.gx,
+                    gy: target.gy,
+                    radius: 0.25,
+                    maxRadius: 1.8,
+                    alpha: 1,
+                    color: '#e879f9'
+                });
             }
         } else {
             const isDashHit = u.def.canDash && u.isDashing;
@@ -3986,6 +4265,32 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
             this.damageEntity(target, finalMeleeDmg, u);
+
+            // Evo Skeletons: Multiplying Skeletons — every melee hit clones a new Evo Skeleton (up to 8 per team)!
+            if (u.isEvolved && u.def.id === 'skeletons') {
+                const evoSk = getEvoDef('skeletons');
+                const cap = (evoSk && evoSk.maxClones) || 8;
+                const activeEvoSkels = this.units.filter(x => x.team === u.team && x.hp > 0 && x.isEvolved && x.def && x.def.id === 'skeletons').length;
+                if (activeEvoSkels < cap) {
+                    const skCard = CARD_DEFS.find(c => c.id === 'skeletons');
+                    if (skCard) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const cx = Math.max(0.8, Math.min(GRID_W - 0.8, u.gx + Math.cos(ang) * 0.6));
+                        const cy = Math.max(0.8, Math.min(GRID_H - 0.8, u.gy + Math.sin(ang) * 0.6));
+                        const clone = this.spawnUnit(u.team, skCard, cx, cy, u.level || 1, { isEvolved: true });
+                        if (clone) clone.deployTimer = 0.25;
+                        this.effects.push({
+                            type: 'ring',
+                            gx: cx,
+                            gy: cy,
+                            radius: 0.15,
+                            maxRadius: 0.9,
+                            alpha: 0.95,
+                            color: '#e879f9'
+                        });
+                    }
+                }
+            }
             const slashAng = Math.atan2(target.gy - u.gy, target.gx - u.gx);
             const slashCol = (u.def.id === 'pekka' || u.def.id === 'minipekka') ? '#38bdf8'
                 : (u.def.id === 'prince' || isChargeHit ? '#facc15'
@@ -4037,6 +4342,11 @@ export function attachBattleMethods(ClashGame) {
         if (target.monkReflectTimer > 0) {
             amount = Math.max(1, Math.round(amount * 0.2));
         }
+        // Evo Knight Shielded Armor: -60% damage taken while moving!
+        if (target.isEvolved && target.def && target.def.id === 'knight' && target.isMoving && target.deployTimer <= 0) {
+            const moveDr = EVO_DEFS.knight?.moveDamageReduction ?? 0.6;
+            amount = Math.max(1, Math.round(amount * (1 - moveDr)));
+        }
         target.hitFlash = 0.12;
 
         // Electro Giant Zap-Reflect Pack: stuns & zaps nearby attackers when hit!
@@ -4058,7 +4368,7 @@ export function attachBattleMethods(ClashGame) {
             }
         }
 
-        // Guards & Dark Prince Shield absorbs excess hit damage completely (like real Clash Royale!)
+        // Guards, Dark Prince & Evo Wizard Fiery Shield absorb excess hit damage completely (like real Clash Royale!)
         if (target.shieldHp && target.shieldHp > 0) {
             target.shieldHp -= amount;
             if (target.shieldHp <= 0) {
@@ -4071,8 +4381,58 @@ export function attachBattleMethods(ClashGame) {
                     radius: 0.15,
                     maxRadius: 0.8,
                     alpha: 0.9,
-                    color: '#e2e8f0'
+                    color: target.hasEvoFireShield ? '#f0abfc' : '#e2e8f0'
                 });
+                // Evo Wizard Fiery Shield Break: fiery purple blast + massive knockback!
+                if (target.hasEvoFireShield) {
+                    target.hasEvoFireShield = false;
+                    const evoW = EVO_DEFS.wizard || {};
+                    const mult = this.getStatMultiplier(target.level || 1);
+                    const blastDmg = Math.round((evoW.shieldBlastDmg || 245) * mult);
+                    const blastRad = evoW.shieldBlastRadius || 3.0;
+                    const kbDist = evoW.shieldBlastKnockback || 2.4;
+                    sfx.playSpellImpact('fireball', target.gx);
+                    this.effects.push({
+                        type: 'explosion',
+                        gx: target.gx,
+                        gy: target.gy,
+                        radius: 0.35,
+                        maxRadius: blastRad,
+                        alpha: 0.98,
+                        color: '#c026d3'
+                    });
+                    this.effects.push({
+                        type: 'ring',
+                        gx: target.gx,
+                        gy: target.gy,
+                        radius: 0.25,
+                        maxRadius: blastRad,
+                        alpha: 0.95,
+                        color: '#fb923c'
+                    });
+                    this.spawnFloatingText(target.gx, target.gy - 0.7, '🔥 FEUERSCHILD!', '#f0abfc');
+                    for (const other of this.units) {
+                        if (other.team !== target.team && other.hp > 0) {
+                            const dist = Math.hypot(other.gx - target.gx, other.gy - target.gy);
+                            if (dist <= blastRad + (other.def ? other.def.radius : 0.5)) {
+                                this.damageEntity(other, blastDmg, target);
+                                if (other.hp > 0 && other.def && other.def.type !== 'building') {
+                                    const ang = dist > 0.05
+                                        ? Math.atan2(other.gy - target.gy, other.gx - target.gx)
+                                        : (target.team === 'player' ? -Math.PI / 2 : Math.PI / 2);
+                                    other.gx = Math.max(0.6, Math.min(GRID_W - 0.6, other.gx + Math.cos(ang) * kbDist));
+                                    other.gy = Math.max(0.6, Math.min(GRID_H - 0.6, other.gy + Math.sin(ang) * kbDist));
+                                    other.stunTimer = Math.max(other.stunTimer || 0, 0.25);
+                                }
+                            }
+                        }
+                    }
+                    for (const tw of this.towers) {
+                        if (tw.team !== target.team && !tw.destroyed && Math.hypot(tw.gx - target.gx, tw.gy - target.gy) <= blastRad + tw.radius) {
+                            this.damageEntity(tw, Math.round(blastDmg * 0.4), target);
+                        }
+                    }
+                }
             }
             return;
         }
@@ -4081,6 +4441,42 @@ export function attachBattleMethods(ClashGame) {
         if (target.hp <= 0) {
             target.hp = 0;
             sfx.playUnitDeath(target.def ? target.def.id : '', target.gx);
+
+            // Evo P.E.K.K.A Soul-Heal: heals & overheals (up to 130% max HP) on every troop kill!
+            if (attacker && attacker.hp > 0 && attacker.isEvolved && attacker.def && attacker.def.id === 'pekka' && target.def && target.def.type !== 'building') {
+                const evoP = EVO_DEFS.pekka || {};
+                const mult = this.getStatMultiplier(attacker.level || 1);
+                const baseTargetHp = target.def.hp || 200;
+                let baseHeal = evoP.healSmall || 220;
+                if (baseTargetHp >= 1500) baseHeal = evoP.healBig || 750;
+                else if (baseTargetHp >= 550) baseHeal = evoP.healMed || 420;
+                const healAmt = Math.round(baseHeal * mult);
+                const overhealCap = Math.round(attacker.maxHp * (evoP.overhealCap || 1.3));
+                const beforeHp = attacker.hp;
+                attacker.hp = Math.min(overhealCap, attacker.hp + healAmt);
+                const gained = Math.max(0, Math.round(attacker.hp - beforeHp));
+                if (gained > 0) {
+                    this.effects.push({
+                        type: 'ring',
+                        gx: attacker.gx,
+                        gy: attacker.gy,
+                        radius: 0.2,
+                        maxRadius: 1.55,
+                        alpha: 0.95,
+                        color: '#d946ef'
+                    });
+                    this.effects.push({
+                        type: 'ring',
+                        gx: target.gx,
+                        gy: target.gy,
+                        radius: 0.15,
+                        maxRadius: 0.95,
+                        alpha: 0.9,
+                        color: '#f0abfc'
+                    });
+                    this.spawnFloatingText(attacker.gx, attacker.gy - 0.9, `+${gained} 🦋`, '#e879f9');
+                }
+            }
 
             // Skeleton King Soul Collection: harvests souls of ANY fallen troop anywhere in the arena (up to 16)!
             if (target.def && target.def.type !== 'building') {
@@ -4117,6 +4513,36 @@ export function attachBattleMethods(ClashGame) {
                     alpha: 0.95,
                     color: '#e879f9'
                 });
+            }
+
+            // Evo Wall Breakers 2nd-Stage Runner: if barrel is destroyed before impact, explode & spawn Evo Runner!
+            if (target.isEvolved && target.def && target.def.id === 'wallbreakers' && !target._evoWbRunnerSpawned) {
+                target._evoWbRunnerSpawned = true;
+                const evoWb = EVO_DEFS.wallbreakers || {};
+                const mult = this.getStatMultiplier(target.level || 1);
+                const barrelDmg = Math.round((evoWb.barrelExplosionDmg || 280) * mult);
+                const barrelRad = evoWb.barrelExplosionRadius || 2.0;
+                sfx.playSpellImpact('mortar_hit', target.gx);
+                this.effects.push({
+                    type: 'explosion',
+                    gx: target.gx,
+                    gy: target.gy,
+                    radius: 0.25,
+                    maxRadius: barrelRad,
+                    alpha: 0.95,
+                    color: '#c026d3'
+                });
+                for (const other of this.units) {
+                    if (other.team !== target.team && other.hp > 0 && !other.def.flying && Math.hypot(other.gx - target.gx, other.gy - target.gy) <= barrelRad + other.def.radius) {
+                        this.damageEntity(other, barrelDmg, target);
+                    }
+                }
+                for (const tw of this.towers) {
+                    if (tw.team !== target.team && !tw.destroyed && Math.hypot(tw.gx - target.gx, tw.gy - target.gy) <= barrelRad + tw.radius) {
+                        this.damageEntity(tw, barrelDmg, target);
+                    }
+                }
+                this.spawnUnit(target.team, EVO_WB_RUNNER_DEF, target.gx, target.gy, target.level || 1, { isEvolved: true });
             }
 
             // Death Spawn Units (Golem -> 2 Golemites, Elixir Golem -> 2 Elixir Golemites -> 4 Blobs, Phoenix -> Phoenix Egg, Goblin Giant -> 2 Spear Goblins, Lavahound -> 6 Lavapups, Goblin Cage -> Goblin Brawler, Night Witch -> 2 Bats)
@@ -4528,8 +4954,19 @@ export function attachBattleMethods(ClashGame) {
         if (this.playerNext) {
             const nextIcon = document.getElementById('next-card-icon');
             const nextCost = document.getElementById('next-card-cost');
+            const nextEvo = typeof this.getEvoCycleState === 'function' ? this.getEvoCycleState('player', this.playerNext.id) : null;
             if (nextIcon) nextIcon.textContent = this.playerNext.icon;
             if (nextCost) nextCost.textContent = this.playerNext.cost;
+            const nextWrap = nextIcon ? nextIcon.closest('.relative') || nextIcon.parentElement : null;
+            if (nextWrap) {
+                if (nextEvo && nextEvo.ready) {
+                    nextWrap.style.boxShadow = '0 0 10px rgba(217, 70, 239, 0.9)';
+                    nextWrap.style.borderColor = '#e879f9';
+                } else {
+                    nextWrap.style.boxShadow = '';
+                    nextWrap.style.borderColor = '';
+                }
+            }
         }
 
         container.innerHTML = this.playerHand.map((card, idx) => {
@@ -4537,11 +4974,21 @@ export function attachBattleMethods(ClashGame) {
             const disabled = this.playerElixir < card.cost ? 'disabled' : '';
             const selected = this.selectedCardIndex === idx ? 'selected' : '';
             const displayName = typeof this.getCardName === 'function' ? this.getCardName(card) : card.name;
+            const evoState = typeof this.getEvoCycleState === 'function' ? this.getEvoCycleState('player', card.id) : null;
+            const evoReady = Boolean(evoState && evoState.active && evoState.ready);
+            const evoDiamondsHtml = (evoState && evoState.active && evoState.cycles > 0)
+                ? `<div class="absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-950/90 border border-fuchsia-400/80 shadow z-20 pointer-events-none" data-evo-diamonds="${card.id}">${Array.from({ length: evoState.cycles }, (_, dIdx) => `<span class="evo-diamond ${dIdx < evoState.progress ? 'filled' : ''}"></span>`).join('')}</div>`
+                : '';
+            const evoBadgeHtml = evoReady
+                ? `<span class="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-md bg-gradient-to-r from-fuchsia-600 to-purple-600 border border-fuchsia-200 font-clash text-[8px] text-white shadow z-20 pointer-events-none">💎EVO</span>`
+                : '';
             return `
-                <div data-hand-idx="${idx}" class="card-slot ${disabled} ${selected} h-20 rounded-xl border-2 rarity-${card.rarity} flex flex-col items-center justify-between p-1 relative shadow-lg">
-                    <span class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-fuchsia-600 border-2 border-white font-clash text-[11px] text-white flex items-center justify-center shadow">${card.cost}</span>
+                <div data-hand-idx="${idx}" data-card-id="${card.id}" ${evoReady ? 'data-evo-ready="1"' : ''} class="card-slot ${disabled} ${selected} ${evoReady ? 'cr-evo-card-ready' : ''} h-20 rounded-xl border-2 rarity-${card.rarity} flex flex-col items-center justify-between p-1 relative shadow-lg">
+                    ${evoDiamondsHtml}
+                    ${evoBadgeHtml}
+                    <span class="absolute -top-2 -left-2 w-5 h-5 rounded-full ${evoReady ? 'bg-gradient-to-br from-fuchsia-500 to-purple-700 border-fuchsia-200' : 'bg-fuchsia-600 border-white'} border-2 font-clash text-[11px] text-white flex items-center justify-center shadow">${card.cost}</span>
                     <span class="text-3xl my-auto drop-shadow">${card.icon}</span>
-                    <span class="text-[9px] font-black text-white truncate w-full text-center bg-black/50 rounded px-0.5">${displayName}</span>
+                    <span class="text-[9px] font-black text-white truncate w-full text-center ${evoReady ? 'bg-fuchsia-950/85 text-fuchsia-100' : 'bg-black/50'} rounded px-0.5">${displayName}</span>
                 </div>
             `;
         }).join('');

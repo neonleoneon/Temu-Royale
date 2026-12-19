@@ -1,5 +1,5 @@
 import { sfx } from './audio.js';
-import { CARD_DEFS } from './cards.js';
+import { CARD_DEFS, EVO_DEFS, getEvoDef } from './cards.js';
 import {
     CHEST_DEFS,
     SHOP_CHEST_ORDER,
@@ -1245,18 +1245,30 @@ export function attachProgressionMethods(ClashGame) {
         return Math.pow(1.10, lv - 11);
     },
 
+    getActiveEvoCardIds(deckIds = null) {
+        const ids = Array.isArray(deckIds) ? deckIds : (Array.isArray(this.selectedDeckIds) ? this.selectedDeckIds : []);
+        const active = [];
+        for (let i = 0; i < 2; i++) {
+            const id = ids[i];
+            if (id && getEvoDef(id) && !active.includes(id)) {
+                active.push(id);
+            }
+        }
+        return active;
+    },
+
     ensureDeckSlots() {
         const defaultDecks = [
-            ['hogrider', 'valkyrie', 'wizard', 'thelog', 'zap', 'minionhorde', 'knight', 'cannon'],
-            ['hogrider', 'musketeer', 'icegolem', 'cannon', 'skeletons', 'icespirit', 'fireball', 'thelog'],
-            ['pekka', 'bandit', 'royalghost', 'ewiz', 'magicarcher', 'ramrider', 'poison', 'zap'],
-            ['goblinbarrel', 'princess', 'knight', 'infernotower', 'skarmy', 'icespirit', 'rocket', 'thelog'],
-            ['golem', 'nightwitch', 'babydragon', 'lumberjack', 'megaminion', 'lightning', 'tornado', 'barbarians'],
-            ['lavahound', 'balloon', 'megaminion', 'infernodragon', 'guards', 'fireball', 'zap', 'bombtower'],
-            ['graveyard', 'icewizard', 'babydragon', 'knight', 'tornado', 'poison', 'bombtower', 'skeletons'],
-            ['royalgiant', 'hunter', 'ewiz', 'darkprince', 'megaminion', 'fireball', 'thelog', 'electrospirit'],
-            ['goblingiant', 'sparky', 'minipekka', 'ewiz', 'darkprince', 'megaminion', 'zap', 'arrows'],
-            ['megaknight', 'miner', 'wallbreakers', 'firecracker', 'prince', 'infernodragon', 'zap', 'arrows']
+            ['valkyrie', 'wizard', 'hogrider', 'thelog', 'zap', 'minionhorde', 'knight', 'cannon'],
+            ['skeletons', 'knight', 'hogrider', 'musketeer', 'icegolem', 'cannon', 'icespirit', 'fireball'],
+            ['pekka', 'zap', 'bandit', 'royalghost', 'ewiz', 'magicarcher', 'ramrider', 'poison'],
+            ['knight', 'archers', 'goblinbarrel', 'princess', 'infernotower', 'skarmy', 'icespirit', 'rocket'],
+            ['valkyrie', 'zap', 'golem', 'nightwitch', 'babydragon', 'lumberjack', 'lightning', 'tornado'],
+            ['zap', 'skeletons', 'lavahound', 'balloon', 'megaminion', 'infernodragon', 'guards', 'fireball'],
+            ['knight', 'skeletons', 'graveyard', 'icewizard', 'babydragon', 'tornado', 'poison', 'bombtower'],
+            ['archers', 'firecracker', 'royalgiant', 'hunter', 'ewiz', 'darkprince', 'fireball', 'thelog'],
+            ['zap', 'wizard', 'goblingiant', 'sparky', 'minipekka', 'ewiz', 'darkprince', 'arrows'],
+            ['megaknight', 'firecracker', 'wallbreakers', 'miner', 'prince', 'infernodragon', 'zap', 'arrows']
         ];
 
         const isChampionCard = (id) => {
@@ -1277,10 +1289,13 @@ export function attachProgressionMethods(ClashGame) {
                     out.push(allowNull ? null : null);
                 }
             }
-            // Enforce Clash Royale rule: Champions can ONLY occupy the 2 yellow Champion slots (indices 0 & 1)
-            for (let i = 2; i < 8; i++) {
+            // Enforce pre-rework Clash Royale top-row rules:
+            // Slots 0 & 1 = 2 Purple Evolution Slots; Slots 2 & 3 = 2 Golden Champion Slots!
+            // Champions can ONLY occupy indices 2 & 3 (auto-migrate any Champion from other indices cleanly).
+            for (let i = 0; i < 8; i++) {
+                if (i === 2 || i === 3) continue;
                 if (out[i] && isChampionCard(out[i])) {
-                    const targetIdx = !isChampionCard(out[0]) ? 0 : (!isChampionCard(out[1]) ? 1 : -1);
+                    const targetIdx = !isChampionCard(out[2]) ? 2 : (!isChampionCard(out[3]) ? 3 : -1);
                     if (targetIdx !== -1) {
                         const swapped = out[targetIdx];
                         out[targetIdx] = out[i];
@@ -1401,6 +1416,7 @@ export function attachProgressionMethods(ClashGame) {
 
         const pendingCard = this.pendingEquipCardId ? CARD_DEFS.find(card => card.id === this.pendingEquipCardId) : null;
         const pendingIsChamp = Boolean(pendingCard && (pendingCard.rarity === 'champion' || pendingCard.isChampion));
+        const pendingHasEvo = Boolean(pendingCard && getEvoDef(pendingCard.id));
 
         const renderCardTile = (c, onClickFn, isDeckSlot = false, deckSlotIdx = -1) => {
             const prog = this.getCardProg(c.id);
@@ -1408,22 +1424,37 @@ export function attachProgressionMethods(ClashGame) {
             const isMax = Boolean(req.isMax || prog.level >= MAX_CARD_LEVEL);
             const canUpgrade = !isMax && prog.count >= req.cardsNeeded;
             const pct = isMax ? 100 : Math.min(100, Math.round((prog.count / Math.max(1, req.cardsNeeded)) * 100));
-            const isChampSlot = isDeckSlot && (deckSlotIdx === 0 || deckSlotIdx === 1);
+            const isEvoSlot = isDeckSlot && (deckSlotIdx === 0 || deckSlotIdx === 1);
+            const isChampSlot = isDeckSlot && (deckSlotIdx === 2 || deckSlotIdx === 3);
+            const evoDef = getEvoDef(c.id);
+            const isActiveEvo = Boolean(isEvoSlot && evoDef);
             let highlightClass = '';
             if (isDeckSlot && this.pendingEquipCardId) {
                 if (pendingIsChamp) {
                     highlightClass = isChampSlot ? 'ring-4 ring-yellow-300 animate-pulse' : 'opacity-45 grayscale';
+                } else if (pendingHasEvo) {
+                    highlightClass = isEvoSlot ? 'ring-4 ring-fuchsia-400 animate-pulse' : 'ring-2 ring-emerald-400/70';
                 } else {
                     highlightClass = 'ring-4 ring-emerald-400 animate-pulse';
                 }
             }
 
             const displayName = typeof this.getCardName === 'function' ? this.getCardName(c) : c.name;
+            const evoActiveBorder = isActiveEvo ? 'border-fuchsia-300 shadow-[0_0_12px_rgba(217,70,239,0.75)]' : '';
+            const cornerBadge = isActiveEvo
+                ? `<span class="absolute -bottom-1 -right-1 px-1.5 rounded-full bg-gradient-to-r from-fuchsia-500 to-purple-700 border border-fuchsia-200 text-[7px] font-black text-white shadow" title="Aktive Evolution (${evoDef.cycles}× Zyklus)">💎 EVO</span>`
+                : (isEvoSlot
+                    ? `<span class="absolute -bottom-1 -right-1 px-1 rounded-full bg-purple-900/90 border border-fuchsia-400/70 text-[7px] font-black text-fuchsia-200 shadow" title="Evolutions-Platz">💎</span>`
+                    : (isChampSlot
+                        ? `<span class="absolute -bottom-1 -right-1 px-1 rounded-full bg-amber-400 border border-amber-900 text-[7px] font-black text-amber-950 shadow" style="text-shadow:none;" title="Champion-Platz">👑</span>`
+                        : (evoDef
+                            ? `<span class="absolute -bottom-1 -right-1 px-1 rounded-full bg-fuchsia-700/95 border border-fuchsia-300 text-[7px] font-black text-fuchsia-100 shadow" title="Hat Evolution (${evoDef.cycles}× Zyklus)">💎</span>`
+                            : '')));
             const cardInner = `
-                <div onclick="${onClickFn}" data-deck-slot="${deckSlotIdx}" class="cursor-pointer rounded-xl border-2 rarity-${c.rarity} p-1.5 flex flex-col items-center relative shadow-md hover:scale-105 transition ${highlightClass}">
+                <div onclick="${onClickFn}" data-deck-slot="${deckSlotIdx}" data-evo-active="${isActiveEvo ? '1' : '0'}" class="cursor-pointer rounded-xl border-2 rarity-${c.rarity} ${evoActiveBorder} p-1.5 flex flex-col items-center relative shadow-md hover:scale-105 transition ${highlightClass}">
                     <span class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-fuchsia-600 border border-white font-clash text-[10px] flex items-center justify-center">${c.cost}</span>
                     ${canUpgrade ? `<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 border border-white font-clash text-[10px] text-white flex items-center justify-center animate-bounce">⬆</span>` : ''}
-                    ${isChampSlot ? `<span class="absolute -bottom-1 -right-1 px-1 rounded-full bg-amber-400 border border-amber-900 text-[7px] font-black text-amber-950 shadow" style="text-shadow:none;" title="Champion-Platz">👑</span>` : ''}
+                    ${cornerBadge}
                     <span class="text-2xl my-0.5">${c.icon}</span>
                     <span class="text-[9px] font-black text-white truncate w-full text-center">${displayName}</span>
                     <span class="text-[8px] font-bold text-amber-300">Lvl ${prog.level}</span>
@@ -1433,6 +1464,9 @@ export function attachProgressionMethods(ClashGame) {
                     </div>
                 </div>
             `;
+            if (isEvoSlot) {
+                return `<div class="cr-evo-slot rounded-2xl p-1 relative" data-evo-slot="${deckSlotIdx}">${cardInner}</div>`;
+            }
             if (isChampSlot) {
                 return `<div class="cr-champion-slot rounded-2xl p-1 relative" data-champion-slot="${deckSlotIdx}">${cardInner}</div>`;
             }
@@ -1441,22 +1475,34 @@ export function attachProgressionMethods(ClashGame) {
 
         deckGrid.innerHTML = this.selectedDeckIds.map((id, idx) => {
             const c = id ? CARD_DEFS.find(card => card.id === id) : null;
-            const isChampSlot = idx === 0 || idx === 1;
+            const isEvoSlot = idx === 0 || idx === 1;
+            const isChampSlot = idx === 2 || idx === 3;
             if (!c) {
                 const highlightEmpty = this.pendingEquipCardId
                     ? (pendingIsChamp
                         ? (isChampSlot ? 'border-yellow-300 bg-amber-500/35 animate-pulse' : 'border-slate-600/40 bg-slate-950/40 opacity-45')
-                        : 'border-emerald-400 bg-emerald-950/50 animate-pulse')
-                    : (isChampSlot
-                        ? 'border-yellow-300/90 bg-amber-500/20 hover:border-yellow-200'
-                        : 'border-sky-400/45 bg-slate-950/60 hover:border-amber-300/80');
+                        : (pendingHasEvo && isEvoSlot
+                            ? 'border-fuchsia-300 bg-fuchsia-500/35 animate-pulse'
+                            : 'border-emerald-400 bg-emerald-950/50 animate-pulse'))
+                    : (isEvoSlot
+                        ? 'border-fuchsia-300/90 bg-fuchsia-500/20 hover:border-fuchsia-200'
+                        : (isChampSlot
+                            ? 'border-yellow-300/90 bg-amber-500/20 hover:border-yellow-200'
+                            : 'border-sky-400/45 bg-slate-950/60 hover:border-amber-300/80'));
+                const slotIcon = isEvoSlot ? '💎' : (isChampSlot ? '👑' : '＋');
+                const slotTitle = isEvoSlot ? 'EVO' : (isChampSlot ? 'CHAMPION' : 'LEER');
+                const slotSub = isEvoSlot ? 'LEER • Evo-Platz' : (isChampSlot ? 'LEER • beliebig' : 'Karte wählen');
+                const titleColor = isEvoSlot ? 'text-fuchsia-200' : (isChampSlot ? 'text-amber-200' : 'text-slate-300');
                 const emptyTile = `
                     <div onclick="game.handleDeckCardTap(null, ${idx})" data-deck-slot="${idx}" class="cursor-pointer rounded-xl border-2 border-dashed ${highlightEmpty} p-1.5 min-h-[86px] flex flex-col items-center justify-center text-center transition">
-                        <span class="text-xl ${isChampSlot ? 'text-amber-300' : 'text-sky-300/80'} leading-none mb-1">${isChampSlot ? '👑' : '＋'}</span>
-                        <span class="text-[9px] font-clash ${isChampSlot ? 'text-amber-200' : 'text-slate-300'}">${isChampSlot ? 'CHAMPION' : 'LEER'}</span>
-                        <span class="text-[7px] font-bold ${isChampSlot ? 'text-amber-200/80' : 'text-slate-400'} mt-0.5">${isChampSlot ? 'LEER • beliebig' : 'Karte wählen'}</span>
+                        <span class="text-xl ${titleColor} leading-none mb-1">${slotIcon}</span>
+                        <span class="text-[9px] font-clash ${titleColor}">${slotTitle}</span>
+                        <span class="text-[7px] font-bold text-slate-300/80 mt-0.5">${slotSub}</span>
                     </div>
                 `;
+                if (isEvoSlot) {
+                    return `<div class="cr-evo-slot rounded-2xl p-1 relative" data-evo-slot="${idx}">${emptyTile}</div>`;
+                }
                 return isChampSlot
                     ? `<div class="cr-champion-slot rounded-2xl p-1 relative" data-champion-slot="${idx}">${emptyTile}</div>`
                     : emptyTile;
@@ -1476,9 +1522,9 @@ export function attachProgressionMethods(ClashGame) {
             const newId = this.pendingEquipCardId;
             const newCard = CARD_DEFS.find(c => c.id === newId);
             const isChamp = Boolean(newCard && (newCard.rarity === 'champion' || newCard.isChampion));
-            if (isChamp && deckIdx >= 2) {
+            if (isChamp && deckIdx !== 2 && deckIdx !== 3) {
                 sfx.playError();
-                this.showToast('👑 Champions passen nur in die 2 gelben Champion-Plätze (Slot 1 & 2)!', 3000);
+                this.showToast('👑 Champions passen nur in die 2 gelben Champion-Plätze (Slot 3 & 4)!', 3000);
                 return false;
             }
             this.selectedDeckIds[deckIdx] = newId;
@@ -1486,7 +1532,10 @@ export function attachProgressionMethods(ClashGame) {
             this.pendingEquipCardId = null;
             this.renderLobbyDeckBuilder();
             this.updateLobbyUI();
-            this.showToast(`${newCard.name} ins Deck ${this.activeDeckSlot + 1} eingewechselt! ✅`);
+            const evoActivated = (deckIdx === 0 || deckIdx === 1) && getEvoDef(newId);
+            this.showToast(evoActivated
+                ? `💎 ${newCard.name}-Evolution in Evo-Platz ${deckIdx + 1} aktiviert! ✨`
+                : `${newCard.name} ins Deck ${this.activeDeckSlot + 1} eingewechselt! ✅`);
             return true;
         }
         if (!cardId) {
@@ -1631,6 +1680,33 @@ export function attachProgressionMethods(ClashGame) {
         } else {
             useLbl.textContent = hasEmptySlot ? 'INS DECK +' : 'BENUTZEN';
             useBtn.className = 'py-2.5 px-3 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 border-b-4 border-blue-800 font-clash text-sm text-white flex flex-col items-center justify-center cursor-pointer active:translate-y-0.5 transition';
+        }
+
+        const evoBox = document.getElementById('cd-evo-box');
+        if (evoBox) {
+            const evoDef = getEvoDef(cardId);
+            if (evoDef) {
+                const slotIdx = this.selectedDeckIds.indexOf(cardId);
+                const isActiveEvo = slotIdx === 0 || slotIdx === 1;
+                const diamonds = Array.from({ length: evoDef.cycles }, () => '<span class="evo-diamond filled"></span>').join(' ');
+                evoBox.className = 'mb-3 rounded-2xl bg-gradient-to-br from-fuchsia-950/90 via-purple-900/80 to-slate-950 border-2 border-fuchsia-400/80 p-3 shadow-[0_0_18px_rgba(217,70,239,0.35)]';
+                evoBox.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="font-clash text-xs text-fuchsia-200 tracking-wide">💎 EVOLUTION: ${evoDef.title.toUpperCase()}</div>
+                        <div class="flex items-center gap-1.5 bg-black/45 px-2 py-0.5 rounded-full border border-fuchsia-300/40">
+                            <span class="text-[9px] font-black text-fuchsia-200">ZYKLUS ${evoDef.cycles}×</span>
+                            <span class="flex items-center gap-1">${diamonds}</span>
+                        </div>
+                    </div>
+                    <p class="text-[11px] font-bold text-fuchsia-100/95 leading-snug">${evoDef.desc}</p>
+                    <div class="mt-1.5 text-[10px] font-extrabold ${isActiveEvo ? 'text-emerald-300' : 'text-amber-300'}">
+                        ${isActiveEvo ? `✅ Aktiv in Evo-Platz ${slotIdx + 1}!` : '💡 Lege diese Karte in Evo-Platz 1 oder 2 (lila), um die Evolution zu aktivieren!'}
+                    </div>
+                `;
+            } else {
+                evoBox.className = 'hidden mb-3';
+                evoBox.innerHTML = '';
+            }
         }
 
         this.renderCardMasteryBox(cardId);
@@ -1822,9 +1898,11 @@ export function attachProgressionMethods(ClashGame) {
         }
 
         // 2. Empty valid slot exists -> INSTANTLY drop the card into the first valid empty slot!
+        const hasEvo = Boolean(getEvoDef(cardId));
         const emptyIdx = isChamp
-            ? (this.selectedDeckIds[0] === null ? 0 : (this.selectedDeckIds[1] === null ? 1 : -1))
-            : this.selectedDeckIds.indexOf(null);
+            ? (this.selectedDeckIds[2] === null ? 2 : (this.selectedDeckIds[3] === null ? 3 : -1))
+            : (hasEvo && this.selectedDeckIds[0] === null ? 0
+                : (hasEvo && this.selectedDeckIds[1] === null ? 1 : this.selectedDeckIds.indexOf(null)));
         if (emptyIdx !== -1) {
             this.selectedDeckIds[emptyIdx] = cardId;
             this.deckSlots[this.activeDeckSlot] = this.selectedDeckIds;
@@ -1841,7 +1919,9 @@ export function attachProgressionMethods(ClashGame) {
         this.closeCardDetail();
         this.renderLobbyDeckBuilder();
         if (isChamp) {
-            this.showToast('👑 Tippe oben auf einen der 2 gelben Champion-Plätze (Slot 1 oder 2)!', 3000);
+            this.showToast('👑 Tippe oben auf einen der 2 gelben Champion-Plätze (Slot 3 oder 4)!', 3000);
+        } else if (hasEvo) {
+            this.showToast('💎 Tippe auf Evo-Platz 1 oder 2 (lila) für die Evolution – oder auf einen anderen Platz!', 3200);
         } else {
             this.showToast('Tippe oben auf eine Karte im Deck zum Ersetzen! 🔄');
         }

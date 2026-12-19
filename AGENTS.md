@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (27 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (32 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,20 +79,29 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-18 — `v1.0.57`)
+## 4. Current Status (Last Updated: 2026-12-19 — `v1.0.58`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.56`, including Authentic Clash Royale Match Loading Screen with staged 3D/audio pre-warming, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Barbarian King smooth pull→slash, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **90-Card Milestone — 3 Iconic Clash Royale Cards (`v1.0.57`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer.js`, `js/card-audio.js`, `js/i18n-data.js`, `js/settings.js`, `tests/test_game.py`)**:
-    - Expanded roster from 87 → **90 cards** (clean multiple of 10):
-      - **🟣 Elixiergolem (`elixirgolem`, 3 Elixir, Rare)**: Building-targeting crystal-magenta tank that splits on death into **2 Elixiergolemiten** (`elixirgolemite`) → **4 Elixier-Blobs** (`elixirblob`), with each defeated Blob granting the opposing team **`+1` Elixir** (`+4` total)!
-      - **⚓ Fischer (`fisherman`, 3 Elixir, Legendary)**: Yellow-raincoat sailor with slapping fish & **Anchor Hook** (`3.5–7.0` tiles) — pulls enemy ground troops smoothly to himself (applying `2.5s` slow) OR reels himself straight up to enemy buildings/towers with a taut chain visual!
-      - **🦅 Phönix (`phoenix`, 4 Elixir, Legendary)**: Blazing flying firebird with death-explosion damage that drops a **Phönix-Ei (`phoenix_egg`)** on first death; if the egg survives `4.0s`, it hatches into a **Reborn Phoenix** (`80%` HP/DMG, no 2nd egg)!
-    - Added sculpted 3D models (`>= 14` meshes each) + 2D fallbacks, Fisherman chain & Phoenix Egg hatch HUD overlays, bespoke audio profiles, and 5-language translations.
-    - Verified with **31/31** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.57`, including 90 cards, Authentic Clash Royale Match Loading Screen with staged 3D/audio pre-warming, all 9 live Clash Royale Champions with authentic mechanics & detailed 3D/2D models, Barbarian King smooth pull→slash, Multi-Champion ability buttons + 1.0s activation delay, Monk full spell projectile reflection, Tactical Clash Royale Bot AI with 15 meta decks, 12 Arenas & 31-milestone Trophy Road up to 7,500 🏆, 1:1 Clash Royale menu redesign + 3D Isometric Arena Diorama, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Card Evolutions (`Karten-Evolutionen`) — 2 Evo Slots + 2 Champion Slots + 10 Evolutions (`v1.0.58`, `js/cards.js`, `js/progression.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/multiplayer.js`, `js/clan.js`, `js/bot-ai.js`, `js/card-audio.js`, `js/i18n-data.js`, `styles/main.css`, `index.html`, `tests/test_game.py`)**:
+    - **Pre-Rework Clash Royale Top-Row Deck Layout**: Top row of the 4×2 battle deck now features **2 Purple Evolution Slots (Slots 0 & 1)** AND **2 Golden Champion Slots (Slots 2 & 3)**, with Slots 4–7 as standard slots (`ensureDeckSlots()` enforces Champion placement in Slots 2–3 and auto-migrates legacy decks cleanly; Mirror Deck & bot decks aligned).
+    - **Authentic Evolution Cycle System & Hand UI**: Only Evolution cards placed in **Evo Slots 0 & 1** charge cycles (1-cycle or 2-cycle). Battle hand displays royal-purple **Cycle Diamonds** above active Evo cards, pulses with `.cr-evo-card-ready` + `💎EVO` badge when ready, highlights the Next Card preview when Evo-ready, syncs `isEvolved` over Online 1v1 WebRTC, and resets cleanly after each Evolved deployment.
+    - **10 Authentic Clash Royale Evolutions (`EVO_DEFS`)**:
+      1. **🛡️ Evo-Ritter (`knight`, 2 Cycles)**: `+20%` HP & **`-60%` damage taken while moving** with a shimmering 3D purple shield dome.
+      2. **🎆 Evo-Feuerwerkerin (`firecracker`, 2 Cycles)**: `+10%` HP; rockets & sparks leave burning purple **Spark Zones** (`evoSparkZones`, `2.5s` DoT + slow in 3D & 2D).
+      3. **💀 Evo-Skelette (`skeletons`, 2 Cycles)**: Clones 1 Evolved Skeleton per melee hit up to a cap of **8** per team.
+      4. **🏹 Evo-Bogenschützen (`archers`, 2 Cycles)**: **`+1.0` range** & purple **Power Shot (`+50%` damage)** against targets at `4.0–6.0` tiles.
+      5. **🌪️ Evo-Walküre (`valkyrie`, 2 Cycles)**: `+10%` HP; every axe swing creates a `4.2`-tile purple **Tornado Spin** pulling & damaging both ground and air troops.
+      6. **💣 Evo-Mauerbrecher (`wallbreakers`, 2 Cycles)**: `+35%` HP armored purple barrels that explode on impact or death and spawn fast 2nd-stage **Evo Wall Breaker Runners (`evo_wb_runner`)** for a second explosion!
+      7. **⚡ Evo-Knall (`zap`, 2 Cycles)**: **Triple Strike** — 3 lightning waves `0.75s` apart with expanding radii (`2.5 → 3.0 → 3.5`), stunning `0.5s` each time!
+      8. **🔥 Evo-Magier (`wizard`, 1 Cycle)**: Spawns with a **Fiery Shield** (`440` scaled Shield HP) that explodes on break (`3.0` rad) and knocks enemies `2.4` tiles back!
+      9. **🥊 Evo-Megaritter (`megaknight`, 1 Cycle)**: **Uppercut** launches enemy ground troops (even heavy tanks!) **`3.5` tiles** back toward their King Tower + `0.45s` stun!
+      10. **🦋 Evo-P.E.K.K.A (`pekka`, 1 Cycle)**: **Soul-Heal** heals & **overheals up to `130%` max HP** (with purple overheal bar & butterfly VFX) on every troop kill!
+    - **3D & 2D Evolution Visuals + Card Detail Info**: Every evolved troop sports a pulsing purple 3D ground aura ring, floating spinning Evolution Crystal diamond, `💎` HUD badge, and dedicated purple Evolution showcase box (`#cd-evo-box`) in Card Detail modal.
+    - Verified with **32/32** automated Playwright + Node ESM syntax tests passing.
 
 ---
 
 ## 5. Open / Next Items
-- **Card Evolutions (`Karten-Evolutionen`)**: 2 Evolution slots in deck with cycled super abilities & Evolution Shards.
+- **More Card Evolutions (`Weitere Evolutionen`)**: Expand beyond the first 10 Evolutions (e.g., Royal Giant, Barbarians, Mortar, Fireball/Ice Spirit, Tesla, Battle Ram, Bomber, Goblin Giant).
 - **Draft Mode (`Auswahl-Duell`)**: Pick-1-of-2 draft battles (solo & Online 1v1).
 - **Online 1v1 Multiplayer enhancements (optional)**: Optional TURN relay or Firebase Realtime DB fallback if players hit strict cellular/school NAT firewalls.

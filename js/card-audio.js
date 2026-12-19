@@ -1140,6 +1140,13 @@ export const CARD_AUDIO_PROFILES = {
         playSpawn(sfx) {
             sfx.playChime('A4', '16n', -10);
         }
+    },
+    evo_wb_runner: {
+        attackStyle: 'bomb',
+        playSpawn(sfx) {
+            sfx.playWhoosh('16n', 2400, -9);
+            cue(45, () => sfx.playChime('E5', '32n', -10));
+        }
     }
 };
 

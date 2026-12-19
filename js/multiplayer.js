@@ -224,7 +224,7 @@ export function setupMultiplayer(game) {
         if (msg.type === 'deploy' && game.mpState.active) {
             if (msg.eventId && processedEventIds.has(msg.eventId)) return;
             if (msg.eventId) processedEventIds.add(msg.eventId);
-            game.receiveRemoteDeploy(msg.cardId, msg.gx, msg.gy, msg.level);
+            game.receiveRemoteDeploy(msg.cardId, msg.gx, msg.gy, msg.level, Boolean(msg.isEvolved));
             return;
         }
 
@@ -503,7 +503,7 @@ export function setupMultiplayer(game) {
         }, 180);
     };
 
-    game.mpState.onSendDeploy = (cardId, gx, gy, level) => {
+    game.mpState.onSendDeploy = (cardId, gx, gy, level, isEvolved = false) => {
         if (!game.mpState.active) return;
         const eventId = peerId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         processedEventIds.add(eventId);
@@ -513,7 +513,8 @@ export function setupMultiplayer(game) {
             cardId,
             gx,
             gy,
-            level
+            level,
+            isEvolved: Boolean(isEvolved)
         });
     };
 
