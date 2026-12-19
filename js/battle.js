@@ -15,6 +15,7 @@ import {
     PHOENIX_EGG_DEF,
     EVO_WB_RUNNER_DEF,
     EVO_DECOY_GOBLIN_DEF,
+    EVO_LUMBERJACK_GHOST_DEF,
     EVO_DEFS,
     getEvoDef,
     GRID_W,
@@ -1260,6 +1261,45 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
         }
+        // Evo Cannon: 9-bomb carpet-bombing Cannon Barrage across enemy side on deploy!
+        if (isEvolved && card.id === 'cannon') {
+            const evoCan = getEvoDef('cannon') || {};
+            const bDmg = Math.round((evoCan.barrageDmg || 215) * mult);
+            const bTowerDmg = Math.round((evoCan.barrageTowerDmg || 72) * mult);
+            const bRad = evoCan.barrageRadius || 2.0;
+            sfx.playSpellImpact('mortar_hit', gx);
+            if (typeof this.spawnFloatingText === 'function') {
+                this.spawnFloatingText(gx, gy - 0.9, '💥 KANONENHAGEL!', '#f0abfc');
+            }
+            const xs = [3.5, 9.0, 14.5];
+            const ys = team === 'player' ? [14.5, 10.5, 6.5] : [17.5, 21.5, 25.5];
+            for (const bx of xs) {
+                for (const by of ys) {
+                    this.effects.push({
+                        type: 'explosion',
+                        gx: bx,
+                        gy: by,
+                        radius: 0.25,
+                        maxRadius: bRad,
+                        alpha: 0.95,
+                        color: '#c026d3'
+                    });
+                    for (const enemy of this.units) {
+                        if (enemy.team !== team && enemy.hp > 0 && !enemy.isHidden && Math.hypot(enemy.gx - bx, enemy.gy - by) <= bRad + enemy.def.radius) {
+                            this.damageEntity(enemy, bDmg);
+                            if (enemy.hp > 0 && enemy.def.type !== 'building' && (enemy.def.mass || 2) < 8) {
+                                enemy.gy = Math.max(0.8, Math.min(GRID_H - 0.8, enemy.gy + (team === 'player' ? -0.9 : 0.9)));
+                            }
+                        }
+                    }
+                    for (const t of this.towers) {
+                        if (!t.destroyed && t.team !== team && Math.hypot(t.gx - bx, t.gy - by) <= bRad + t.radius) {
+                            this.damageEntity(t, bTowerDmg);
+                        }
+                    }
+                }
+            }
+        }
     },
 
     spawnUnit(team, baseDef, gx, gy, level = 1, opts = {}) {
@@ -1292,6 +1332,14 @@ export function attachBattleMethods(ClashGame) {
             isEvolved,
             hasEvoFireShield: Boolean(evoShieldScaled > 0 && baseDef.id === 'wizard'),
             evoRageTimer: 0,
+            sniperAmmo: (isEvolved && baseDef.id === 'musketeer') ? ((evoDef && evoDef.sniperAmmo) || 3) : 0,
+            evoNetCooldown: (isEvolved && baseDef.id === 'hunter') ? 0.25 : 0,
+            evoNetTimer: 0,
+            evoGobSpawnTimer: (isEvolved && baseDef.id === 'goblingiant') ? 0.6 : 0,
+            evoInfernoKeepTimer: 0,
+            evoTrappedUnit: null,
+            evoTrappedBy: null,
+            evoTrapTick: 0,
             isMoving: false,
             def: scaledDef,
             gx,
@@ -3041,6 +3089,101 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
 
+            // Evo Hunter Snare Net root & grounding check: netted unit cannot move or attack while netted!
+            if (u.evoNetTimer > 0) {
+                u.evoNetTimer = Math.max(0, u.evoNetTimer - dt);
+                u.isMoving = false;
+                continue;
+            }
+
+            // Enemy trapped inside Evo Goblin Cage stays immobilized at cage center!
+            if (u.evoTrappedBy && u.evoTrappedBy.hp > 0) {
+                u.gx = u.evoTrappedBy.gx;
+                u.gy = u.evoTrappedBy.gy;
+                u.isMoving = false;
+                continue;
+            } else if (u.evoTrappedBy) {
+                u.evoTrappedBy = null;
+            }
+
+            // Evo Goblin Giant (<50% HP): spawns a friendly Goblin every 1.8s behind him!
+            if (u.isEvolved && u.def.id === 'goblingiant' && u.hp < u.maxHp * 0.5) {
+                u.evoGobSpawnTimer = (u.evoGobSpawnTimer || 0) - dt;
+                if (u.evoGobSpawnTimer <= 0) {
+                    const evoGg = getEvoDef('goblingiant') || {};
+                    u.evoGobSpawnTimer = evoGg.spawnInterval || 1.8;
+                    const sy = Math.max(0.8, Math.min(GRID_H - 0.8, u.gy + (u.team === 'player' ? 0.8 : -0.8)));
+                    const gob = this.spawnUnit(u.team, GOBLIN_UNIT_DEF, u.gx, sy, u.level || 1);
+                    if (gob) gob.deployTimer = 0.2;
+                    this.effects.push({ type: 'ring', gx: u.gx, gy: sy, radius: 0.15, maxRadius: 0.9, alpha: 0.9, color: '#e879f9' });
+                }
+            }
+
+            // Evo Hunter Snare Net: every 4.0s roots & grounds the nearest enemy troop (ground OR air!) for 2.5s!
+            if (u.isEvolved && u.def.id === 'hunter') {
+                u.evoNetCooldown = (u.evoNetCooldown || 0) - dt;
+                if (u.evoNetCooldown <= 0) {
+                    const evoH = getEvoDef('hunter') || {};
+                    const nRange = evoH.netRange || 6.0;
+                    let netTarget = null;
+                    let bestND = nRange;
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && enemy.def.type !== 'building' && (enemy.evoNetTimer || 0) <= 0) {
+                            const d = Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy);
+                            if (d <= bestND) { bestND = d; netTarget = enemy; }
+                        }
+                    }
+                    if (netTarget) {
+                        u.evoNetCooldown = evoH.netCooldown || 4.0;
+                        netTarget.evoNetTimer = Math.max(netTarget.evoNetTimer || 0, evoH.netDuration || 2.5);
+                        netTarget.isGroundedByNet = Boolean(netTarget.def && netTarget.def.flying);
+                        this.effects.push({ type: 'ring', gx: netTarget.gx, gy: netTarget.gy, radius: 0.2, maxRadius: 1.25, alpha: 0.95, color: '#e879f9' });
+                        if (typeof this.spawnFloatingText === 'function') {
+                            this.spawnFloatingText(netTarget.gx, netTarget.gy - 0.7, '🕸️ GEFESSELT!', '#f0abfc');
+                        }
+                    }
+                }
+            }
+
+            // Evo Goblin Cage Trap: pulls nearest enemy ground troop within 3.0 tiles into the cage & pummels it!
+            if (u.isEvolved && u.def.id === 'goblincage') {
+                const evoCage = getEvoDef('goblincage') || {};
+                if (u.evoTrappedUnit && u.evoTrappedUnit.hp <= 0) {
+                    u.evoTrappedUnit.evoTrappedBy = null;
+                    u.evoTrappedUnit = null;
+                }
+                if (!u.evoTrappedUnit) {
+                    const trapRad = evoCage.trapRange || 3.0;
+                    let prey = null;
+                    let bestD = trapRad;
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && enemy.def.type !== 'building' && !enemy.evoTrappedBy) {
+                            const d = Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy);
+                            if (d <= bestD) { bestD = d; prey = enemy; }
+                        }
+                    }
+                    if (prey) {
+                        u.evoTrappedUnit = prey;
+                        prey.evoTrappedBy = u;
+                        prey.gx = u.gx;
+                        prey.gy = u.gy;
+                        u.evoTrapTick = 0.25;
+                        this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.25, maxRadius: 1.6, alpha: 0.95, color: '#e879f9' });
+                        if (typeof this.spawnFloatingText === 'function') {
+                            this.spawnFloatingText(u.gx, u.gy - 0.8, '⛓️ GEFANGEN!', '#f0abfc');
+                        }
+                    }
+                } else {
+                    u.evoTrapTick = (u.evoTrapTick || 0) - dt;
+                    if (u.evoTrapTick <= 0) {
+                        u.evoTrapTick = 0.5;
+                        const punchDmg = Math.round(((evoCage.trapDps || 165) * 0.5) * this.getStatMultiplier(u.level || 1));
+                        this.damageEntity(u.evoTrappedUnit, punchDmg, u);
+                        this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.15, maxRadius: 1.0, alpha: 0.85, color: '#c026d3' });
+                    }
+                }
+            }
+
             // Target Acquisition with Authentic Clash Royale Sight Range
             // NOTE: Troops only lock onto a target when they attack (hit) it for the first time (in performAttack),
             // so walking troops can still be kited or distracted by closer enemies!
@@ -3060,17 +3203,33 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
 
-            // Continuous Inferno Beam check (Inferno Tower, Inferno Dragon & Mighty Miner Drill!)
+            // Continuous Inferno Beam check (Evo Inferno Dragon keeps its ramped heat stage for 6.0s on target switch!)
             const isInferno = u.def.id === 'infernotower' || u.def.id === 'infernodragon' || Boolean(u.def.isInferno);
-            if (isInferno && (!target || target !== u.beamTarget)) {
-                u.beamTime = 0;
-                u.beamTarget = target;
+            if (isInferno) {
+                const isEvoInfDrag = Boolean(u.isEvolved && u.def.id === 'infernodragon');
+                if (!target || target !== u.beamTarget) {
+                    if (isEvoInfDrag && (u.beamTime || 0) > 0) {
+                        const keepSec = (getEvoDef('infernodragon') && getEvoDef('infernodragon').chargeKeepTime) || 6.0;
+                        if ((u.evoInfernoKeepTimer || 0) <= 0) {
+                            u.evoInfernoKeepTimer = keepSec;
+                        } else {
+                            u.evoInfernoKeepTimer -= dt;
+                            if (u.evoInfernoKeepTimer <= 0) u.beamTime = 0;
+                        }
+                    } else {
+                        u.beamTime = 0;
+                    }
+                    u.beamTarget = target;
+                } else if (isEvoInfDrag) {
+                    u.evoInfernoKeepTimer = (getEvoDef('infernodragon') && getEvoDef('infernodragon').chargeKeepTime) || 6.0;
+                }
             }
 
             if (target) {
                 const targetRadius = target.def ? target.def.radius : target.radius;
                 const dist = Math.hypot(target.gx - u.gx, target.gy - u.gy) - targetRadius - u.def.radius;
-                const effectiveRange = Math.max(0.35, u.def.range - u.def.radius);
+                const isEvoSniperReady = Boolean(u.isEvolved && u.def.id === 'musketeer' && u.sniperAmmo > 0 && Math.abs(target.gx - u.gx) <= 5.0);
+                const effectiveRange = isEvoSniperReady ? 28.0 : Math.max(0.35, u.def.range - u.def.radius);
                 const tooCloseForMortar = u.def.minRange && (Math.hypot(target.gx - u.gx, target.gy - u.gy) < u.def.minRange);
 
                 // Bandit & Boss Bandit Dash Initiation (supports Boss Bandit's wider 3.0–6.0 tile dash window!)
@@ -3376,7 +3535,22 @@ export function attachBattleMethods(ClashGame) {
                     if (u.team !== p.team && u.hp > 0 && !hitSet.has(u.uid)) {
                         if (Math.hypot(u.gx - p.x, u.gy - p.y) <= 0.72 + u.def.radius) {
                             hitSet.add(u.uid);
-                            this.damageEntity(u, p.dmg);
+                            let axeDmg = p.dmg;
+                            if (p.isEvolved && p.owner) {
+                                const evoEx = getEvoDef('executioner') || {};
+                                const distToOwner = Math.hypot(u.gx - p.owner.gx, u.gy - p.owner.gy);
+                                if (distToOwner <= (evoEx.closeRange || 3.5)) {
+                                    axeDmg = Math.round(p.dmg * (evoEx.closeDmgMult || 1.5));
+                                    if (u.def.type !== 'building' && !u.def.flying && (u.def.mass || 2) < 9) {
+                                        const kbAng = Math.atan2(u.gy - p.owner.gy, u.gx - p.owner.gx);
+                                        const kb = evoEx.closeKnockback || 1.5;
+                                        u.gx = Math.max(0.8, Math.min(GRID_W - 0.8, u.gx + Math.cos(kbAng) * kb));
+                                        u.gy = Math.max(0.8, Math.min(GRID_H - 0.8, u.gy + Math.sin(kbAng) * kb));
+                                    }
+                                    this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.15, maxRadius: 1.0, alpha: 0.9, color: '#e879f9' });
+                                }
+                            }
+                            this.damageEntity(u, axeDmg);
                         }
                     }
                 }
@@ -3810,6 +3984,24 @@ export function attachBattleMethods(ClashGame) {
                         p.targetUnit.cursedLevel = p.level || 1;
                     }
                     this.damageEntity(p.targetUnit, p.dmg, p.sourceUnit || null);
+                    // Evo Dart Goblin: every dart leaves a toxic purple-green Poison Cloud for 2.0s!
+                    if (p.isEvolved && p.style === 'dart') {
+                        const evoDg = getEvoDef('dartgoblin') || {};
+                        const dgMult = this.getStatMultiplier(p.level || 1);
+                        const pDur = evoDg.poisonDuration || 2.0;
+                        if (!Array.isArray(this.evoSparkZones)) this.evoSparkZones = [];
+                        this.evoSparkZones.push({
+                            team: p.team,
+                            gx: p.targetUnit.gx,
+                            gy: p.targetUnit.gy,
+                            radius: evoDg.poisonRadius || 1.8,
+                            timer: pDur,
+                            maxTimer: pDur,
+                            tickTimer: 0.1,
+                            dps: Math.round((evoDg.poisonDps || 98) * dgMult),
+                            towerDps: Math.round((evoDg.poisonDps || 98) * 0.35 * dgMult)
+                        });
+                    }
                     if (p.style === 'lightning') {
                         sfx.playZap(tx);
                     }
@@ -3892,16 +4084,20 @@ export function attachBattleMethods(ClashGame) {
         let best = null;
         let bestDist = Infinity;
 
-        // 1. Check enemy units & buildings within sightRange
+        // 1. Check enemy units & buildings within sightRange (Evo Musketeer with sniper ammo scans full lane!)
+        const isEvoSniper = Boolean(u.isEvolved && u.def.id === 'musketeer' && (u.sniperAmmo || 0) > 0);
         for (const other of this.units) {
             if (other.team === u.team || other.hp <= 0 || other.isHidden) continue;
             if (buildingsOnly && other.def.type !== 'building') continue;
-            if (groundOnly && other.def.flying) continue;
+            if (groundOnly && other.def.flying && !(other.evoNetTimer > 0)) continue;
 
             const rawD = Math.hypot(other.gx - u.gx, other.gy - u.gy);
             const d = rawD - other.def.radius - u.def.radius;
             if (rawD < minR) continue;
-            if (d <= Math.max(sightRange, u.def.range) && d < bestDist) {
+            const effectiveSight = (isEvoSniper && Math.abs(other.gx - u.gx) <= 5.0)
+                ? 30
+                : Math.max(sightRange, u.def.range);
+            if (d <= effectiveSight && d < bestDist) {
                 bestDist = d;
                 best = other;
             }
@@ -3948,6 +4144,7 @@ export function attachBattleMethods(ClashGame) {
                 kind: 'boomerang',
                 team: u.team,
                 owner: u,
+                isEvolved: Boolean(u.isEvolved),
                 x: u.gx,
                 y: u.gy,
                 sx: u.gx,
@@ -4381,12 +4578,18 @@ export function attachBattleMethods(ClashGame) {
                 u.isEvolved && u.def.id === 'archers' &&
                 Math.hypot(target.gx - u.gx, target.gy - u.gy) >= ((getEvoDef('archers') && getEvoDef('archers').powerMinRange) || 4.0)
             );
+            const isEvoSniperShot = Boolean(u.isEvolved && u.def.id === 'musketeer' && (u.sniperAmmo || 0) > 0);
+            if (isEvoSniperShot) {
+                u.sniperAmmo -= 1;
+                this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.15, maxRadius: 1.1, alpha: 0.95, color: '#e879f9' });
+            }
             const isEvoBomber = Boolean(u.isEvolved && u.def.id === 'bomber');
             const evoBomberDef = isEvoBomber ? (getEvoDef('bomber') || {}) : null;
             const archerMult = isEvoPowerArcher ? ((getEvoDef('archers') && getEvoDef('archers').powerDmgMult) || 1.5) : 1.0;
+            const sniperMult = isEvoSniperShot ? ((getEvoDef('musketeer') && getEvoDef('musketeer').sniperDmgMult) || 1.8) : 1.0;
             const primaryDmg = (u.def.id === 'ewiz' && secondTarget)
                 ? Math.round(u.def.dmg * 0.5)
-                : Math.round(u.def.dmg * archerMult);
+                : Math.round(u.def.dmg * archerMult * sniperMult);
 
             // Evo Royal Giant Recoil Shockwave: every cannon shot blasts & knocks back nearby ground troops!
             if (u.isEvolved && u.def.id === 'royalgiant') {
@@ -4701,6 +4904,7 @@ export function attachBattleMethods(ClashGame) {
 
         // Unit / Building damage handling
         if (target.hp <= 0) return;
+        if (target.def && target.def.isInvulnerableGhost) return; // Evo Lumberjack Ghost is invincible until Rage expires!
         if (target.gkDashActive || target.mmBurrowActive || target.isDashing) return; // Invulnerable mid-dash or underground!
         if (target.monkReflectTimer > 0) {
             amount = Math.max(1, Math.round(amount * 0.2));
@@ -4808,6 +5012,25 @@ export function attachBattleMethods(ClashGame) {
             // Evo Tesla Death Pulse: fires a final 6.0-tile Electric Shockwave Pulse when destroyed!
             if (target.isEvolved && target.def && target.def.id === 'tesla') {
                 this._triggerEvoTeslaPulse(target);
+            }
+
+            // Evo Goblin Cage Death: release trapped enemy if cage breaks
+            if (target.evoTrappedUnit) {
+                target.evoTrappedUnit.evoTrappedBy = null;
+                target.evoTrappedUnit = null;
+            }
+
+            // Evo Witch Soul-Heal: whenever any friendly Skeleton dies, every friendly Evo Witch heals & overheals (up to 130% HP)!
+            if (target.def && (target.def.id === 'skeletons' || target.def.id === 'skarmy' || target.def.id === 'skeleton_token')) {
+                const evoW = getEvoDef('witch') || {};
+                for (const w of this.units) {
+                    if (w.hp > 0 && w.team === target.team && w.isEvolved && w.def && w.def.id === 'witch') {
+                        const healAmt = Math.round((evoW.healPerSkeleton || 95) * this.getStatMultiplier(w.level || 1));
+                        const overCap = Math.round(w.maxHp * (evoW.overhealCap || 1.3));
+                        w.hp = Math.min(overCap, w.hp + healAmt);
+                        this.effects.push({ type: 'ring', gx: w.gx, gy: w.gy, radius: 0.15, maxRadius: 1.05, alpha: 0.9, color: '#e879f9' });
+                    }
+                }
             }
 
             // Evo P.E.K.K.A Soul-Heal: heals & overheals (up to 130% max HP) on every troop kill!
@@ -5033,6 +5256,19 @@ export function attachBattleMethods(ClashGame) {
                 for (const t of this.towers) {
                     if (!t.destroyed && t.team !== target.team && Math.hypot(t.gx - target.gx, t.gy - target.gy) <= 3.0 + t.radius) {
                         this.damageEntity(t, rageTowerDmg);
+                    }
+                }
+                // Evo Lumberjack: spawns an invincible Rage Ghost that keeps swinging & chasing enemies!
+                if (target.isEvolved) {
+                    const ghost = this.spawnUnit(target.team, EVO_LUMBERJACK_GHOST_DEF, target.gx, target.gy, target.level || 1, { isEvolved: true });
+                    if (ghost) {
+                        const evoLj = getEvoDef('lumberjack') || {};
+                        ghost.lifetime = evoLj.ghostDuration || 4.5;
+                        ghost.maxLifetime = ghost.lifetime;
+                        ghost.deployTimer = 0;
+                    }
+                    if (typeof this.spawnFloatingText === 'function') {
+                        this.spawnFloatingText(target.gx, target.gy - 0.8, '👻 WUT-GEIST!', '#f0abfc');
                     }
                 }
             }

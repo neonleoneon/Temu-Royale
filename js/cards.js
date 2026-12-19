@@ -2429,6 +2429,110 @@ export const EVO_DEFS = {
         rollRadius: 2.4,
         slowDuration: 3.0,
         desc: 'Rollt nach dem Einschlag 4,5 Felder weiter, reißt Gegner mit sich & verlangsamt sie 3 Sek.!'
+    },
+    cannon: {
+        cardId: 'cannon',
+        name: 'Evo-Kanone',
+        title: 'Kanonenhagel',
+        icon: '🏰',
+        cycles: 2,
+        hpMult: 1.1,
+        barrageDmg: 215,
+        barrageTowerDmg: 72,
+        barrageRadius: 2.0,
+        desc: '+10% HP & feuert beim Platzieren einen 9-Bomben-Kanonenhagel quer über die gegnerische Arena!'
+    },
+    musketeer: {
+        cardId: 'musketeer',
+        name: 'Evo-Musketierin',
+        title: 'Scharfschützin',
+        icon: '🎯',
+        cycles: 2,
+        sniperAmmo: 3,
+        sniperDmgMult: 1.8,
+        desc: 'Startet mit 3 Scharfschützen-Schüssen (unendliche Lane-Reichweite & +80% Schaden)!'
+    },
+    executioner: {
+        cardId: 'executioner',
+        name: 'Evo-Henker',
+        title: 'Klingen-Wirbel',
+        icon: '🪓',
+        cycles: 1,
+        closeRange: 3.5,
+        closeDmgMult: 1.5,
+        closeKnockback: 1.5,
+        desc: 'Axttreffer auf kurze Distanz (≤3,5 Felder) verursachen +50% Schaden & stoßen Gegner 1,5 Felder zurück!'
+    },
+    lumberjack: {
+        cardId: 'lumberjack',
+        name: 'Evo-Holzfäller',
+        title: 'Wut-Geist',
+        icon: '🪵',
+        cycles: 2,
+        ghostDuration: 4.5,
+        desc: 'Hinterlässt beim Tod zusätzlich zum Wutzauber einen unbesiegbaren Wut-Geist, der weiterkämpft!'
+    },
+    hunter: {
+        cardId: 'hunter',
+        name: 'Evo-Jäger',
+        title: 'Fangnetz',
+        icon: '🔫',
+        cycles: 2,
+        netCooldown: 4.0,
+        netDuration: 2.5,
+        netRange: 6.0,
+        desc: 'Wirft alle 4 Sek. ein Fangnetz, das Boden- & Lufttruppen 2,5 Sek. fesselt & zu Boden zieht!'
+    },
+    witch: {
+        cardId: 'witch',
+        name: 'Evo-Hexe',
+        title: 'Seelen-Heilung',
+        icon: '🧙‍♀️',
+        cycles: 1,
+        healPerSkeleton: 95,
+        overhealCap: 1.3,
+        desc: 'Jedes besiegte verbündete Skelett heilt & überheilt Evo-Hexe (bis 130% maximale Trefferpunkte)!'
+    },
+    goblingiant: {
+        cardId: 'goblingiant',
+        name: 'Evo-Koboldriese',
+        title: 'Kobold-Rucksack',
+        icon: '👹',
+        cycles: 1,
+        hpMult: 1.1,
+        spawnInterval: 1.8,
+        desc: '+10% HP & unter 50% Trefferpunkten spawnt alle 1,8 Sek. automatisch ein wütender Kobold!'
+    },
+    dartgoblin: {
+        cardId: 'dartgoblin',
+        name: 'Evo-Blasrohrkobold',
+        title: 'Gift-Pfeile',
+        icon: '🏹',
+        cycles: 2,
+        poisonRadius: 1.8,
+        poisonDuration: 2.0,
+        poisonDps: 98,
+        desc: 'Jeder Pfeil hinterlässt eine giftige lila-grüne Giftwolke (2 Sek. Flächenschaden)!'
+    },
+    infernodragon: {
+        cardId: 'infernodragon',
+        name: 'Evo-Infernodrache',
+        title: 'Dauer-Hitze',
+        icon: '🔥',
+        cycles: 1,
+        hpMult: 1.1,
+        chargeKeepTime: 6.0,
+        desc: '+10% HP & behält seine aufgeheizte Inferno-Strahlstufe 6 Sek. lang beim Zielwechsel!'
+    },
+    goblincage: {
+        cardId: 'goblincage',
+        name: 'Evo-Koboldkäfig',
+        title: 'Käfig-Falle',
+        icon: '🛡️',
+        cycles: 1,
+        trapRange: 3.0,
+        trapDps: 165,
+        desc: 'Zieht die nächste gegnerische Bodentruppe (3 Felder) in den Käfig & verprügelt sie darin!'
     }
 };
 
@@ -2450,6 +2554,29 @@ export const EVO_DECOY_GOBLIN_DEF = {
     flying: false,
     targetType: 'ground',
     isEvoUnit: true,
+    splash: 0
+};
+
+export const EVO_LUMBERJACK_GHOST_DEF = {
+    id: 'evo_lumberjack_ghost',
+    name: 'Wut-Geist',
+    icon: '👻',
+    rarity: 'legendary',
+    type: 'troop',
+    color: '#d946ef',
+    deployTime: 0,
+    hp: 99999,
+    dmg: 256,
+    hitSpeed: 0.8,
+    speed: 2.75,
+    range: 1.1,
+    radius: 0.42,
+    mass: 3,
+    flying: false,
+    targetType: 'ground',
+    isEvoUnit: true,
+    isInvulnerableGhost: true,
+    lifetime: 4.5,
     splash: 0
 };
 

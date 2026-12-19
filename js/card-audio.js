@@ -1154,6 +1154,13 @@ export const CARD_AUDIO_PROFILES = {
             sfx.playSynth('E5', '32n', -11);
             cue(45, () => sfx.playSynth('A5', '32n', -12));
         }
+    },
+    evo_lumberjack_ghost: {
+        attackStyle: 'axe',
+        playSpawn(sfx) {
+            sfx.playChime('D5', '16n', -9);
+            cue(60, () => sfx.playWhoosh('16n', 2200, -10));
+        }
     }
 };
 

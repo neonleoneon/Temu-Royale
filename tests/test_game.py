@@ -3643,7 +3643,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["evoCount"], 20)
+            self.assertEqual(res["evoCount"], 30)
             self.assertTrue(res["allEvosMatchCards"])
             self.assertEqual(res["evoSlotCount"], 2)
             self.assertEqual(res["champSlotCount"], 2)
@@ -3838,7 +3838,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalEvos"], 20)
+            self.assertEqual(res["totalEvos"], 30)
             self.assertTrue(res["allBatch2Defined"])
             self.assertTrue(res["evoBuilding3DOk"])
             self.assertGreaterEqual(res["decoyMeshCount"], 14)
@@ -3948,6 +3948,216 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["evoBuildingsDistinct"])
             self.assertTrue(res["evoSnowballHasSpikes"])
             self.assertTrue(res["evoHandCardDesignOk"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_ten_more_card_evolutions_batch_3(self):
+        """Verify Batch 3 (10 more Card Evolutions -> 30 total): bespoke purple 3D designs and all 10 authentic Evo mechanics."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, EVO_DEFS, SKELETON_UNIT_DEF, EVO_LUMBERJACK_GHOST_DEF } = await import('./js/cards.js');
+                const { buildTroop3D, buildBuilding3D, buildProjectile3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                const byId = (id) => CARD_DEFS.find(c => c.id === id);
+
+                const batch3Ids = [
+                    'cannon', 'musketeer', 'executioner', 'lumberjack', 'hunter',
+                    'witch', 'goblingiant', 'dartgoblin', 'infernodragon', 'goblincage'
+                ];
+                const totalEvos = Object.keys(EVO_DEFS).length;
+                const allBatch3Defined = batch3Ids.every(id => !!EVO_DEFS[id] && !!byId(id));
+
+                // 1) Verify bespoke purple 3D Evolution parts (>= 5) for all 10 Batch-3 cards + ghost + boomerang projectile
+                const batch3TroopIds = ['musketeer', 'executioner', 'lumberjack', 'hunter', 'witch', 'goblingiant', 'dartgoblin', 'infernodragon'];
+                const troopEvoParts = {};
+                for (const id of batch3TroopIds) {
+                    const def = byId(id);
+                    const mesh = buildTroop3D({ def, team: 'player', isEvolved: true });
+                    troopEvoParts[id] = mesh.userData.evoPartCount || 0;
+                }
+                const ghostMesh = buildTroop3D({ def: EVO_LUMBERJACK_GHOST_DEF, team: 'player', isEvolved: true });
+                troopEvoParts['evo_lumberjack_ghost'] = ghostMesh.userData.evoPartCount || 0;
+
+                const buildingEvoParts = {};
+                for (const id of ['cannon', 'goblincage']) {
+                    const def = byId(id);
+                    const mesh = buildBuilding3D({ def, team: 'player', isEvolved: true });
+                    buildingEvoParts[id] = mesh.userData.evoPartCount || 0;
+                }
+                const evoBoomerangProj = buildProjectile3D({ kind: 'boomerang', team: 'player', isEvolved: true });
+                let boomMeshes = 0;
+                if (evoBoomerangProj) evoBoomerangProj.traverse(c => { if (c.isMesh) boomMeshes++; });
+                const evoBoomerangProjOk = boomMeshes >= 3;
+                const allBatch33DDesignsOk =
+                    Object.values(troopEvoParts).every(c => c >= 5) &&
+                    Object.values(buildingEvoParts).every(c => c >= 5) &&
+                    evoBoomerangProjOk;
+
+                // Start a clean match for mechanics verification
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+                g.units = [];
+                g.projectiles = [];
+                g.particles = [];
+                g.evoSparkZones = [];
+
+                // 1. Evo Cannon: 9-bomb Cannon Barrage across enemy side on deploy
+                const barrageDummy = g.spawnUnit('enemy', byId('knight'), 9, 10, 11);
+                const barrageHpBefore = barrageDummy.hp;
+                g.deployCard('player', byId('cannon'), 9, 22, 11, true);
+                const evoCannon = g.units.find(e => e.team === 'player' && e.def.id === 'cannon' && e.isEvolved);
+                const evoCannonOk = !!(evoCannon && barrageDummy.hp < barrageHpBefore);
+
+                // 2. Evo Musketeer: 3 Sniper Shots (long-range +80% dmg)
+                g.units = [];
+                g.projectiles = [];
+                const evoMusk = g.spawnUnit('player', byId('musketeer'), 5, 24, 11, { isEvolved: true });
+                evoMusk.deployTimer = 0;
+                const farTarget = g.spawnUnit('enemy', byId('giant'), 5, 10, 11);
+                farTarget.deployTimer = 3.0;
+                const farHpBefore = farTarget.hp;
+                const ammoBefore = evoMusk.sniperAmmo;
+                for (let i = 0; i < 20; i++) g.update(0.1);
+                const evoMusketeerOk = ammoBefore === 3 && evoMusk.sniperAmmo < 3 && farTarget.hp < farHpBefore;
+
+                // 3. Evo Executioner: close-range (<=3.5 tiles) +50% dmg & knockback
+                g.units = [];
+                g.projectiles = [];
+                const evoExec = g.spawnUnit('player', byId('executioner'), 9, 20, 11, { isEvolved: true });
+                evoExec.deployTimer = 0;
+                const closeVictim = g.spawnUnit('enemy', byId('knight'), 9, 18, 11);
+                closeVictim.deployTimer = 3.0;
+                const closeHpBefore = closeVictim.hp;
+                const closeYBefore = closeVictim.gy;
+                g.performAttack(evoExec, closeVictim);
+                for (let i = 0; i < 15; i++) g.update(0.05);
+                const evoExecutionerOk =
+                    (closeHpBefore - closeVictim.hp) >= evoExec.def.dmg * 1.45 &&
+                    closeVictim.gy < closeYBefore - 0.5;
+
+                // 4. Evo Lumberjack: drops Rage & spawns invincible Ghost on death
+                g.units = [];
+                g.projectiles = [];
+                const evoLj = g.spawnUnit('player', byId('lumberjack'), 9, 20, 11, { isEvolved: true });
+                g.damageEntity(evoLj, 99999);
+                const ghost = g.units.find(e => e.team === 'player' && e.def.id === 'evo_lumberjack_ghost');
+                let ghostInvincible = false;
+                if (ghost) {
+                    const gHp = ghost.hp;
+                    g.damageEntity(ghost, 9999);
+                    ghostInvincible = ghost.hp === gHp && ghost.hp > 0;
+                }
+                const evoLumberjackOk = !!(ghost && ghostInvincible);
+
+                // 5. Evo Hunter: Snare Net roots & grounds flying enemy
+                g.units = [];
+                g.projectiles = [];
+                const evoHunter = g.spawnUnit('player', byId('hunter'), 9, 20, 11, { isEvolved: true });
+                evoHunter.deployTimer = 0;
+                evoHunter.evoNetCooldown = 0;
+                const flyVictim = g.spawnUnit('enemy', byId('babydragon'), 9, 16, 11);
+                flyVictim.deployTimer = 3.0;
+                g.update(0.1);
+                const evoHunterOk = flyVictim.evoNetTimer > 1.5;
+
+                // 6. Evo Witch: friendly Skeleton death heals & overheals Evo Witch up to 130%
+                g.units = [];
+                g.projectiles = [];
+                const evoWitch = g.spawnUnit('player', byId('witch'), 9, 22, 11, { isEvolved: true });
+                const witchMaxHp = evoWitch.maxHp;
+                const skelly = g.spawnUnit('player', SKELETON_UNIT_DEF, 9, 20, 11);
+                g.damageEntity(skelly, 9999);
+                const evoWitchOk = evoWitch.hp > witchMaxHp && evoWitch.hp <= witchMaxHp * 1.31;
+
+                // 7. Evo Goblin Giant: below 50% HP spawns friendly Goblin
+                g.units = [];
+                g.projectiles = [];
+                const evoGG = g.spawnUnit('player', byId('goblingiant'), 9, 22, 11, { isEvolved: true });
+                evoGG.deployTimer = 0;
+                evoGG.hp = evoGG.maxHp * 0.4;
+                evoGG.evoGobSpawnTimer = 0.05;
+                g.update(0.1);
+                const spawnedGoblin = g.units.find(e => e.team === 'player' && e.def.id === 'goblin');
+                const evoGoblinGiantOk = !!spawnedGoblin;
+
+                // 8. Evo Dart Goblin: darts leave toxic poison cloud in evoSparkZones
+                g.units = [];
+                g.projectiles = [];
+                g.evoSparkZones = [];
+                const evoDart = g.spawnUnit('player', byId('dartgoblin'), 9, 22, 11, { isEvolved: true });
+                evoDart.deployTimer = 0;
+                const dartTarget = g.spawnUnit('enemy', byId('giant'), 9, 17, 11);
+                dartTarget.deployTimer = 3.0;
+                g.performAttack(evoDart, dartTarget);
+                for (let i = 0; i < 15; i++) g.update(0.05);
+                const evoDartGoblinOk = g.evoSparkZones.some(z => z.team === 'player' && z.dps > 0);
+
+                // 9. Evo Inferno Dragon: retains ramped beamTime for 6.0s when switching targets
+                g.units = [];
+                g.projectiles = [];
+                const evoInferno = g.spawnUnit('player', byId('infernodragon'), 9, 20, 11, { isEvolved: true });
+                evoInferno.deployTimer = 0;
+                evoInferno.beamTime = 4.0;
+                evoInferno.evoInfernoKeepTimer = 6.0;
+                const t1 = g.spawnUnit('enemy', byId('knight'), 9, 17, 11);
+                const t2 = g.spawnUnit('enemy', byId('giant'), 9, 17.5, 11);
+                evoInferno.beamTarget = t1;
+                t1.hp = 0;
+                g.update(0.2);
+                const evoInfernoDragonOk = evoInferno.beamTime >= 3.5;
+
+                // 10. Evo Goblin Cage: pulls nearby enemy ground troop inside & pummels it
+                g.units = [];
+                g.projectiles = [];
+                const evoCage = g.spawnUnit('player', byId('goblincage'), 9, 20, 11, { isEvolved: true });
+                evoCage.deployTimer = 0;
+                const cageVictim = g.spawnUnit('enemy', byId('knight'), 9, 18, 11);
+                cageVictim.deployTimer = 0;
+                const cageVictimHpBefore = cageVictim.hp;
+                for (let i = 0; i < 10; i++) g.update(0.1);
+                const evoGoblinCageOk =
+                    evoCage.evoTrappedUnit === cageVictim &&
+                    Math.hypot(cageVictim.gx - evoCage.gx, cageVictim.gy - evoCage.gy) < 0.25 &&
+                    cageVictim.hp < cageVictimHpBefore;
+
+                g.endMatch('player', true);
+
+                return {
+                    totalEvos,
+                    allBatch3Defined,
+                    troopEvoParts,
+                    buildingEvoParts,
+                    allBatch33DDesignsOk,
+                    evoCannonOk,
+                    evoMusketeerOk,
+                    evoExecutionerOk,
+                    evoLumberjackOk,
+                    evoHunterOk,
+                    evoWitchOk,
+                    evoGoblinGiantOk,
+                    evoDartGoblinOk,
+                    evoInfernoDragonOk,
+                    evoGoblinCageOk
+                };
+            }""")
+
+            self.assertEqual(res["totalEvos"], 30)
+            self.assertTrue(res["allBatch3Defined"])
+            self.assertTrue(res["allBatch33DDesignsOk"], f"3D Evo parts: {res['troopEvoParts']} {res['buildingEvoParts']}")
+            self.assertTrue(res["evoCannonOk"], "Evo Cannon barrage failed")
+            self.assertTrue(res["evoMusketeerOk"], "Evo Musketeer sniper shot failed")
+            self.assertTrue(res["evoExecutionerOk"], "Evo Executioner close knockback/bonus dmg failed")
+            self.assertTrue(res["evoLumberjackOk"], "Evo Lumberjack invincible ghost failed")
+            self.assertTrue(res["evoHunterOk"], "Evo Hunter snare net failed")
+            self.assertTrue(res["evoWitchOk"], "Evo Witch skeleton soul overheal failed")
+            self.assertTrue(res["evoGoblinGiantOk"], "Evo Goblin Giant backpack goblin spawn failed")
+            self.assertTrue(res["evoDartGoblinOk"], "Evo Dart Goblin poison cloud failed")
+            self.assertTrue(res["evoInfernoDragonOk"], "Evo Inferno Dragon retained beam heat failed")
+            self.assertTrue(res["evoGoblinCageOk"], "Evo Goblin Cage trap & pummel failed")
             self._assert_clean(errors, failed_local)
         finally:
             if owns:
