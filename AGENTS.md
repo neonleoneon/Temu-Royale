@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (33 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (34 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,23 +79,14 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-19 — `v1.0.59`)
+## 4. Current Status (Last Updated: 2026-12-19 — `v1.0.60`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.58`, including 90 cards, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + first 10 Evolutions, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **10 More Card Evolutions — 20 Total Evolutions (`v1.0.59`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/card-audio.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
-    - Doubled the Evolution roster from 10 → **20 authentic Clash Royale Evolutions** (Batch 1: `knight`, `firecracker`, `skeletons`, `archers`, `valkyrie`, `wallbreakers`, `zap`, `wizard`, `megaknight`, `pekka`; Batch 2):
-      11. **💣 Evo-Königsriese (`royalgiant`, 1 Cycle)**: **Rückstoß-Schockwelle** — every cannon shot unleashes a `3.2`-tile shockwave damaging & knocking back nearby ground troops (`1.5` tiles).
-      12. **🪓 Evo-Barbaren (`barbarians`, 1 Cycle)**: **Wut-Rausch** — `+15%` HP & every melee hit enrages the Barbarian for `3.0s` (`+35%` move & attack speed).
-      13. **⚡ Evo-Tesla (`tesla`, 2 Cycles)**: **Elektropuls** — fires a `6.0`-tile Electric Shockwave Pulse (`0.5s` stun, hits ground & air) on every pop-up from underground AND on death!
-      14. **🪨 Evo-Minenwerfer (`mortar`, 2 Cycles)**: **Kobold-Geschoss** — `+10%` HP, `15%` faster fire rate, and every shell spawns an angry Goblin at the impact point!
-      15. **💣 Evo-Bomber (`bomber`, 2 Cycles)**: **Hüpf-Bombe** — bombs bounce **2 more times** forward (`+2.5` tiles each, 3 explosions in a straight line).
-      16. **❄️ Evo-Eisgeist (`icespirit`, 2 Cycles)**: **Dreifach-Frost** — attaches a Frost Mark detonating **3 Frost Blasts** (`1.0s` apart, `2.0`-tile freeze & damage).
-      17. **🦇 Evo-Fledermäuse (`bats`, 2 Cycles)**: **Blutsauger** — every bite heals & **overheals up to `200%` max HP** (purple overheal bar).
-      18. **🛢️ Evo-Koboldfass (`goblinbarrel`, 2 Cycles)**: **Doppel-Fass** — launches a mirrored **Decoy Barrel** to the opposite lane spawning 3 purple **Lockvogel-Kobolde (`evo_decoy_goblin`)**.
-      19. **⚡ Evo-Elektrodrache (`electrodragon`, 1 Cycle)**: **Endlos-Kette** — lightning bolts chain up to **6 hops** bouncing back & forth between enemies in `4.2`-tile range!
-      20. **❄️ Evo-Schneeball (`snowball`, 2 Cycles)**: **Roll-Lawine** — rolls **`4.5` tiles forward** after landing, scooping & carrying enemy troops along with `3.0s` slow!
-    - Added 3D Evolution ground aura + floating crystal crown to Evolved Buildings (`buildBuilding3D`), purple Decoy Goblin 3D model, and 3D/2D Rolling Snowball & Ice Blast markers.
-    - Verified with **33/33** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.59`, including 90 cards, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 20 authentic Card Evolutions, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **256×256 High-Detail PBR Textures & Bespoke Purple 3D Evolution Designs (`v1.0.60`, `js/models-3d.js`, `js/battle.js`, `styles/main.css`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
+    - **Upgraded All Card, Building & Tower Textures (`256×256`)**: Upgraded `getProceduralTexture()` across all 9 existing maps (`stone`, `wood`, `metal`, `cloth`, `scales`, `fur`, `bone`, `ice`, `lava`) with beveled masonry, wood grain knots, forged armor rivets, twill weave, iridescent dragon scales & glowing magma veins, plus **4 brand-new PBR maps** (`gold` hammered filigree, `leather` stitched hide, `skin` sculpted warm shading, and `evo` faceted royal-purple amethyst crystal).
+    - **Bespoke Purple 3D Parts on All 20 Evolved Cards**: Every Evolved troop, building, and spell projectile now has authentic Clash Royale royal-purple 3D accessories right on its model — including **Evo Skeletons' purple Ushanka hat + purple sword**, **Evo Barbarians' purple horned Viking helm**, **Evo Knight's purple helmet plume & pauldrons**, **Evo Mega Knight's purple spiked uppercut gauntlets & crown**, **Evo P.E.K.K.A's purple crystal core & shoulder armor**, **Evo Valkyrie's purple horned tiara & tornado axe**, **Evo Archers' purple hood & energy bow**, **Evo Firecracker's purple bandana & launcher**, **Evo Wizard's purple gilded hood & arcane orbs**, **Evo Royal Giant's purple crown & Siege Cannon**, **Evo Bomber's purple cap & amethyst bomb**, **Evo Wall Breakers' purple helmet & armored barrel**, **Evo Ice Spirit's purple crystal crown**, **Evo Bats' purple vampiric wings & fangs**, **Evo Electro Dragon's purple horns/wings/halo**, **Evo Tesla's purple coil rings & plasma orb**, **Evo Mortar's purple barrel bands & shells**, **Evo Goblin Barrel's purple hoops**, and **Evo Snowball's purple ice spikes**!
+    - **Upgraded Evo-Ready Hand Card Design**: Once an Evo card completes its 1 or 2 cycles, its hand card transforms with an animated royal-purple crystal sheen sweep (`.cr-evo-card-ready::before`), glowing icon (`.evo-card-icon-glow`), and its Evolved Name (`Evo-Skelette`, `Evo-Ritter`, etc.).
+    - Verified with **34/34** automated Playwright + Node ESM syntax tests passing.
 
 ---
 

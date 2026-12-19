@@ -3857,6 +3857,102 @@ class CrownArenaTests(unittest.TestCase):
             if owns:
                 ctx.close()
 
+    def test_upgraded_pbr_textures_and_evo_3d_designs(self):
+        """Verify 256x256 procedural PBR textures (including gold, leather, skin, evo) and bespoke purple 3D Evolution hats/helmets/armor/projectiles & Evo hand card UI."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS } = await import('./js/cards.js');
+                const { getProceduralTexture, buildTroop3D, buildBuilding3D, buildProjectile3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+
+                // 1. Verify all 13 procedural PBR textures generate at 256x256
+                const texKinds = ['stone', 'wood', 'metal', 'gold', 'cloth', 'leather', 'skin', 'scales', 'fur', 'bone', 'ice', 'lava', 'evo'];
+                const allTex256 = texKinds.every(k => {
+                    const t = getProceduralTexture(k);
+                    return Boolean(t && t.image && t.image.width === 256 && t.image.height === 256);
+                });
+
+                const countMeshes = (obj) => {
+                    let n = 0;
+                    obj.traverse(c => { if (c.isMesh) n++; });
+                    return n;
+                };
+
+                // 2. Verify bespoke purple 3D parts make Evolved models distinctly richer than base models!
+                const evoTroopChecks = [
+                    'skeletons', 'knight', 'barbarians', 'megaknight', 'pekka',
+                    'valkyrie', 'archers', 'firecracker', 'wizard', 'royalgiant',
+                    'bomber', 'icespirit', 'bats', 'electrodragon'
+                ];
+                const troopResults = {};
+                for (const id of evoTroopChecks) {
+                    const def = CARD_DEFS.find(c => c.id === id);
+                    const baseObj = buildTroop3D({ def, team: 'player', isEvolved: false });
+                    const evoObj = buildTroop3D({ def, team: 'player', isEvolved: true });
+                    troopResults[id] = {
+                        baseCount: countMeshes(baseObj),
+                        evoCount: countMeshes(evoObj),
+                        evoPartCount: evoObj.userData.evoPartCount || 0
+                    };
+                }
+                const allEvoTroopsDistinct = evoTroopChecks.every(id =>
+                    troopResults[id].evoCount > troopResults[id].baseCount && troopResults[id].evoPartCount >= 3
+                );
+
+                // Specifically verify Evo Skeletons has its purple hat (+6 Evo parts -> >= 8 more meshes than base!)
+                const evoSkelHasPurpleHat = troopResults.skeletons.evoCount >= troopResults.skeletons.baseCount + 6;
+
+                // 3. Verify Evolved Buildings (Tesla & Mortar) have bespoke purple Evo parts
+                const evoTesla = buildBuilding3D({ def: CARD_DEFS.find(c => c.id === 'tesla'), team: 'player', isEvolved: true });
+                const evoMortar = buildBuilding3D({ def: CARD_DEFS.find(c => c.id === 'mortar'), team: 'player', isEvolved: true });
+                const evoBuildingsDistinct = (evoTesla.userData.evoPartCount || 0) >= 5 && (evoMortar.userData.evoPartCount || 0) >= 5;
+
+                // 4. Verify Evolved 3D Projectiles (Snowball spikes & Barrel hoops)
+                const baseSb = buildProjectile3D({ kind: 'snowball', team: 'player', isEvolved: false });
+                const evoSb = buildProjectile3D({ kind: 'snowball', team: 'player', isEvolved: true });
+                const evoSnowballHasSpikes = countMeshes(evoSb) >= countMeshes(baseSb) + 3;
+
+                // 5. Verify Evolved Hand Card UI shows Evolved Name + .evo-card-icon-glow when ready
+                g.selectedDeckIds = ['skeletons', 'knight', 'goldenknight', 'archerqueen', 'wizard', 'zap', 'archers', 'pekka'];
+                g.deckSlots[g.activeDeckSlot] = [...g.selectedDeckIds];
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+                const skCard = CARD_DEFS.find(c => c.id === 'skeletons');
+                g.playerEvoCycle['skeletons'] = 2; // Ready!
+                g.playerHand[0] = skCard;
+                g.renderHand();
+                const skSlot = document.querySelector('#hand-container .card-slot[data-card-id="skeletons"]');
+                const evoHandCardDesignOk = Boolean(
+                    skSlot &&
+                    skSlot.classList.contains('cr-evo-card-ready') &&
+                    skSlot.querySelector('.evo-card-icon-glow') &&
+                    skSlot.textContent.includes('Evo-Skelette')
+                );
+                g.running = false;
+
+                return {
+                    allTex256,
+                    allEvoTroopsDistinct,
+                    evoSkelHasPurpleHat,
+                    evoBuildingsDistinct,
+                    evoSnowballHasSpikes,
+                    evoHandCardDesignOk
+                };
+            }""")
+
+            self.assertTrue(res["allTex256"])
+            self.assertTrue(res["allEvoTroopsDistinct"])
+            self.assertTrue(res["evoSkelHasPurpleHat"])
+            self.assertTrue(res["evoBuildingsDistinct"])
+            self.assertTrue(res["evoSnowballHasSpikes"])
+            self.assertTrue(res["evoHandCardDesignOk"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

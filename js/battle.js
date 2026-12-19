@@ -5341,9 +5341,11 @@ export function attachBattleMethods(ClashGame) {
             if (!card) return '';
             const disabled = this.playerElixir < card.cost ? 'disabled' : '';
             const selected = this.selectedCardIndex === idx ? 'selected' : '';
-            const displayName = typeof this.getCardName === 'function' ? this.getCardName(card) : card.name;
             const evoState = typeof this.getEvoCycleState === 'function' ? this.getEvoCycleState('player', card.id) : null;
             const evoReady = Boolean(evoState && evoState.active && evoState.ready);
+            const displayName = (evoReady && evoState && evoState.evoDef && evoState.evoDef.name)
+                ? evoState.evoDef.name
+                : (typeof this.getCardName === 'function' ? this.getCardName(card) : card.name);
             const evoDiamondsHtml = (evoState && evoState.active && evoState.cycles > 0)
                 ? `<div class="absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-950/90 border border-fuchsia-400/80 shadow z-20 pointer-events-none" data-evo-diamonds="${card.id}">${Array.from({ length: evoState.cycles }, (_, dIdx) => `<span class="evo-diamond ${dIdx < evoState.progress ? 'filled' : ''}"></span>`).join('')}</div>`
                 : '';
@@ -5354,9 +5356,9 @@ export function attachBattleMethods(ClashGame) {
                 <div data-hand-idx="${idx}" data-card-id="${card.id}" ${evoReady ? 'data-evo-ready="1"' : ''} class="card-slot ${disabled} ${selected} ${evoReady ? 'cr-evo-card-ready' : ''} h-20 rounded-xl border-2 rarity-${card.rarity} flex flex-col items-center justify-between p-1 relative shadow-lg">
                     ${evoDiamondsHtml}
                     ${evoBadgeHtml}
-                    <span class="absolute -top-2 -left-2 w-5 h-5 rounded-full ${evoReady ? 'bg-gradient-to-br from-fuchsia-500 to-purple-700 border-fuchsia-200' : 'bg-fuchsia-600 border-white'} border-2 font-clash text-[11px] text-white flex items-center justify-center shadow">${card.cost}</span>
-                    <span class="text-3xl my-auto drop-shadow">${card.icon}</span>
-                    <span class="text-[9px] font-black text-white truncate w-full text-center ${evoReady ? 'bg-fuchsia-950/85 text-fuchsia-100' : 'bg-black/50'} rounded px-0.5">${displayName}</span>
+                    <span class="absolute -top-2 -left-2 w-5 h-5 rounded-full ${evoReady ? 'bg-gradient-to-br from-fuchsia-500 to-purple-700 border-fuchsia-200' : 'bg-fuchsia-600 border-white'} border-2 font-clash text-[11px] text-white flex items-center justify-center shadow z-20">${card.cost}</span>
+                    <span class="text-3xl my-auto drop-shadow relative z-10 ${evoReady ? 'evo-card-icon-glow' : ''}">${card.icon}</span>
+                    <span class="text-[9px] font-black text-white truncate w-full text-center relative z-10 ${evoReady ? 'bg-fuchsia-950/90 text-fuchsia-100 border border-fuchsia-400/45' : 'bg-black/50'} rounded px-0.5">${displayName}</span>
                 </div>
             `;
         }).join('');

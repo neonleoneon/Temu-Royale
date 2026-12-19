@@ -48,173 +48,377 @@ export function getProceduralTexture(kind) {
     const THREE = getTHREE();
     if (!THREE || typeof document === 'undefined') return null;
 
-    const size = 128;
+    const size = 256;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
 
     if (kind === 'stone') {
-        ctx.fillStyle = '#c8c8c8';
+        // High-detail beveled medieval ashlar masonry with micro-cracks & weathered flecks
+        ctx.fillStyle = '#c4c8ce';
         ctx.fillRect(0, 0, size, size);
         const rows = 4;
         const rh = size / rows;
         for (let r = 0; r < rows; r++) {
-            const offset = (r % 2) * 32;
-            for (let x = -32; x < size + 32; x += 64) {
-                const shade = 192 + ((r * 29 + x * 13) % 34) - 17;
-                ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
-                ctx.fillRect(x + offset + 2, r * rh + 2, 60, rh - 4);
-                // Top-left bevel highlight
-                ctx.fillStyle = 'rgba(255,255,255,0.18)';
-                ctx.fillRect(x + offset + 2, r * rh + 2, 60, 3);
-                // Mortar shadow
-                ctx.strokeStyle = 'rgba(40,42,48,0.58)';
-                ctx.lineWidth = 2.5;
-                ctx.strokeRect(x + offset + 1, r * rh + 1, 62, rh - 2);
+            const offset = (r % 2) * 64;
+            for (let x = -64; x < size + 64; x += 128) {
+                const shade = 194 + ((r * 37 + x * 17) % 36) - 18;
+                const bx = x + offset + 3;
+                const by = r * rh + 3;
+                const bw = 122;
+                const bh = rh - 6;
+                const bGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                bGrad.addColorStop(0, `rgb(${Math.min(240, shade + 14)},${Math.min(240, shade + 14)},${Math.min(245, shade + 16)})`);
+                bGrad.addColorStop(1, `rgb(${Math.max(120, shade - 18)},${Math.max(120, shade - 18)},${Math.max(125, shade - 14)})`);
+                ctx.fillStyle = bGrad;
+                ctx.fillRect(bx, by, bw, bh);
+                // Crisp chiseled top/left highlight & bottom/right bevel shadow
+                ctx.fillStyle = 'rgba(255,255,255,0.28)';
+                ctx.fillRect(bx, by, bw, 4);
+                ctx.fillRect(bx, by, 4, bh);
+                ctx.fillStyle = 'rgba(25,30,40,0.26)';
+                ctx.fillRect(bx, by + bh - 4, bw, 4);
+                ctx.strokeStyle = 'rgba(32,36,44,0.65)';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(bx - 1, by - 1, bw + 2, bh + 2);
             }
         }
-        // Subtle weathered stone speckles
-        for (let i = 0; i < 160; i++) {
+        // Subtle chiseled cracks & mineral speckles
+        ctx.strokeStyle = 'rgba(30,35,45,0.28)';
+        ctx.lineWidth = 1.5;
+        for (let k = 0; k < 10; k++) {
+            const cx = (k * 73 + 21) % size;
+            const cy = (k * 109 + 15) % size;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + 12, cy + 8);
+            ctx.lineTo(cx + 6, cy + 20);
+            ctx.stroke();
+        }
+        for (let i = 0; i < 420; i++) {
             const px = (i * 53) % size;
             const py = (i * 97) % size;
-            ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.08)';
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.11)';
             ctx.fillRect(px, py, 3, 2);
         }
     } else if (kind === 'wood') {
-        ctx.fillStyle = '#d4c8b8';
+        // Rich carved oak planks with organic grain rings, knots, chamfered seams & iron studs
+        ctx.fillStyle = '#d6c8b6';
         ctx.fillRect(0, 0, size, size);
         const planks = 4;
         const pw = size / planks;
         for (let p = 0; p < planks; p++) {
-            const shade = 195 + ((p * 37) % 30) - 15;
-            ctx.fillStyle = `rgb(${shade},${shade - 6},${shade - 14})`;
-            ctx.fillRect(p * pw + 1, 0, pw - 2, size);
-            // Wood grain lines
-            ctx.strokeStyle = 'rgba(60,35,15,0.18)';
-            ctx.lineWidth = 1.2;
-            for (let g = 0; g < 6; g++) {
+            const shade = 198 + ((p * 41) % 34) - 17;
+            const pGrad = ctx.createLinearGradient(p * pw, 0, (p + 1) * pw, 0);
+            pGrad.addColorStop(0, `rgb(${shade - 12},${shade - 18},${shade - 26})`);
+            pGrad.addColorStop(0.5, `rgb(${shade + 8},${shade + 2},${shade - 8})`);
+            pGrad.addColorStop(1, `rgb(${shade - 14},${shade - 20},${shade - 28})`);
+            ctx.fillStyle = pGrad;
+            ctx.fillRect(p * pw + 2, 0, pw - 4, size);
+            // Organic flowing wood grain lines
+            ctx.strokeStyle = 'rgba(58,32,12,0.22)';
+            ctx.lineWidth = 1.6;
+            for (let g = 0; g < 9; g++) {
                 ctx.beginPath();
-                const gx = p * pw + 4 + g * 4.5;
+                const gx = p * pw + 6 + g * 6.2;
                 ctx.moveTo(gx, 0);
-                ctx.bezierCurveTo(gx + 3, size * 0.33, gx - 3, size * 0.66, gx, size);
+                ctx.bezierCurveTo(gx + 6, size * 0.3, gx - 6, size * 0.7, gx, size);
                 ctx.stroke();
             }
-            // Plank seam
-            ctx.fillStyle = 'rgba(30,15,5,0.55)';
-            ctx.fillRect(p * pw, 0, 2, size);
-            // Iron nails
-            ctx.fillStyle = 'rgba(40,40,45,0.65)';
+            // Wood knot oval
+            const ky = ((p * 91 + 48) % (size - 64)) + 32;
+            ctx.strokeStyle = 'rgba(55,30,10,0.32)';
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.arc(p * pw + pw * 0.5, 14, 2.2, 0, Math.PI * 2);
-            ctx.arc(p * pw + pw * 0.5, size - 14, 2.2, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.ellipse(p * pw + pw * 0.52, ky, 7, 15, 0.15, 0, Math.PI * 2);
+            ctx.stroke();
+            // Deep plank groove + highlight edge
+            ctx.fillStyle = 'rgba(28,14,4,0.68)';
+            ctx.fillRect(p * pw, 0, 3, size);
+            ctx.fillStyle = 'rgba(255,245,230,0.16)';
+            ctx.fillRect(p * pw + 3, 0, 2, size);
+            // Hammered iron nails with specular dot
+            for (const ny of [22, size - 22]) {
+                ctx.fillStyle = 'rgba(35,38,44,0.75)';
+                ctx.beginPath();
+                ctx.arc(p * pw + pw * 0.5, ny, 4.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.beginPath();
+                ctx.arc(p * pw + pw * 0.5 - 1.3, ny - 1.3, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
     } else if (kind === 'metal') {
-        ctx.fillStyle = '#dcdcdc';
+        // Forged brushed steel armor plate with diagonal sheen, hammered dimples & 3D rivets
+        ctx.fillStyle = '#dcdde0';
         ctx.fillRect(0, 0, size, size);
-        // Brushed steel horizontal grain
         for (let y = 0; y < size; y += 2) {
-            const v = 205 + ((y * 19) % 28) - 14;
-            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            const v = 204 + ((y * 19) % 30) - 15;
+            ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
             ctx.fillRect(0, y, size, 2);
         }
-        // Plate seam & rivets
-        ctx.strokeStyle = 'rgba(40,45,55,0.45)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(4, 4, size - 8, size - 8);
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
-        for (const [rx, ry] of [[12, 12], [size - 12, 12], [12, size - 12], [size - 12, size - 12], [size / 2, 12], [size / 2, size - 12]]) {
+        // Diagonal metallic specular sheen band
+        const mGrad = ctx.createLinearGradient(0, 0, size, size);
+        mGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+        mGrad.addColorStop(0.35, 'rgba(30,40,55,0.12)');
+        mGrad.addColorStop(0.55, 'rgba(255,255,255,0.28)');
+        mGrad.addColorStop(1, 'rgba(20,28,40,0.18)');
+        ctx.fillStyle = mGrad;
+        ctx.fillRect(0, 0, size, size);
+        // Subtle forged hammer marks & battle scratches
+        for (let i = 0; i < 65; i++) {
+            const hx = (i * 47 + 11) % size;
+            const hy = (i * 83 + 19) % size;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(20,25,35,0.1)';
             ctx.beginPath();
-            ctx.arc(rx, ry, 3, 0, Math.PI * 2);
+            ctx.arc(hx, hy, 4 + (i % 5), 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(30,35,45,0.45)';
-            ctx.lineWidth = 1;
-            ctx.stroke();
+        }
+        // Beveled armor plate border & 3D rivets
+        ctx.strokeStyle = 'rgba(35,42,54,0.52)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, size - 16, size - 16);
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(12, 12, size - 24, size - 24);
+        const rivets = [[22, 22], [size - 22, 22], [22, size - 22], [size - 22, size - 22], [size / 2, 22], [size / 2, size - 22], [22, size / 2], [size - 22, size / 2]];
+        for (const [rx, ry] of rivets) {
+            ctx.fillStyle = 'rgba(40,45,55,0.55)';
+            ctx.beginPath();
+            ctx.arc(rx + 1.5, ry + 1.5, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath();
+            ctx.arc(rx - 1.5, ry - 1.5, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (kind === 'gold') {
+        // Royal Clash Royale hammered gold & filigree trim
+        const gGrad = ctx.createLinearGradient(0, 0, size, size);
+        gGrad.addColorStop(0, '#f8ecc2');
+        gGrad.addColorStop(0.35, '#d6c182');
+        gGrad.addColorStop(0.6, '#fff3c4');
+        gGrad.addColorStop(1, '#baa25c');
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(0, 0, size, size);
+        // Fine horizontal burnished metal lines
+        for (let y = 0; y < size; y += 3) {
+            ctx.fillStyle = y % 6 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(90,60,10,0.08)';
+            ctx.fillRect(0, y, size, 1.5);
+        }
+        // Embossed royal diamond filigree border
+        ctx.strokeStyle = 'rgba(110,72,10,0.42)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(10, 10, size - 20, size - 20);
+        for (let x = 28; x < size - 20; x += 40) {
+            for (const y of [28, size - 28]) {
+                ctx.fillStyle = 'rgba(255,250,220,0.65)';
+                ctx.beginPath();
+                ctx.moveTo(x, y - 7);
+                ctx.lineTo(x + 7, y);
+                ctx.lineTo(x, y + 7);
+                ctx.lineTo(x - 7, y);
+                ctx.closePath();
+                ctx.fill();
+            }
         }
     } else if (kind === 'cloth') {
-        ctx.fillStyle = '#d8d8d8';
+        // Fine royal woven twill fabric with stitched trim & draped folds
+        ctx.fillStyle = '#dcdcdc';
         ctx.fillRect(0, 0, size, size);
-        // Fine woven fabric crosshatch + subtle folds
-        for (let i = 0; i < size; i += 4) {
-            ctx.fillStyle = 'rgba(0,0,0,0.06)';
-            ctx.fillRect(i, 0, 1.5, size);
-            ctx.fillRect(0, i, size, 1.5);
+        for (let i = 0; i < size; i += 5) {
+            ctx.fillStyle = 'rgba(0,0,0,0.065)';
+            ctx.fillRect(i, 0, 2, size);
+            ctx.fillRect(0, i, size, 2);
         }
-        // Subtle vertical drape highlights
+        // Subtle diagonal twill weave
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1.5;
+        for (let d = -size; d < size * 2; d += 12) {
+            ctx.beginPath();
+            ctx.moveTo(d, 0);
+            ctx.lineTo(d + size, size);
+            ctx.stroke();
+        }
+        // Draped fabric folds
         const grad = ctx.createLinearGradient(0, 0, size, 0);
-        grad.addColorStop(0, 'rgba(0,0,0,0.14)');
-        grad.addColorStop(0.25, 'rgba(255,255,255,0.12)');
-        grad.addColorStop(0.5, 'rgba(0,0,0,0.1)');
-        grad.addColorStop(0.75, 'rgba(255,255,255,0.12)');
-        grad.addColorStop(1, 'rgba(0,0,0,0.14)');
+        grad.addColorStop(0, 'rgba(0,0,0,0.16)');
+        grad.addColorStop(0.22, 'rgba(255,255,255,0.18)');
+        grad.addColorStop(0.5, 'rgba(0,0,0,0.12)');
+        grad.addColorStop(0.78, 'rgba(255,255,255,0.18)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.16)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
-    } else if (kind === 'scales') {
-        ctx.fillStyle = '#bcbcbc';
+        // Stitched hem lines along top/bottom
+        ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+        ctx.setLineDash([7, 5]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(8, 12, size - 16, size - 24);
+        ctx.setLineDash([]);
+    } else if (kind === 'leather') {
+        // Cured pebbled leather with hand-stitched seams
+        ctx.fillStyle = '#cbc3ba';
         ctx.fillRect(0, 0, size, size);
-        const r = 14;
-        for (let row = -1; row < 10; row++) {
+        for (let i = 0; i < 480; i++) {
+            const lx = (i * 59 + 7) % size;
+            const ly = (i * 103 + 13) % size;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(40,22,10,0.14)' : 'rgba(255,245,235,0.14)';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 2.8 + (i % 3), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(35,18,6,0.45)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(10, 10, size - 20, size - 20);
+        ctx.strokeStyle = 'rgba(250,235,200,0.52)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(18, 18, size - 36, size - 36);
+        ctx.setLineDash([]);
+    } else if (kind === 'skin') {
+        // Warm painted Clash Royale sculpted skin shading
+        const sGrad = ctx.createRadialGradient(size * 0.45, size * 0.4, 18, size * 0.5, size * 0.5, size * 0.65);
+        sGrad.addColorStop(0, '#f2e8e2');
+        sGrad.addColorStop(0.65, '#e2d5ce');
+        sGrad.addColorStop(1, '#cdbdb5');
+        ctx.fillStyle = sGrad;
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 240; i++) {
+            const sx = (i * 67) % size;
+            const sy = (i * 113) % size;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(180,120,100,0.06)' : 'rgba(255,250,245,0.08)';
+            ctx.fillRect(sx, sy, 3, 3);
+        }
+    } else if (kind === 'scales') {
+        // Layered overlapping dragon/goblin scales with specular rims
+        ctx.fillStyle = '#b4b8bc';
+        ctx.fillRect(0, 0, size, size);
+        const r = 22;
+        for (let row = -1; row < 12; row++) {
             for (let col = -1; col < 10; col++) {
-                const cx = col * 24 + (row % 2) * 12;
-                const cy = row * 16;
-                ctx.fillStyle = (row + col) % 2 === 0 ? '#dcdcdc' : '#cccccc';
+                const cx = col * 36 + (row % 2) * 18;
+                const cy = row * 24;
+                const scGrad = ctx.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, r);
+                scGrad.addColorStop(0, '#efefef');
+                scGrad.addColorStop(0.65, (row + col) % 2 === 0 ? '#d2d6dc' : '#c2c7ce');
+                scGrad.addColorStop(1, '#8c929c');
+                ctx.fillStyle = scGrad;
                 ctx.beginPath();
                 ctx.arc(cx, cy, r, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = 'rgba(30,35,40,0.48)';
-                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(25,32,38,0.54)';
+                ctx.lineWidth = 2.4;
                 ctx.stroke();
             }
         }
     } else if (kind === 'fur') {
-        ctx.fillStyle = '#cfcfcf';
+        // Multi-layered directional fur & beard strokes
+        ctx.fillStyle = '#cfcbc6';
         ctx.fillRect(0, 0, size, size);
-        for (let i = 0; i < 240; i++) {
+        for (let i = 0; i < 620; i++) {
             const fx = (i * 37) % size;
             const fy = (i * 71) % size;
-            ctx.strokeStyle = i % 2 === 0 ? 'rgba(40,25,10,0.22)' : 'rgba(255,255,255,0.22)';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = i % 3 === 0 ? 'rgba(38,22,8,0.26)' : (i % 3 === 1 ? 'rgba(255,255,255,0.26)' : 'rgba(90,65,40,0.16)');
+            ctx.lineWidth = 2.0;
             ctx.beginPath();
             ctx.moveTo(fx, fy);
-            ctx.lineTo(fx + ((i % 5) - 2), fy + 10);
+            ctx.quadraticCurveTo(fx + ((i % 7) - 3), fy + 9, fx + ((i % 5) - 2), fy + 18);
             ctx.stroke();
         }
     } else if (kind === 'bone') {
-        ctx.fillStyle = '#e5e2d8';
+        // Aged carved ivory bone with marrow speckles & hairline cracks
+        const bGrad = ctx.createLinearGradient(0, 0, size, size);
+        bGrad.addColorStop(0, '#f3f0e6');
+        bGrad.addColorStop(1, '#d8d1be');
+        ctx.fillStyle = bGrad;
         ctx.fillRect(0, 0, size, size);
-        for (let i = 0; i < 80; i++) {
+        for (let i = 0; i < 180; i++) {
             const bx = (i * 43) % size;
             const by = (i * 89) % size;
-            ctx.fillStyle = 'rgba(90,80,60,0.12)';
-            ctx.fillRect(bx, by, 6, 2);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(95,82,58,0.14)' : 'rgba(255,255,255,0.22)';
+            ctx.fillRect(bx, by, 7, 2.5);
+        }
+        ctx.strokeStyle = 'rgba(85,72,50,0.24)';
+        ctx.lineWidth = 1.4;
+        for (let k = 0; k < 6; k++) {
+            const cx = (k * 57 + 18) % size;
+            const cy = (k * 83 + 22) % size;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + 16, cy + 9);
+            ctx.lineTo(cx + 26, cy + 4);
+            ctx.stroke();
         }
     } else if (kind === 'ice') {
-        ctx.fillStyle = '#d8f3ff';
+        // Faceted crystalline frost with sharp diamond refractions
+        const iGrad = ctx.createLinearGradient(0, 0, size, size);
+        iGrad.addColorStop(0, '#eefaff');
+        iGrad.addColorStop(0.5, '#c4ebff');
+        iGrad.addColorStop(1, '#e0f7ff');
+        ctx.fillStyle = iGrad;
         ctx.fillRect(0, 0, size, size);
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-        ctx.lineWidth = 2;
-        for (let i = 0; i < 14; i++) {
-            const x1 = (i * 41) % size;
-            const y1 = (i * 67) % size;
+        for (let i = 0; i < 24; i++) {
+            const x1 = (i * 53) % size;
+            const y1 = (i * 79) % size;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.32)' : 'rgba(125,211,252,0.22)';
             ctx.beginPath();
             ctx.moveTo(x1, y1);
-            ctx.lineTo(x1 + 26, y1 + 18);
-            ctx.lineTo(x1 + 12, y1 + 40);
+            ctx.lineTo(x1 + 36, y1 + 14);
+            ctx.lineTo(x1 + 18, y1 + 48);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+            ctx.lineWidth = 2;
             ctx.stroke();
         }
     } else if (kind === 'lava') {
-        ctx.fillStyle = '#383030';
+        // Cracked obsidian volcanic rock with glowing magma fissures
+        ctx.fillStyle = '#332b2b';
         ctx.fillRect(0, 0, size, size);
-        ctx.strokeStyle = '#ff7a18';
-        ctx.lineWidth = 4;
-        for (let i = 0; i < 10; i++) {
-            const lx = (i * 31) % size;
+        for (let i = 0; i < 16; i++) {
+            const lx = (i * 37) % size;
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 9;
             ctx.beginPath();
             ctx.moveTo(lx, 0);
-            ctx.lineTo(lx + 18, size * 0.45);
-            ctx.lineTo(lx - 10, size);
+            ctx.lineTo(lx + 26, size * 0.48);
+            ctx.lineTo(lx - 18, size);
             ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+    } else if (kind === 'evo') {
+        // Royal Clash Royale Evolution Crystal & Amethyst Energy Armor!
+        const eGrad = ctx.createLinearGradient(0, 0, size, size);
+        eGrad.addColorStop(0, '#f5d0fe');
+        eGrad.addColorStop(0.45, '#c084fc');
+        eGrad.addColorStop(1, '#9333ea');
+        ctx.fillStyle = eGrad;
+        ctx.fillRect(0, 0, size, size);
+        // Faceted crystalline diamond tiles
+        for (let row = 0; row < 6; row++) {
+            for (let col = 0; col < 6; col++) {
+                const cx = col * 48 + (row % 2) * 24;
+                const cy = row * 48;
+                ctx.fillStyle = (row + col) % 2 === 0 ? 'rgba(255,255,255,0.26)' : 'rgba(88,28,135,0.22)';
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 22);
+                ctx.lineTo(cx + 22, cy);
+                ctx.lineTo(cx, cy + 22);
+                ctx.lineTo(cx - 22, cy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(250,232,255,0.68)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
         }
     }
 
@@ -330,7 +534,7 @@ export function buildTower3D(tower) {
     const woodMat = getMat(0x7c3f12, { roughness: 0.85, tex: 'wood', bumpScale: 0.07 });
     const woodDark = getMat(0x451a03, { roughness: 0.9, tex: 'wood', bumpScale: 0.06 });
     const teamCloth = getMat(tc.banner, { roughness: 0.65, tex: 'cloth', bumpScale: 0.04 });
-    const goldMat = getMat(0xf59e0b, { roughness: 0.28, metalness: 0.78, tex: 'metal', bumpScale: 0.03 });
+    const goldMat = getMat(0xf59e0b, { roughness: 0.24, metalness: 0.84, tex: 'gold', bumpScale: 0.04 });
     const ironMat = getMat(0x334155, { roughness: 0.42, metalness: 0.72, tex: 'metal', bumpScale: 0.04 });
 
     const intact = new THREE.Group();
@@ -402,7 +606,7 @@ export function buildTower3D(tower) {
     const defender = new THREE.Group();
     defender.position.set(0, deckY + 0.28, 0);
 
-    const skinMat = getMat(0xfcd5b5, { roughness: 0.65 });
+    const skinMat = getMat(0xfcd5b5, { roughness: 0.62, tex: 'skin', bumpScale: 0.02 });
     const hairMat = getMat(0x5c3317, { roughness: 0.85, tex: 'fur', bumpScale: 0.03 });
 
     if (isKing) {
@@ -518,9 +722,12 @@ export function buildBuilding3D(unit) {
     const woodDark = getMat(0x451a03, { roughness: 0.9, tex: 'wood', bumpScale: 0.07 });
     const ironMat = getMat(0x334155, { roughness: 0.38, metalness: 0.78, tex: 'metal', bumpScale: 0.05 });
     const steelMat = getMat(0xcbd5e1, { roughness: 0.28, metalness: 0.86, tex: 'metal', bumpScale: 0.04 });
-    const goldMat = getMat(0xf59e0b, { roughness: 0.25, metalness: 0.84, tex: 'metal', bumpScale: 0.03 });
+    const goldMat = getMat(0xf59e0b, { roughness: 0.24, metalness: 0.86, tex: 'gold', bumpScale: 0.04 });
     const teamMat = getMat(tc.main, { roughness: 0.55, tex: 'cloth', bumpScale: 0.04 });
     const teamLight = getMat(tc.light, { roughness: 0.5, tex: 'cloth', bumpScale: 0.03 });
+    const isEvoBld = Boolean(unit.isEvolved);
+    const evoArmorMat = getMat(0xa855f7, { roughness: 0.28, metalness: 0.72, emissive: 0x7e22ce, emissiveIntensity: 0.65, tex: 'evo', bumpScale: 0.06 });
+    const evoGlowMat = getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 2.1, roughness: 0.12 });
 
     // Layered octagonal stone plinth with bevelled trim & team ring
     addPart(root, getCyl(1.14, 1.24, 0.26, 8), stoneDark, 0, 0.13, 0);
@@ -631,24 +838,25 @@ export function buildBuilding3D(unit) {
         addPart(eye, getTorus(0.54, 0.045, 8, 18), getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 1.5 }), 0, 0, 0, -Math.PI / 3, Math.PI / 4, 0, false);
         root.userData.infernoEye = eye;
     } else if (id === 'tesla') {
-        // Split oak trapdoor frame + copper grounding rods + stepped copper Tesla coils + crackling plasma orb
-        addPart(root, getBox(1.62, 0.14, 1.62), woodDark, 0, 0.46, 0);
+        // Split oak trapdoor frame + copper/Evo-purple Tesla coils + crackling plasma orb
+        addPart(root, getBox(1.62, 0.14, 1.62), isEvoBld ? evoArmorMat : woodDark, 0, 0.46, 0);
         addPart(root, getBox(0.74, 0.18, 1.48), woodMat, -0.44, 0.54, 0, 0, 0, 0.28);
         addPart(root, getBox(0.74, 0.18, 1.48), woodMat, 0.44, 0.54, 0, 0, 0, -0.28);
         const coil = new THREE.Group();
-        addPart(coil, getCyl(0.32, 0.48, 1.38, 12), woodMat, 0, 0.72, 0);
-        const copper = getMat(0xd97706, { metalness: 0.88, roughness: 0.22, tex: 'metal' });
-        const plasma = getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.1, roughness: 0.08 });
-        // 4 stepped copper coil rings + vertical brass rods
+        addPart(coil, getCyl(0.32, 0.48, 1.38, 12), isEvoBld ? evoArmorMat : woodMat, 0, 0.72, 0);
+        const copper = isEvoBld ? evoArmorMat : getMat(0xd97706, { metalness: 0.88, roughness: 0.22, tex: 'gold' });
+        const plasma = isEvoBld ? evoGlowMat : getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.1, roughness: 0.08 });
+        // 4 stepped coil rings + vertical rods
         for (const [ry, rad] of [[0.82, 0.48], [1.14, 0.44], [1.46, 0.4], [1.76, 0.35]]) {
             addPart(coil, getTorus(rad, 0.075, 8, 16), copper, 0, ry, 0, Math.PI / 2, 0, 0);
         }
         for (const [rx, rz] of [[-0.44, 0], [0.44, 0], [0, -0.44], [0, 0.44]]) {
-            addPart(coil, getCyl(0.04, 0.04, 1.2, 6), steelMat, rx, 1.26, rz);
+            addPart(coil, getCyl(0.04, 0.04, 1.2, 6), isEvoBld ? evoGlowMat : steelMat, rx, 1.26, rz);
         }
         addPart(coil, getSphere(0.38, 14, 12), plasma, 0, 2.16, 0);
-        addPart(coil, getTorus(0.48, 0.04, 6, 16), getMat(0xe0f2fe, { emissive: 0x38bdf8, emissiveIntensity: 2.2 }), 0, 2.16, 0, Math.PI / 2.6, 0.4, 0, false);
+        addPart(coil, getTorus(0.48, 0.045, 6, 16), isEvoBld ? evoGlowMat : getMat(0xe0f2fe, { emissive: 0x38bdf8, emissiveIntensity: 2.2 }), 0, 2.16, 0, Math.PI / 2.6, 0.4, 0, false);
         addPart(coil, getCone(0.08, 0.34, 5), plasma, 0, 2.58, 0, 0, 0, 0, false);
+        if (isEvoBld) root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 6;
         root.add(coil);
         root.userData.teslaCoil = coil;
     } else if (id === 'xbow') {
@@ -672,19 +880,20 @@ export function buildBuilding3D(unit) {
         addPart(turret, getCyl(0.26, 0.26, 0.16, 10), goldMat, 0, 0.62, -0.58, 0, 0, Math.PI / 2);
         addPart(turret, getCyl(0.07, 0.07, 0.48, 6), steelMat, 0, 0.62, -0.58, 0, 0, Math.PI / 2);
     } else if (id === 'mortar') {
-        // Heavy iron-bound timber baseplate + massive flared siege mortar barrel + elevation gear + pile of iron shells
-        addPart(turret, getBox(1.22, 0.3, 1.22), woodDark, 0, 0.2, 0);
-        addPart(turret, getBox(0.18, 0.58, 0.82), ironMat, -0.48, 0.5, 0);
-        addPart(turret, getBox(0.18, 0.58, 0.82), ironMat, 0.48, 0.5, 0);
+        // Heavy iron-bound timber baseplate + massive flared siege mortar barrel (with purple Evo armored bands!)
+        addPart(turret, getBox(1.22, 0.3, 1.22), isEvoBld ? evoArmorMat : woodDark, 0, 0.2, 0);
+        addPart(turret, getBox(0.18, 0.58, 0.82), isEvoBld ? evoArmorMat : ironMat, -0.48, 0.5, 0);
+        addPart(turret, getBox(0.18, 0.58, 0.82), isEvoBld ? evoArmorMat : ironMat, 0.48, 0.5, 0);
         addPart(turret, getCyl(0.52, 0.62, 1.38, 14), ironMat, 0, 0.92, 0.16, 0.58, 0, 0);
-        addPart(turret, getTorus(0.54, 0.085, 8, 16), goldMat, 0, 1.44, 0.5, 0.58, 0, 0);
-        addPart(turret, getTorus(0.6, 0.07, 8, 16), goldMat, 0, 0.88, 0.14, 0.58, 0, 0);
+        addPart(turret, getTorus(0.54, 0.085, 8, 16), isEvoBld ? evoGlowMat : goldMat, 0, 1.44, 0.5, 0.58, 0, 0);
+        addPart(turret, getTorus(0.6, 0.07, 8, 16), isEvoBld ? evoArmorMat : goldMat, 0, 0.88, 0.14, 0.58, 0, 0);
         addPart(turret, getCyl(0.38, 0.38, 0.08, 12), getMat(0x090d16), 0, 1.48, 0.53, 0.58, 0, 0);
-        // Elevation gear wheel + stacked mortar shells
-        addPart(turret, getCyl(0.24, 0.24, 0.1, 10), goldMat, 0.62, 0.56, 0.06, 0, 0, Math.PI / 2);
-        addPart(turret, getSphere(0.24, 8, 8), ironMat, -0.68, 0.28, -0.28);
-        addPart(turret, getSphere(0.24, 8, 8), ironMat, 0.68, 0.28, -0.28);
-        addPart(turret, getSphere(0.22, 8, 8), ironMat, -0.68, 0.28, 0.18);
+        // Elevation gear wheel + stacked mortar shells (purple Evo shells!)
+        addPart(turret, getCyl(0.24, 0.24, 0.1, 10), isEvoBld ? evoArmorMat : goldMat, 0.62, 0.56, 0.06, 0, 0, Math.PI / 2);
+        addPart(turret, getSphere(0.24, 8, 8), isEvoBld ? evoArmorMat : ironMat, -0.68, 0.28, -0.28);
+        addPart(turret, getSphere(0.24, 8, 8), isEvoBld ? evoArmorMat : ironMat, 0.68, 0.28, -0.28);
+        addPart(turret, getSphere(0.22, 8, 8), isEvoBld ? evoGlowMat : ironMat, -0.68, 0.28, 0.18);
+        if (isEvoBld) root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
     } else if (id === 'elixircollector') {
         // Ornate pink-elixir glass vat with glowing liquid core, brass cage ribs, top pump piston & curved feed pipe
         const glassMat = getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 1.35, transparent: true, opacity: 0.84, roughness: 0.1 });
@@ -814,17 +1023,21 @@ export function buildTroop3D(unit) {
     const tc = teamColors(unit.team);
     const scale = Math.max(0.72, Math.min(2.1, (unit.def.radius || 0.42) * 2.15));
 
-    // Shared textured materials
-    const skinMat = getMat(0xfcd5b5, { roughness: 0.65 });
-    const goblinSkin = getMat(0x4ade80, { roughness: 0.62, tex: 'scales', bumpScale: 0.03 });
-    const boneMat = getMat(0xf1f5f9, { roughness: 0.55, tex: 'bone', bumpScale: 0.04 });
-    const steelMat = getMat(0xcbd5e1, { roughness: 0.3, metalness: 0.82, tex: 'metal', bumpScale: 0.04 });
-    const darkArmor = getMat(0x1e293b, { roughness: 0.32, metalness: 0.86, tex: 'metal', bumpScale: 0.05 });
-    const teamCloth = getMat(tc.main, { roughness: 0.6, tex: 'cloth', bumpScale: 0.04 });
-    const teamLight = getMat(tc.light, { roughness: 0.55, tex: 'cloth', bumpScale: 0.03 });
-    const goldMat = getMat(0xf59e0b, { roughness: 0.25, metalness: 0.85, tex: 'metal', bumpScale: 0.03 });
-    const woodMat = getMat(0x854d0e, { roughness: 0.82, tex: 'wood', bumpScale: 0.06 });
-    const leatherMat = getMat(0x78350f, { roughness: 0.8, tex: 'fur', bumpScale: 0.04 });
+    // Shared high-res 256px PBR textured materials
+    const isEvo = Boolean(unit.isEvolved);
+    const skinMat = getMat(0xfcd5b5, { roughness: 0.62, tex: 'skin', bumpScale: 0.025 });
+    const goblinSkin = getMat(0x4ade80, { roughness: 0.58, tex: 'scales', bumpScale: 0.04 });
+    const boneMat = getMat(0xf1f5f9, { roughness: 0.52, tex: 'bone', bumpScale: 0.045 });
+    const steelMat = getMat(0xcbd5e1, { roughness: 0.28, metalness: 0.84, tex: 'metal', bumpScale: 0.045 });
+    const darkArmor = getMat(0x1e293b, { roughness: 0.3, metalness: 0.86, tex: 'metal', bumpScale: 0.055 });
+    const teamCloth = getMat(tc.main, { roughness: 0.58, tex: 'cloth', bumpScale: 0.045 });
+    const teamLight = getMat(tc.light, { roughness: 0.54, tex: 'cloth', bumpScale: 0.035 });
+    const goldMat = getMat(0xf59e0b, { roughness: 0.24, metalness: 0.86, tex: 'gold', bumpScale: 0.04 });
+    const woodMat = getMat(0x854d0e, { roughness: 0.8, tex: 'wood', bumpScale: 0.065 });
+    const leatherMat = getMat(0x78350f, { roughness: 0.76, tex: 'leather', bumpScale: 0.05 });
+    const evoArmor = getMat(0xa855f7, { roughness: 0.26, metalness: 0.72, emissive: 0x7e22ce, emissiveIntensity: 0.62, tex: 'evo', bumpScale: 0.06 });
+    const evoCloth = getMat(0x9333ea, { roughness: 0.48, emissive: 0x6b21a8, emissiveIntensity: 0.45, tex: 'cloth', bumpScale: 0.045 });
+    const evoGlow = getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 2.1, roughness: 0.12 });
 
     // Subtle colored ground selection base ring
     const baseRing = new THREE.Mesh(
@@ -957,10 +1170,11 @@ export function buildTroop3D(unit) {
         addPart(body, getSphere(0.36, 10, 8), bellyMat, 0, 0.44, 0.18);
         addPart(body, getCone(0.24, 0.95, 7), dMat, 0, 0.46, -0.72, -Math.PI / 2.2, 0, 0);
         // Dorsal spine ridges / electric spikes / volcanic plates
-        const ridgeMat = isElectro ? getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 1.8 })
-            : (isLava ? getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 1.6 }) : goldMat);
+        const ridgeMat = (isElectro && isEvo) ? evoGlow
+            : (isElectro ? getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 1.8 })
+            : (isLava ? getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 1.6 }) : goldMat));
         for (let sp = 0; sp < 4; sp++) {
-            addPart(body, getCone(0.085, 0.26, 5), ridgeMat, 0, 0.98 - sp * 0.08, -0.08 - sp * 0.22);
+            addPart(body, getCone(0.085, isElectro && isEvo ? 0.34 : 0.26, 5), ridgeMat, 0, 0.98 - sp * 0.08, -0.08 - sp * 0.22);
         }
         // Dragon head, snout, lower jaw, fangs, glowing eyes & swept horns
         addPart(body, getSphere(0.34, 12, 10), dMat, 0, 0.86, 0.48);
@@ -968,12 +1182,12 @@ export function buildTroop3D(unit) {
         addPart(body, getBox(0.26, 0.1, 0.32), bellyMat, 0, 0.68, 0.74); // Lower jaw
         addPart(body, getCone(0.04, 0.12, 4), boneMat, -0.1, 0.72, 0.9, Math.PI, 0, 0); // Fang L
         addPart(body, getCone(0.04, 0.12, 4), boneMat, 0.1, 0.72, 0.9, Math.PI, 0, 0);  // Fang R
-        const eyeCol = isElectro ? 0xbae6fd : (isLava ? 0xfef08a : 0xfacc15);
+        const eyeCol = (isElectro && isEvo) ? 0xf0abfc : (isElectro ? 0xbae6fd : (isLava ? 0xfef08a : 0xfacc15));
         addPart(body, getSphere(0.08, 6, 6), getMat(eyeCol, { emissive: eyeCol, emissiveIntensity: 1.8 }), -0.16, 0.94, 0.7, 0, 0, 0, false);
         addPart(body, getSphere(0.08, 6, 6), getMat(eyeCol, { emissive: eyeCol, emissiveIntensity: 1.8 }), 0.16, 0.94, 0.7, 0, 0, 0, false);
-        const hornMat = isElectro ? ridgeMat : boneMat;
-        addPart(body, getCone(0.08, 0.42, 6), hornMat, -0.2, 1.18, 0.34, -0.45, 0, 0.28);
-        addPart(body, getCone(0.08, 0.42, 6), hornMat, 0.2, 1.18, 0.34, -0.45, 0, -0.28);
+        const hornMat = isElectro ? (isEvo ? evoArmor : ridgeMat) : boneMat;
+        addPart(body, getCone(0.08, isElectro && isEvo ? 0.54 : 0.42, 6), hornMat, -0.2, 1.18, 0.34, -0.45, 0, 0.28);
+        addPart(body, getCone(0.08, isElectro && isEvo ? 0.54 : 0.42, 6), hornMat, 0.2, 1.18, 0.34, -0.45, 0, -0.28);
 
         if (isInferno) {
             // Iconic Inferno Dragon riveted brass helmet + twin eye visors + fiery fuel barrel backpack + hose!
@@ -983,21 +1197,25 @@ export function buildTroop3D(unit) {
             addPart(body, getTorus(0.29, 0.045, 6, 12), goldMat, 0, 1.0, 0.08);
             addPart(body, getTorus(0.29, 0.045, 6, 12), goldMat, 0, 1.0, -0.34);
         } else if (isElectro) {
-            // Crackling electric halo rings around Electro Dragon's neck & horns!
+            // Crackling electric halo rings around Electro Dragon's neck & horns (royal-purple Evo double halo!)
             addPart(body, getTorus(0.38, 0.045, 6, 14), ridgeMat, 0, 0.82, 0.22, Math.PI / 2, 0, 0, false);
+            if (isEvo) {
+                addPart(body, getTorus(0.46, 0.04, 6, 14), evoArmor, 0, 1.05, 0.42, Math.PI / 2.5, 0, 0, false);
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+            }
         }
 
         // Articulated 3D flapping dragon wings with bone spars & wing claws
         const wL = new THREE.Group();
         wL.position.set(-0.38, 0.74, 0);
-        addPart(wL, getBox(1.06, 0.06, 0.62), wingMat, -0.54, 0, -0.06);
-        addPart(wL, getCyl(0.045, 0.045, 1.08, 6), dMat, -0.54, 0.04, 0.24, 0, 0, Math.PI / 2);
-        addPart(wL, getCone(0.06, 0.18, 5), boneMat, -1.06, 0.06, 0.24, 0, 0, 1.2);
+        addPart(wL, getBox(1.06, 0.06, 0.62), isElectro && isEvo ? evoCloth : wingMat, -0.54, 0, -0.06);
+        addPart(wL, getCyl(0.045, 0.045, 1.08, 6), isElectro && isEvo ? evoArmor : dMat, -0.54, 0.04, 0.24, 0, 0, Math.PI / 2);
+        addPart(wL, getCone(0.06, 0.18, 5), isElectro && isEvo ? evoGlow : boneMat, -1.06, 0.06, 0.24, 0, 0, 1.2);
         const wR = new THREE.Group();
         wR.position.set(0.38, 0.74, 0);
-        addPart(wR, getBox(1.06, 0.06, 0.62), wingMat, 0.54, 0, -0.06);
-        addPart(wR, getCyl(0.045, 0.045, 1.08, 6), dMat, 0.54, 0.04, 0.24, 0, 0, Math.PI / 2);
-        addPart(wR, getCone(0.06, 0.18, 5), boneMat, 1.06, 0.06, 0.24, 0, 0, -1.2);
+        addPart(wR, getBox(1.06, 0.06, 0.62), isElectro && isEvo ? evoCloth : wingMat, 0.54, 0, -0.06);
+        addPart(wR, getCyl(0.045, 0.045, 1.08, 6), isElectro && isEvo ? evoArmor : dMat, 0.54, 0.04, 0.24, 0, 0, Math.PI / 2);
+        addPart(wR, getCone(0.06, 0.18, 5), isElectro && isEvo ? evoGlow : boneMat, 1.06, 0.06, 0.24, 0, 0, -1.2);
         body.add(wL, wR);
         root.userData.wings = [wL, wR];
         body.scale.setScalar(scale * 0.86);
@@ -1007,20 +1225,27 @@ export function buildTroop3D(unit) {
     if (id === 'minion' || id === 'minionhorde' || id === 'megaminion' || id === 'bat' || id === 'bats') {
         const isBat = id === 'bat' || id === 'bats';
         const isMega = id === 'megaminion';
-        const mCol = isBat ? 0x4c1d95 : (isMega ? 0x334155 : 0x3b82f6);
-        const mMat = getMat(mCol, { roughness: isMega ? 0.35 : 0.6, metalness: isMega ? 0.8 : 0.1, tex: isMega ? 'metal' : 'fur' });
+        const mCol = isBat ? (isEvo ? 0x9333ea : 0x4c1d95) : (isMega ? 0x334155 : 0x3b82f6);
+        const mMat = getMat(mCol, { roughness: isMega ? 0.35 : 0.6, metalness: isMega ? 0.8 : 0.1, tex: isMega ? 'metal' : 'fur', emissive: isBat && isEvo ? 0x7e22ce : 0, emissiveIntensity: isBat && isEvo ? 0.55 : 0 });
         addPart(body, getSphere(0.32, 10, 8), mMat, 0, 0.52, 0);
         if (isMega) {
             addPart(body, getBox(0.56, 0.46, 0.48), steelMat, 0, 0.62, 0.04);
             addPart(body, getCone(0.1, 0.34, 5), goldMat, -0.24, 0.96, 0.05, 0, 0, 0.35);
             addPart(body, getCone(0.1, 0.34, 5), goldMat, 0.24, 0.96, 0.05, 0, 0, -0.35);
         } else {
-            addPart(body, getCone(0.08, 0.26, 5), mMat, -0.16, 0.84, 0.06, 0, 0, 0.25);
-            addPart(body, getCone(0.08, 0.26, 5), mMat, 0.16, 0.84, 0.06, 0, 0, -0.25);
+            addPart(body, getCone(0.08, isBat && isEvo ? 0.36 : 0.26, 5), isBat && isEvo ? evoGlow : mMat, -0.16, 0.84, 0.06, 0, 0, 0.25);
+            addPart(body, getCone(0.08, isBat && isEvo ? 0.36 : 0.26, 5), isBat && isEvo ? evoGlow : mMat, 0.16, 0.84, 0.06, 0, 0, -0.25);
         }
-        addPart(body, getSphere(0.065, 6, 6), getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 1.5 }), -0.12, 0.58, 0.28, 0, 0, 0, false);
-        addPart(body, getSphere(0.065, 6, 6), getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 1.5 }), 0.12, 0.58, 0.28, 0, 0, 0, false);
-        const wMat = getMat(isBat ? 0x1e1b4b : 0x1e293b, { roughness: 0.7, tex: 'cloth' });
+        const eyeM = isBat && isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 1.5 });
+        addPart(body, getSphere(0.065, 6, 6), eyeM, -0.12, 0.58, 0.28, 0, 0, 0, false);
+        addPart(body, getSphere(0.065, 6, 6), eyeM, 0.12, 0.58, 0.28, 0, 0, 0, false);
+        if (isBat && isEvo) {
+            // Vampiric glowing purple crystal fangs + purple collar crest!
+            addPart(body, getCone(0.04, 0.14, 4), evoGlow, -0.08, 0.42, 0.32, Math.PI, 0, 0, false);
+            addPart(body, getCone(0.04, 0.14, 4), evoGlow, 0.08, 0.42, 0.32, Math.PI, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+        }
+        const wMat = isBat && isEvo ? evoArmor : getMat(isBat ? 0x1e1b4b : 0x1e293b, { roughness: 0.7, tex: 'cloth' });
         const wL = new THREE.Group();
         wL.position.set(-0.24, 0.6, 0);
         addPart(wL, getBox(0.62, 0.05, 0.36), wMat, -0.32, 0, 0);
@@ -1095,9 +1320,15 @@ export function buildTroop3D(unit) {
             addPart(body, getCone(0.16, 0.42, 5), getMat(0xbae6fd, { emissive: 0x38bdf8, emissiveIntensity: 1.8 }), 0, 0.88, 0);
             addPart(body, getBox(0.3, 0.08, 0.08), getMat(0x78350f), 0, 0.34, 0.34, 0, 0, 0, false);
         } else if (id === 'icespirit') {
-            // Crystalline ice spikes on head
-            addPart(body, getCone(0.16, 0.44, 5), sMat, -0.12, 0.84, 0, 0, 0, 0.25);
-            addPart(body, getCone(0.16, 0.44, 5), sMat, 0.12, 0.84, 0, 0, 0, -0.25);
+            // Crystalline ice spikes on head (Evo Ice Spirit: royal-purple crystal crown horns + glowing amethyst collar!)
+            const icMat = isEvo ? evoArmor : sMat;
+            addPart(body, getCone(0.16, isEvo ? 0.58 : 0.44, 5), icMat, -0.14, 0.88, 0, 0, 0, 0.28);
+            addPart(body, getCone(0.16, isEvo ? 0.58 : 0.44, 5), icMat, 0.14, 0.88, 0, 0, 0, -0.28);
+            if (isEvo) {
+                addPart(body, getCone(0.14, 0.52, 5), evoGlow, 0, 0.96, 0, 0, 0, 0, false);
+                addPart(body, getTorus(0.32, 0.045, 6, 14), evoGlow, 0, 0.66, 0, Math.PI / 2, 0, 0, false);
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+            }
         } else {
             // Blazing flame crest for Fire Spirit
             addPart(body, getCone(0.24, 0.5, 7), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 1.8 }), 0, 0.86, 0);
@@ -1308,30 +1539,50 @@ export function buildTroop3D(unit) {
             addPart(body, getCyl(0.12, 0.14, 0.2, 8), steelMat, 0, 1.54, -0.44);
             addPart(body, getSphere(0.15, 7, 7), getMat(0xf97316, { emissive: 0xea580c, emissiveIntensity: 2.2 }), 0, 1.72, -0.44, 0, 0, 0, false);
         } else if (isBomber || isWallBreaker) {
-            // Iconic Leather Aviator Bomber Cap + Brass Goggles!
-            const evoPurpleMat = getMat(0xc026d3, { emissive: 0x9333ea, emissiveIntensity: 0.75, roughness: 0.35, metalness: 0.55 });
-            addPart(body, getSphere(0.35, 10, 8), isEvoWbRunner ? evoPurpleMat : (isWallBreaker ? teamCloth : leatherMat), 0, 1.52, -0.02);
-            addPart(body, getTorus(0.1, 0.03, 6, 10), goldMat, -0.12, 1.44, 0.31, 0, 0, 0, false);
-            addPart(body, getTorus(0.1, 0.03, 6, 10), goldMat, 0.12, 1.44, 0.31, 0, 0, 0, false);
+            // Iconic Leather Aviator Bomber Cap + Brass Goggles (Evo Bomber & Evo Wall Breakers get royal-purple Evo caps & amethyst bombs!)
+            const evoPurpleMat = evoArmor;
+            const capMat = (isEvo || isEvoWbRunner) ? evoCloth : (isWallBreaker ? teamCloth : leatherMat);
+            addPart(body, getSphere(0.36, 10, 8), capMat, 0, 1.52, -0.02);
+            if (isEvo) {
+                addPart(body, getTorus(0.33, 0.055, 6, 14), evoGlow, 0, 1.46, 0, Math.PI / 2, 0, 0, false);
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 3;
+            }
+            addPart(body, getTorus(0.1, 0.03, 6, 10), isEvo ? evoGlow : goldMat, -0.12, 1.44, 0.31, 0, 0, 0, false);
+            addPart(body, getTorus(0.1, 0.03, 6, 10), isEvo ? evoGlow : goldMat, 0.12, 1.44, 0.31, 0, 0, 0, false);
             if (isWallBreaker) {
                 // Hugging a HUGE iron barrel-bomb (or blazing purple Evo Barrel!) out in front!
                 if (unit.isEvolved && !isEvoWbRunner) {
                     addPart(body, getCyl(0.42, 0.42, 0.74, 12), darkArmor, 0, 0.88, 0.44, 0, 0, Math.PI / 2);
                     addPart(body, getTorus(0.43, 0.055, 6, 14), evoPurpleMat, -0.22, 0.88, 0.44, 0, Math.PI / 2, 0);
                     addPart(body, getTorus(0.43, 0.055, 6, 14), evoPurpleMat, 0.22, 0.88, 0.44, 0, Math.PI / 2, 0);
-                    addPart(body, getSphere(0.14, 7, 7), getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 2.3 }), 0, 1.36, 0.44, 0, 0, 0, false);
+                    addPart(body, getSphere(0.14, 7, 7), evoGlow, 0, 1.36, 0.44, 0, 0, 0, false);
                 } else {
                     addPart(body, getSphere(0.36, 10, 8), isEvoWbRunner ? evoPurpleMat : darkArmor, 0, 0.88, 0.44);
                     addPart(body, getSphere(0.12, 6, 6), getMat(isEvoWbRunner ? 0xf0abfc : 0xfef08a, { emissive: isEvoWbRunner ? 0xd946ef : 0xf97316, emissiveIntensity: 2.2 }), 0, 1.28, 0.44, 0, 0, 0, false);
                 }
             } else {
-                // Bomber holding a big lit iron bomb in his throwing hand!
-                addPart(rArm, getSphere(0.28, 10, 8), darkArmor, 0, 0.22, 0.24);
-                addPart(rArm, getSphere(0.1, 6, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0, 0.54, 0.24, 0, 0, 0, false);
+                // Bomber holding a big lit iron bomb (Evo Bomber: purple-banded amethyst bouncing bomb!)
+                addPart(rArm, getSphere(0.28, 10, 8), isEvo ? evoArmor : darkArmor, 0, 0.22, 0.24);
+                if (isEvo) {
+                    addPart(rArm, getTorus(0.29, 0.045, 6, 14), evoGlow, 0, 0.22, 0.24, Math.PI / 2, 0, 0, false);
+                }
+                addPart(rArm, getSphere(0.1, 6, 6), isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0, 0.54, 0.24, 0, 0, 0, false);
             }
         } else {
-            addPart(rArm, getBox(0.06, 0.68, 0.12), steelMat, 0, 0.16, 0.28, 0.55, 0, 0);
-            addPart(rArm, getBox(0.2, 0.06, 0.12), woodMat, 0, -0.12, 0.12, 0.55, 0, 0);
+            // Regular Skeleton vs. ICONIC EVO SKELETON (Royal-purple Ushanka / Evo hat with ear flaps + glowing purple crystal blade!)
+            if (isEvo) {
+                addPart(body, getCyl(0.36, 0.38, 0.32, 10), evoCloth, 0, 1.62, 0); // Royal-purple Evo Ushanka hat!
+                addPart(body, getBox(0.13, 0.34, 0.16), evoCloth, -0.34, 1.4, 0.02, 0, 0, 0.12); // Left ear flap
+                addPart(body, getBox(0.13, 0.34, 0.16), evoCloth, 0.34, 1.4, 0.02, 0, 0, -0.12); // Right ear flap
+                addPart(body, getTorus(0.37, 0.06, 6, 14), evoArmor, 0, 1.5, 0.02, Math.PI / 2, 0, 0); // Fur/crystal rim
+                addPart(body, getCone(0.11, 0.22, 4), evoGlow, 0, 1.66, 0.34, Math.PI / 2, 0, 0, false); // Glowing amethyst front emblem!
+                addPart(rArm, getBox(0.08, 0.76, 0.14), evoArmor, 0, 0.18, 0.28, 0.55, 0, 0); // Glowing purple Evo blade!
+                addPart(rArm, getBox(0.22, 0.07, 0.13), goldMat, 0, -0.12, 0.12, 0.55, 0, 0);
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 6;
+            } else {
+                addPart(rArm, getBox(0.06, 0.68, 0.12), steelMat, 0, 0.16, 0.28, 0.55, 0, 0);
+                addPart(rArm, getBox(0.2, 0.06, 0.12), woodMat, 0, -0.12, 0.12, 0.55, 0, 0);
+            }
         }
 
         body.add(lArm, rArm);
@@ -2277,15 +2528,30 @@ export function buildTroop3D(unit) {
     }
 
     if (isPekka) {
-        const visorCol = id === 'megaknight' ? 0xf97316 : (id === 'pekka' ? 0xe879f9 : 0x38bdf8);
-        const hornMat = id === 'pekka' ? getMat(0xd946ef, { emissive: 0xa21caf, emissiveIntensity: 0.85 }) : steelMat;
+        const visorCol = (id === 'megaknight' && isEvo) ? 0xf0abfc : (id === 'megaknight' ? 0xf97316 : (id === 'pekka' ? 0xe879f9 : 0x38bdf8));
+        const hornMat = (id === 'pekka' || (id === 'megaknight' && isEvo)) ? evoGlow : steelMat;
         if (id === 'minipekka') {
             addPart(body, getBox(0.26, 0.15, 0.12), getMat(0x38bdf8, { emissive: 0x0ea5e9, emissiveIntensity: 2.2 }), 0, 1.4, 0.29, 0, 0, 0, false);
         } else {
             addPart(body, getBox(0.44, 0.13, 0.12), getMat(visorCol, { emissive: visorCol, emissiveIntensity: 2.0 }), 0, 1.4, 0.29, 0, 0, 0, false);
         }
-        addPart(body, getCone(0.13, id === 'pekka' ? 0.64 : 0.44, 6), hornMat, -0.3, 1.72, 0, 0, 0, 0.48);
-        addPart(body, getCone(0.13, id === 'pekka' ? 0.64 : 0.44, 6), hornMat, 0.3, 1.72, 0, 0, 0, -0.48);
+        addPart(body, getCone(0.13, id === 'pekka' ? (isEvo ? 0.78 : 0.64) : (isEvo ? 0.58 : 0.44), 6), hornMat, -0.3, 1.72, 0, 0, 0, 0.48);
+        addPart(body, getCone(0.13, id === 'pekka' ? (isEvo ? 0.78 : 0.64) : (isEvo ? 0.58 : 0.44), 6), hornMat, 0.3, 1.72, 0, 0, 0, -0.48);
+        if (isEvo && id === 'pekka') {
+            // Evo P.E.K.K.A: Royal-purple crystal chest core + amethyst shoulder plates + butterfly crest!
+            addPart(body, getSphere(0.18, 8, 8), evoGlow, 0, 1.0, 0.36, 0, 0, 0, false);
+            addPart(body, getBox(0.32, 0.22, 0.34), evoArmor, -0.52, 1.18, 0);
+            addPart(body, getBox(0.32, 0.22, 0.34), evoArmor, 0.52, 1.18, 0);
+            addPart(body, getCone(0.14, 0.34, 4), evoGlow, 0, 1.82, 0.14, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        } else if (isEvo && id === 'megaknight') {
+            // Evo Mega Knight: Royal-purple spiked crown-helm + glowing purple shoulder crests!
+            addPart(body, getCyl(0.36, 0.38, 0.22, 10), evoArmor, 0, 1.62, 0);
+            addPart(body, getCone(0.11, 0.32, 5), evoGlow, 0, 1.84, 0.18, 0, 0, 0, false);
+            addPart(body, getBox(0.34, 0.24, 0.34), evoArmor, -0.54, 1.2, 0);
+            addPart(body, getBox(0.34, 0.24, 0.34), evoArmor, 0.54, 1.2, 0);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        }
     } else if (isEBarb) {
         // Iconic ELITE BARBARIANS dark-iron horned Viking helmet + nose guard + fierce golden mustache!
         const blonde = getMat(0xfacc15, { roughness: 0.62, tex: 'fur' });
@@ -2297,21 +2563,34 @@ export function buildTroop3D(unit) {
         addPart(body, getBox(0.1, 0.2, 0.1), blonde, -0.22, 1.18, 0.27);
         addPart(body, getBox(0.1, 0.2, 0.1), blonde, 0.22, 1.18, 0.27);
     } else if (isBarb) {
-        // Iconic Blonde Barbarian spiky hair + huge curved golden handlebar mustache!
+        // Iconic Blonde Barbarian (Evo Barbarians: royal-purple horned Viking helmet + glowing gem!)
         const blonde = getMat(0xfacc15, { roughness: 0.65, tex: 'fur' });
         addPart(body, getSphere(0.3, 9, 8), blonde, 0, 1.5, -0.04);
+        if (isEvo) {
+            addPart(body, getCyl(0.31, 0.34, 0.3, 10), evoArmor, 0, 1.58, 0); // Purple Viking helmet!
+            addPart(body, getCone(0.09, 0.38, 6), evoGlow, -0.34, 1.72, 0.02, 0, 0, 0.6);
+            addPart(body, getCone(0.09, 0.38, 6), evoGlow, 0.34, 1.72, 0.02, 0, 0, -0.6);
+            addPart(body, getSphere(0.09, 6, 6), evoGlow, 0, 1.6, 0.3, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+        }
         addPart(body, getBox(0.46, 0.12, 0.12), blonde, 0, 1.28, 0.26);
         addPart(body, getBox(0.1, 0.18, 0.1), blonde, -0.21, 1.19, 0.26);
         addPart(body, getBox(0.1, 0.18, 0.1), blonde, 0.21, 1.19, 0.26);
     } else if (id === 'knight' || id === 'miner') {
-        addPart(body, getCyl(0.29, 0.32, 0.26, 10), id === 'miner' ? getMat(0x78350f, { tex: 'metal' }) : steelMat, 0, 1.52, 0);
+        addPart(body, getCyl(0.29, 0.32, 0.26, 10), id === 'miner' ? getMat(0x78350f, { tex: 'metal' }) : (isEvo ? evoArmor : steelMat), 0, 1.52, 0);
         if (id === 'miner') {
             addPart(body, getCyl(0.13, 0.13, 0.1, 8), goldMat, 0, 1.6, 0.26, Math.PI / 2, 0, 0);
             addPart(body, getSphere(0.11, 7, 7), getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 2.3 }), 0, 1.6, 0.32, 0, 0, 0, false);
         } else {
-            // Knight's glorious handlebar mustache + pointed helmet tip!
-            addPart(body, getCone(0.16, 0.2, 8), steelMat, 0, 1.72, 0);
-            addPart(body, getBox(0.42, 0.1, 0.1), getMat(0x92400e), 0, 1.28, 0.26);
+            // Knight's glorious handlebar mustache + pointed helmet tip (Evo Knight: royal-purple plume + amethyst pauldrons!)
+            addPart(body, getCone(0.16, 0.24, 8), isEvo ? evoGlow : steelMat, 0, 1.74, 0);
+            if (isEvo) {
+                addPart(body, getBox(0.12, 0.34, 0.42), evoCloth, 0, 1.78, -0.1, -0.25, 0, 0); // Royal-purple helmet plume!
+                addPart(body, getSphere(0.22, 8, 8), evoArmor, -0.4, 1.06, 0); // Purple pauldron L
+                addPart(body, getSphere(0.22, 8, 8), evoArmor, 0.4, 1.06, 0);  // Purple pauldron R
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+            }
+            addPart(body, getBox(0.42, 0.1, 0.1), getMat(0x92400e, { tex: 'fur' }), 0, 1.28, 0.26);
         }
     } else if (isEGiant) {
         // Electro Giant glowing blue steampunk goggles + huge blonde handlebar mustache!
@@ -2327,8 +2606,14 @@ export function buildTroop3D(unit) {
         addPart(body, getBox(0.5, 0.28, 0.22), ginger, 0, 1.2, 0.22);
         addPart(body, getBox(0.46, 0.09, 0.1), ginger, 0, 1.52, 0.26);
     } else if (id === 'royalgiant') {
-        addPart(body, getCyl(0.32, 0.28, 0.26, 8), goldMat, 0, 1.66, 0);
-        addPart(body, getCone(0.07, 0.18, 5), goldMat, 0, 1.86, 0.16);
+        addPart(body, getCyl(0.32, 0.28, 0.26, 8), isEvo ? evoArmor : goldMat, 0, 1.66, 0);
+        addPart(body, getCone(0.07, 0.22, 5), isEvo ? evoGlow : goldMat, 0, 1.88, 0.16);
+        if (isEvo) {
+            addPart(body, getTorus(0.33, 0.055, 6, 14), goldMat, 0, 1.56, 0, Math.PI / 2, 0, 0);
+            addPart(body, getSphere(0.24, 8, 8), evoArmor, -0.52, 1.12, 0);
+            addPart(body, getSphere(0.24, 8, 8), evoArmor, 0.52, 1.12, 0);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+        }
         addPart(body, getBox(0.48, 0.22, 0.2), getMat(0x92400e, { tex: 'fur' }), 0, 1.22, 0.26);
     } else if (id === 'princess') {
         // Iconic PRINCESS chestnut hair + gleaming 3-point golden tiara crown!
@@ -2338,10 +2623,19 @@ export function buildTroop3D(unit) {
         addPart(body, getCone(0.055, 0.16, 5), goldMat, -0.14, 1.84, 0.06);
         addPart(body, getCone(0.055, 0.16, 5), goldMat, 0.14, 1.84, 0.06);
     } else if (id === 'archers' || id === 'firecracker') {
-        addPart(body, getSphere(0.31, 10, 8), getMat(0xf472b6, { roughness: 0.52 }), 0, 1.46, -0.05);
+        addPart(body, getSphere(0.31, 10, 8), getMat(isEvo ? 0xd946ef : 0xf472b6, { roughness: 0.52, tex: 'fur' }), 0, 1.46, -0.05);
         if (id === 'firecracker') {
-            addPart(body, getSphere(0.18, 7, 7), getMat(0xec4899), 0, 1.7, -0.14);
-            addPart(body, getTorus(0.24, 0.055, 6, 12), getMat(0xdc2626), 0, 1.14, 0.02, Math.PI / 2, 0, 0); // Red scarf!
+            addPart(body, getSphere(0.18, 7, 7), isEvo ? evoGlow : getMat(0xec4899), 0, 1.7, -0.14);
+            addPart(body, getTorus(0.24, 0.055, 6, 12), isEvo ? evoCloth : getMat(0xdc2626), 0, 1.14, 0.02, Math.PI / 2, 0, 0);
+            if (isEvo) {
+                addPart(body, getTorus(0.29, 0.055, 6, 14), evoArmor, 0, 1.56, 0, Math.PI / 2, 0, 0); // Purple Evo bandana!
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+            }
+        } else if (isEvo) {
+            // Evo Archers: Royal-purple hooded cape + glowing amethyst tiara!
+            addPart(body, getCone(0.36, 0.44, 8), evoCloth, 0, 1.66, -0.04);
+            addPart(body, getTorus(0.27, 0.045, 6, 12), evoGlow, 0, 1.56, 0.04, Math.PI / 2, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
         }
     } else if (id === 'musketeer') {
         // Wide-brim steel musketeer helmet + tall purple plume!
@@ -2350,8 +2644,15 @@ export function buildTroop3D(unit) {
         addPart(body, getCone(0.12, 0.44, 6), getMat(0xa855f7, { emissive: 0x7e22ce, emissiveIntensity: 0.4 }), 0.18, 1.8, -0.14, -0.35, 0, -0.25);
     } else if (id === 'valkyrie') {
         addPart(body, getSphere(0.32, 10, 8), getMat(0xea580c, { tex: 'fur' }), 0, 1.46, -0.06);
-        addPart(body, getCyl(0.09, 0.06, 0.5, 6), getMat(0xea580c), -0.28, 1.24, -0.14, 0.2, 0, 0.28);
-        addPart(body, getCyl(0.09, 0.06, 0.5, 6), getMat(0xea580c), 0.28, 1.24, -0.14, 0.2, 0, -0.28);
+        addPart(body, getCyl(0.09, 0.06, 0.5, 6), getMat(0xea580c, { tex: 'fur' }), -0.28, 1.24, -0.14, 0.2, 0, 0.28);
+        addPart(body, getCyl(0.09, 0.06, 0.5, 6), getMat(0xea580c, { tex: 'fur' }), 0.28, 1.24, -0.14, 0.2, 0, -0.28);
+        if (isEvo) {
+            // Evo Valkyrie: Royal-purple horned Valkyrie battle-tiara + amethyst cape trim!
+            addPart(body, getTorus(0.3, 0.055, 6, 14), evoArmor, 0, 1.58, 0, Math.PI / 2, 0, 0);
+            addPart(body, getCone(0.08, 0.34, 5), evoGlow, -0.3, 1.72, 0.04, 0, 0, 0.52);
+            addPart(body, getCone(0.08, 0.34, 5), evoGlow, 0.3, 1.72, 0.04, 0, 0, -0.52);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+        }
     } else if (id === 'lumberjack') {
         addPart(body, getCyl(0.3, 0.32, 0.28, 8), getMat(0x991b1b, { tex: 'fur' }), 0, 1.56, 0);
         addPart(body, getBox(0.12, 0.26, 0.16), leatherMat, -0.28, 1.4, 0); // Ear flap L
@@ -2390,14 +2691,20 @@ export function buildTroop3D(unit) {
         addPart(body, getCone(0.38, 0.52, 8), getMat(0xf1f5f9, { tex: 'cloth' }), 0, 1.64, -0.02);
         addPart(body, getBox(0.36, 0.08, 0.1), getMat(0x38bdf8, { emissive: 0x0ea5e9, emissiveIntensity: 1.4 }), 0, 1.54, 0.24, 0, 0, 0, false);
     } else if (isCaster || id === 'bandit') {
-        const hoodCol = id === 'nightwitch' ? 0x3b0764 : (id === 'witch' ? 0x4c1d95 : (id === 'bandit' ? 0x065f46 : tc.main));
-        addPart(body, getCone(0.38, 0.52, 8), getMat(hoodCol, { tex: 'cloth' }), 0, 1.62, -0.02);
+        const hoodCol = (id === 'wizard' && isEvo) ? 0x9333ea : (id === 'nightwitch' ? 0x3b0764 : (id === 'witch' ? 0x4c1d95 : (id === 'bandit' ? 0x065f46 : tc.main)));
+        addPart(body, getCone(0.38, 0.52, 8), (id === 'wizard' && isEvo) ? evoCloth : getMat(hoodCol, { tex: 'cloth' }), 0, 1.62, -0.02);
         if (id === 'bandit') {
             addPart(body, getBox(0.34, 0.11, 0.09), getMat(0x0f172a), 0, 1.42, 0.26); // Domino mask
             addPart(body, getBox(0.3, 0.08, 0.08), getMat(0xf8fafc), 0, 1.54, 0.22); // White bangs
         }
         if (id === 'wizard') {
-            addPart(body, getBox(0.3, 0.16, 0.12), getMat(0x451a03), 0, 1.24, 0.25); // Goatee
+            addPart(body, getBox(0.3, 0.16, 0.12), getMat(0x451a03, { tex: 'fur' }), 0, 1.24, 0.25); // Goatee
+            if (isEvo) {
+                addPart(body, getTorus(0.36, 0.055, 6, 14), evoGlow, 0, 1.44, 0, Math.PI / 2, 0, 0, false); // Glowing purple hood rim!
+                addPart(body, getSphere(0.18, 7, 7), evoArmor, -0.4, 1.06, 0);
+                addPart(body, getSphere(0.18, 7, 7), evoArmor, 0.4, 1.06, 0);
+                root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+            }
         }
         if (id === 'nightwitch') {
             // Iconic Night Witch bat-winged dark velvet crown!
@@ -2418,11 +2725,11 @@ export function buildTroop3D(unit) {
     addPart(rArm, getCyl(isGiant ? 0.14 : 0.09, isGiant ? 0.13 : 0.08, 0.48, 7), isPekka ? headMat : skinMat, 0, -0.2, 0);
 
     if (id === 'royalgiant') {
-        // Massive brass-banded naval cannon with glowing lit fuse!
-        addPart(rArm, getCyl(0.25, 0.32, 1.52, 12), darkArmor, 0.08, 0.06, 0.6, Math.PI / 2, 0, 0);
-        addPart(rArm, getTorus(0.27, 0.055, 8, 14), goldMat, 0.08, 0.06, 1.32);
+        // Massive brass-banded naval cannon (Evo Royal Giant: royal-purple amethyst-banded Siege Cannon!)
+        addPart(rArm, getCyl(0.25, 0.32, 1.52, 12), isEvo ? evoArmor : darkArmor, 0.08, 0.06, 0.6, Math.PI / 2, 0, 0);
+        addPart(rArm, getTorus(0.27, 0.055, 8, 14), isEvo ? evoGlow : goldMat, 0.08, 0.06, 1.32);
         addPart(rArm, getTorus(0.31, 0.05, 8, 14), goldMat, 0.08, 0.06, 0.48);
-        addPart(rArm, getSphere(0.09, 6, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0.08, 0.34, 0.05, 0, 0, 0, false);
+        addPart(rArm, getSphere(0.09, 6, 6), isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0.08, 0.34, 0.05, 0, 0, 0, false);
     } else if (isEGiant) {
         // Conductive iron gauntlets with crackling electric knuckles!
         addPart(lArm, getSphere(0.22, 8, 8), darkArmor, 0, -0.44, 0.08);
@@ -2430,18 +2737,22 @@ export function buildTroop3D(unit) {
         addPart(lArm, getTorus(0.2, 0.04, 6, 12), getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.0 }), 0, -0.42, 0.08, Math.PI / 2, 0, 0, false);
         addPart(rArm, getTorus(0.2, 0.04, 6, 12), getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.0 }), 0, -0.42, 0.08, Math.PI / 2, 0, 0, false);
     } else if (id === 'firecracker') {
-        addPart(rArm, getCyl(0.17, 0.19, 1.24, 10), getMat(0xdc2626, { tex: 'metal' }), 0.06, 0.12, 0.48, Math.PI / 2, 0, 0);
-        addPart(rArm, getTorus(0.18, 0.045, 6, 12), goldMat, 0.06, 0.12, 1.06);
-        addPart(rArm, getSphere(0.09, 6, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0.06, 0.12, 1.12, 0, 0, 0, false);
+        addPart(rArm, getCyl(0.17, 0.19, 1.24, 10), isEvo ? evoArmor : getMat(0xdc2626, { tex: 'metal' }), 0.06, 0.12, 0.48, Math.PI / 2, 0, 0);
+        addPart(rArm, getTorus(0.18, 0.045, 6, 12), isEvo ? evoGlow : goldMat, 0.06, 0.12, 1.06);
+        addPart(rArm, getSphere(0.09, 6, 6), isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0.06, 0.12, 1.12, 0, 0, 0, false);
     } else if (id === 'musketeer' || id === 'hunter') {
         addPart(rArm, getCyl(id === 'hunter' ? 0.11 : 0.065, 0.075, 1.18, 8), darkArmor, 0, -0.1, 0.56, Math.PI / 2, 0, 0);
         addPart(rArm, getTorus(id === 'hunter' ? 0.12 : 0.07, 0.03, 6, 10), goldMat, 0, -0.1, 1.12);
         addPart(rArm, getBox(0.1, 0.15, 0.44), woodMat, 0, -0.14, 0.12);
     } else if (id === 'archers' || id === 'princess' || id === 'magicarcher') {
-        const bowMat = id === 'magicarcher' ? getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 1.7 })
-            : (id === 'princess' ? goldMat : woodMat);
+        const bowMat = (id === 'archers' && isEvo) ? evoGlow
+            : (id === 'magicarcher' ? getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 1.7 })
+            : (id === 'princess' ? goldMat : woodMat));
         addPart(lArm, getTorus(0.34, 0.045, 6, 14), bowMat, 0, -0.05, 0.3, 0, Math.PI / 2, 0);
-        if (id === 'princess') {
+        if (id === 'archers' && isEvo) {
+            // Glowing amethyst Power-Shot arrow nocked in Evo Archer's bow!
+            addPart(lArm, getCyl(0.035, 0.035, 0.72, 6), evoGlow, 0, -0.05, 0.46, Math.PI / 2, 0, 0, false);
+        } else if (id === 'princess') {
             // Blazing flaming arrow nocked in Princess's bow!
             addPart(lArm, getCyl(0.03, 0.03, 0.65, 5), woodMat, 0, -0.05, 0.44, Math.PI / 2, 0, 0);
             addPart(lArm, getSphere(0.1, 6, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.3 }), 0, -0.05, 0.78, 0, 0, 0, false);
@@ -2449,14 +2760,14 @@ export function buildTroop3D(unit) {
             // Glowing cyan magic arrow nocked!
             addPart(lArm, getCyl(0.035, 0.035, 0.78, 6), getMat(0xbae6fd, { emissive: 0x38bdf8, emissiveIntensity: 2.2 }), 0, -0.05, 0.48, Math.PI / 2, 0, 0, false);
         }
-        addPart(body, getCyl(0.085, 0.075, 0.48, 7), leatherMat, -0.16, 0.94, -0.26, 0.25, 0, 0.2);
+        addPart(body, getCyl(0.085, 0.075, 0.48, 7), (id === 'archers' && isEvo) ? evoArmor : leatherMat, -0.16, 0.94, -0.26, 0.25, 0, 0.2);
     } else if (id === 'ewiz' || id === 'icewizard' || id === 'wizard') {
-        const orbCol = id === 'wizard' ? 0xf97316 : (id === 'icewizard' ? 0xbae6fd : 0x38bdf8);
+        const orbCol = (id === 'wizard' && isEvo) ? 0xe879f9 : (id === 'wizard' ? 0xf97316 : (id === 'icewizard' ? 0xbae6fd : 0x38bdf8));
         const zMat = getMat(orbCol, { emissive: orbCol, emissiveIntensity: 2.2 });
         addPart(lArm, getSphere(0.18, 8, 8), zMat, 0, -0.36, 0.26, 0, 0, 0, false);
         addPart(rArm, getSphere(0.2, 8, 8), zMat, 0, -0.36, 0.26, 0, 0, 0, false);
         if (id === 'wizard') {
-            addPart(rArm, getCone(0.14, 0.34, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.0 }), 0, -0.16, 0.26, 0, 0, 0, false);
+            addPart(rArm, getCone(0.14, 0.34, 6), isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.0 }), 0, -0.16, 0.26, 0, 0, 0, false);
         }
     } else if (id === 'witch' || id === 'nightwitch' || isMotherWitch) {
         addPart(rArm, getCyl(0.05, 0.05, 1.48, 7), woodMat, 0, 0.18, 0.22);
@@ -2474,19 +2785,21 @@ export function buildTroop3D(unit) {
         }
     } else if (id === 'valkyrie' || id === 'lumberjack' || id === 'executioner') {
         addPart(rArm, getCyl(0.055, 0.055, 1.28, 7), woodMat, 0, 0.14, 0.3, 0.5, 0, 0);
-        const bladeMat = id === 'valkyrie' ? goldMat : steelMat;
+        const bladeMat = (id === 'valkyrie' && isEvo) ? evoArmor : (id === 'valkyrie' ? goldMat : steelMat);
         addPart(rArm, getBox(0.12, 0.54, 0.62), bladeMat, 0, 0.62, 0.58, 0.5, 0, 0);
         if (id === 'valkyrie' || id === 'executioner') {
             // Double-headed axe blade!
-            addPart(rArm, getBox(0.12, 0.54, 0.42), bladeMat, 0, 0.62, 0.18, 0.5, 0, 0);
+            addPart(rArm, getBox(0.12, 0.54, 0.42), (id === 'valkyrie' && isEvo) ? evoGlow : bladeMat, 0, 0.62, 0.18, 0.5, 0, 0);
         }
     } else if (id === 'megaknight') {
-        // Huge spiked iron mace-gauntlets on BOTH hands!
+        // Huge spiked iron mace-gauntlets (Evo Mega Knight: glowing royal-purple uppercut gauntlets with amethyst spikes!)
+        const mkFistMat = isEvo ? evoArmor : darkArmor;
+        const mkSpikeMat = isEvo ? evoGlow : steelMat;
         for (const arm of [lArm, rArm]) {
-            addPart(arm, getSphere(0.36, 10, 8), darkArmor, 0, -0.44, 0.16);
-            addPart(arm, getCone(0.09, 0.26, 5), steelMat, 0, -0.44, 0.52, Math.PI / 2, 0, 0);
-            addPart(arm, getCone(0.08, 0.22, 5), steelMat, 0.28, -0.44, 0.2, 0, 0, -Math.PI / 2);
-            addPart(arm, getCone(0.08, 0.22, 5), steelMat, -0.28, -0.44, 0.2, 0, 0, Math.PI / 2);
+            addPart(arm, getSphere(0.36, 10, 8), mkFistMat, 0, -0.44, 0.16);
+            addPart(arm, getCone(0.09, isEvo ? 0.34 : 0.26, 5), mkSpikeMat, 0, -0.44, 0.54, Math.PI / 2, 0, 0);
+            addPart(arm, getCone(0.08, isEvo ? 0.28 : 0.22, 5), mkSpikeMat, 0.28, -0.44, 0.2, 0, 0, -Math.PI / 2);
+            addPart(arm, getCone(0.08, isEvo ? 0.28 : 0.22, 5), mkSpikeMat, -0.28, -0.44, 0.2, 0, 0, Math.PI / 2);
         }
     } else if (id === 'miner') {
         addPart(rArm, getCyl(0.05, 0.05, 1.12, 6), woodMat, 0, 0.08, 0.26, 0.6, 0, 0);
@@ -2496,8 +2809,9 @@ export function buildTroop3D(unit) {
         addPart(rArm, getTorus(0.1, 0.03, 6, 10), steelMat, 0, 0.54, 0.48, 0.55, 0, 0);
     } else if (!isGiant) {
         const bladeLen = id === 'pekka' ? 1.52 : (id === 'minipekka' || isEBarb ? 1.24 : 0.96);
-        addPart(rArm, getBox(0.11, bladeLen, 0.2), steelMat, 0, 0.28, 0.38, 0.52, 0, 0);
-        addPart(rArm, getBox(0.34, 0.1, 0.2), goldMat, 0, -0.14, 0.12, 0.52, 0, 0);
+        const swordMat = (isEvo && (id === 'knight' || id === 'barbarians' || id === 'pekka')) ? evoArmor : steelMat;
+        addPart(rArm, getBox(0.11, bladeLen, 0.2), swordMat, 0, 0.28, 0.38, 0.52, 0, 0);
+        addPart(rArm, getBox(0.34, 0.1, 0.2), (isEvo && (id === 'knight' || id === 'barbarians' || id === 'pekka')) ? evoGlow : goldMat, 0, -0.14, 0.12, 0.52, 0, 0);
     }
 
     body.add(lArm, rArm);
@@ -2557,18 +2871,27 @@ export function buildProjectile3D(p) {
     }
 
     if (p.kind === 'barrel') {
-        // Textured Oak Goblin Barrel with Iron Hoops!
+        // Textured Oak Goblin Barrel with Iron Hoops (Evo Barrel: glowing purple amethyst hoops & crest!)
+        const hoopMat = p.isEvolved
+            ? getMat(0xc026d3, { metalness: 0.78, emissive: 0x9333ea, emissiveIntensity: 0.9, tex: 'evo' })
+            : getMat(0x334155, { metalness: 0.85, tex: 'metal' });
         addPart(g, getCyl(0.42, 0.42, 1.02, 12), getMat(0x854d0e, { roughness: 0.85, tex: 'wood', bumpScale: 0.07 }), 0, 0, 0, Math.PI / 2, 0, 0);
-        addPart(g, getTorus(0.43, 0.055, 6, 14), getMat(0x334155, { metalness: 0.85 }), 0, 0, -0.28);
-        addPart(g, getTorus(0.43, 0.055, 6, 14), getMat(0x334155, { metalness: 0.85 }), 0, 0, 0.28);
-        addPart(g, getSphere(0.22, 8, 8), getMat(0x4ade80, { emissive: 0x16a34a, emissiveIntensity: 0.4 }), 0, 0.24, 0);
+        addPart(g, getTorus(0.43, 0.055, 6, 14), hoopMat, 0, 0, -0.28);
+        addPart(g, getTorus(0.43, 0.055, 6, 14), hoopMat, 0, 0, 0.28);
+        addPart(g, getSphere(0.22, 8, 8), getMat(p.isDecoyBarrel ? 0xc084fc : 0x4ade80, { emissive: p.isDecoyBarrel ? 0x9333ea : 0x16a34a, emissiveIntensity: 0.55 }), 0, 0.24, 0);
         return g;
     }
 
     if (p.kind === 'snowball') {
-        // Giant Frosty Snowball + Icy Aura!
-        addPart(g, getSphere(0.58, 12, 10), getMat(0xf0f9ff, { emissive: 0x7dd3fc, emissiveIntensity: 0.65, roughness: 0.45 }), 0, 0, 0);
-        addPart(g, getSphere(0.74, 12, 10), getMat(0xbae6fd, { emissive: 0x38bdf8, emissiveIntensity: 0.8, transparent: true, opacity: 0.42, depthWrite: false }), 0, 0, 0, 0, 0, 0, false);
+        // Giant Frosty Snowball (Evo Snowball: purple crystalline ice spikes & amethyst aura!)
+        addPart(g, getSphere(0.58, 12, 10), getMat(0xf0f9ff, { emissive: p.isEvolved ? 0xc084fc : 0x7dd3fc, emissiveIntensity: p.isEvolved ? 0.95 : 0.65, roughness: 0.4, tex: 'ice' }), 0, 0, 0);
+        addPart(g, getSphere(0.74, 12, 10), getMat(p.isEvolved ? 0xe879f9 : 0xbae6fd, { emissive: p.isEvolved ? 0xa855f7 : 0x38bdf8, emissiveIntensity: 0.95, transparent: true, opacity: 0.45, depthWrite: false }), 0, 0, 0, 0, 0, 0, false);
+        if (p.isEvolved) {
+            const spkMat = getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 1.6, tex: 'evo' });
+            addPart(g, getCone(0.16, 0.42, 5), spkMat, 0, 0.62, 0, 0, 0, 0, false);
+            addPart(g, getCone(0.16, 0.42, 5), spkMat, 0.52, 0.28, 0, 0, 0, -1.1, false);
+            addPart(g, getCone(0.16, 0.42, 5), spkMat, -0.52, 0.28, 0, 0, 0, 1.1, false);
+        }
         return g;
     }
 
