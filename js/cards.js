@@ -2324,7 +2324,133 @@ export const EVO_DEFS = {
         healMed: 420,
         healBig: 750,
         desc: 'Jeder Kill heilt Evo-P.E.K.K.A mit lila Schmetterlingen (Überheilung bis 130% HP)!'
+    },
+    royalgiant: {
+        cardId: 'royalgiant',
+        name: 'Evo-Königsriese',
+        title: 'Rückstoß-Schockwelle',
+        icon: '💣',
+        cycles: 1,
+        recoilRadius: 3.2,
+        recoilDmg: 120,
+        recoilKnockback: 1.5,
+        desc: 'Jeder Kanonenschuss löst eine Schockwelle (3,2 Felder) aus, die Bodentruppen schädigt & zurückstößt!'
+    },
+    barbarians: {
+        cardId: 'barbarians',
+        name: 'Evo-Barbaren',
+        title: 'Wut-Rausch',
+        icon: '🪓',
+        cycles: 1,
+        hpMult: 1.15,
+        rageDuration: 3.0,
+        rageSpeedMult: 1.35,
+        desc: '+15% HP & jeder Treffer versetzt den Barbar 3 Sek. in Wut (+35% Tempo & Angriffstempo)!'
+    },
+    tesla: {
+        cardId: 'tesla',
+        name: 'Evo-Tesla',
+        title: 'Elektropuls',
+        icon: '⚡',
+        cycles: 2,
+        pulseRadius: 6.0,
+        pulseDmg: 160,
+        pulseStun: 0.5,
+        desc: 'Beim Auftauchen & Zerstören feuert Evo-Tesla einen 6-Felder-Elektropuls mit 0,5 Sek. Betäubung!'
+    },
+    mortar: {
+        cardId: 'mortar',
+        name: 'Evo-Minenwerfer',
+        title: 'Kobold-Geschoss',
+        icon: '🪨',
+        cycles: 2,
+        hpMult: 1.1,
+        hitSpeedMult: 0.85,
+        desc: '+10% HP, 15% schnelleres Feuern & jedes Geschoss spawnt am Einschlag einen wütenden Kobold!'
+    },
+    bomber: {
+        cardId: 'bomber',
+        name: 'Evo-Bomber',
+        title: 'Hüpf-Bombe',
+        icon: '💣',
+        cycles: 2,
+        bounces: 2,
+        bounceDist: 2.5,
+        desc: 'Jede Bombe hüpft 2× weiter nach vorn (3 Explosionen in einer Linie) – ideal für Turm-Treffer!'
+    },
+    icespirit: {
+        cardId: 'icespirit',
+        name: 'Evo-Eisgeist',
+        title: 'Dreifach-Frost',
+        icon: '❄️',
+        cycles: 2,
+        blasts: 3,
+        blastInterval: 1.0,
+        blastRadius: 2.0,
+        blastFreeze: 1.0,
+        desc: 'Hinterlässt eine Frost-Markierung, die 3× im Abstand von 1 Sek. Gegner einfriert & schädigt!'
+    },
+    bats: {
+        cardId: 'bats',
+        name: 'Evo-Fledermäuse',
+        title: 'Blutsauger',
+        icon: '🦇',
+        cycles: 2,
+        healPerHit: 55,
+        overhealCap: 2.0,
+        desc: 'Jeder Biss heilt & überheilt Evo-Fledermäuse bis auf 200% ihrer maximalen Trefferpunkte!'
+    },
+    goblinbarrel: {
+        cardId: 'goblinbarrel',
+        name: 'Evo-Koboldfass',
+        title: 'Doppel-Fass',
+        icon: '🛢️',
+        cycles: 2,
+        desc: 'Startet zusätzlich ein gespiegeltes Lockvogel-Fass auf der anderen Lane mit 3 Lockvogel-Kobolden!'
+    },
+    electrodragon: {
+        cardId: 'electrodragon',
+        name: 'Evo-Elektrodrache',
+        title: 'Endlos-Kette',
+        icon: '⚡',
+        cycles: 1,
+        maxChainHops: 6,
+        chainRange: 4.2,
+        desc: 'Kettenblitze springen bis zu 6× zwischen Gegnern hin & her und betäuben ganze Armeen!'
+    },
+    snowball: {
+        cardId: 'snowball',
+        name: 'Evo-Schneeball',
+        title: 'Roll-Lawine',
+        icon: '❄️',
+        cycles: 2,
+        rollDist: 4.5,
+        rollSpeed: 9.0,
+        rollRadius: 2.4,
+        slowDuration: 3.0,
+        desc: 'Rollt nach dem Einschlag 4,5 Felder weiter, reißt Gegner mit sich & verlangsamt sie 3 Sek.!'
     }
+};
+
+export const EVO_DECOY_GOBLIN_DEF = {
+    id: 'evo_decoy_goblin',
+    name: 'Lockvogel-Kobold',
+    icon: '👺',
+    rarity: 'epic',
+    type: 'troop',
+    color: '#a855f7',
+    deployTime: 0,
+    hp: 75,
+    dmg: 120,
+    hitSpeed: 1.1,
+    speed: 2.8,
+    range: 0.9,
+    radius: 0.28,
+    mass: 1,
+    flying: false,
+    targetType: 'ground',
+    isEvoUnit: true,
+    splash: 0
 };
 
 export function getEvoDef(cardId) {

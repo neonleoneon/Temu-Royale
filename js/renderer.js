@@ -294,6 +294,36 @@ export function attachRendererMethods(ClashGame) {
             ctx.restore();
         }
 
+        // Evo Snowball rolling avalanche
+        for (const sb of (this.evoSnowballs || [])) {
+            const sx = sb.gx * ts;
+            const sy = sb.gy * ts;
+            ctx.save();
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+            ctx.strokeStyle = '#d946ef';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(sx, sy, ts * 0.95, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Evo Ice Spirit Frost Marks
+        for (const ib of (this.evoIceBlasts || [])) {
+            const ix = ib.gx * ts;
+            const iy = ib.gy * ts;
+            ctx.save();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.strokeStyle = '#f0abfc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(ix, iy, ib.radius * ts * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
         for (const gyz of this.graveyards) {
             const gzx = gyz.gx * ts;
             const gzy = gyz.gy * ts;

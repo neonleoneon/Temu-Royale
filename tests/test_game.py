@@ -3643,7 +3643,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["evoCount"], 10)
+            self.assertEqual(res["evoCount"], 20)
             self.assertTrue(res["allEvosMatchCards"])
             self.assertEqual(res["evoSlotCount"], 2)
             self.assertEqual(res["champSlotCount"], 2)
@@ -3673,6 +3673,185 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["evoWizardOk"])
             self.assertTrue(res["evoMegaKnightOk"])
             self.assertTrue(res["evoPekkaOk"])
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_ten_more_card_evolutions_batch_2(self):
+        """Verify all 10 Batch-2 Card Evolutions (20 total): Royal Giant, Barbarians, Tesla, Mortar, Bomber, Ice Spirit, Bats, Goblin Barrel, Electro Dragon, and Snowball."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, EVO_DEFS, EVO_DECOY_GOBLIN_DEF } = await import('./js/cards.js');
+                const { buildTroop3D, buildBuilding3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+
+                const batch2Ids = [
+                    'royalgiant', 'barbarians', 'tesla', 'mortar', 'bomber',
+                    'icespirit', 'bats', 'goblinbarrel', 'electrodragon', 'snowball'
+                ];
+                const allBatch2Defined = batch2Ids.every(id => Boolean(EVO_DEFS[id]) && CARD_DEFS.some(c => c.id === id));
+
+                // 3D Evo Building visuals (Evo Tesla) & Decoy Goblin 3D model
+                const evoTesla3D = buildBuilding3D({ def: CARD_DEFS.find(c => c.id === 'tesla'), team: 'player', isEvolved: true });
+                const evoBuilding3DOk = Boolean(evoTesla3D.userData.evoAuraRing && evoTesla3D.userData.evoCrown);
+                const decoyGob3D = buildTroop3D({ def: EVO_DECOY_GOBLIN_DEF, team: 'player', isEvolved: true });
+                let decoyMeshCount = 0;
+                decoyGob3D.traverse(c => { if (c.isMesh) decoyMeshCount++; });
+
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+                const knightCard = CARD_DEFS.find(c => c.id === 'knight');
+                const giantCard = CARD_DEFS.find(c => c.id === 'giant');
+
+                // 1. Evo Royal Giant: Recoil Shockwave blasts & knocks back nearby ground troops on shot!
+                g.units = []; g.projectiles = [];
+                const evoRg = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'royalgiant'), 9, 18, 11, { isEvolved: true });
+                evoRg.deployTimer = 0;
+                const rgNearby = g.spawnUnit('enemy', knightCard, 9, 16.5, 11);
+                const rgTargetTower = g.towers.find(t => t.team === 'enemy' && t.kind === 'princess');
+                const rgNearbyHpBefore = rgNearby.hp;
+                const rgNearbyYBefore = rgNearby.gy;
+                g.performAttack(evoRg, rgTargetTower);
+                const evoRoyalGiantOk = rgNearby.hp < rgNearbyHpBefore && rgNearby.gy < rgNearbyYBefore - 1.0;
+
+                // 2. Evo Barbarians: +15% HP & Battle Rage (evoRageTimer = 3.0s) on melee hit!
+                g.units = [];
+                const barbCard = CARD_DEFS.find(c => c.id === 'barbarians');
+                const normBarb = g.spawnUnit('player', barbCard, 8, 18, 11, { isEvolved: false });
+                const evoBarb = g.spawnUnit('player', barbCard, 9, 18, 11, { isEvolved: true });
+                evoBarb.deployTimer = 0;
+                const barbTarget = g.spawnUnit('enemy', giantCard, 9, 17, 11);
+                g.performAttack(evoBarb, barbTarget);
+                const evoBarbariansOk = evoBarb.maxHp > normBarb.maxHp * 1.1 && evoBarb.evoRageTimer >= 2.9;
+
+                // 3. Evo Tesla: Electric Shockwave Pulse on pop-up AND on death!
+                g.units = [];
+                const evoTesla = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'tesla'), 9, 18, 11, { isEvolved: true });
+                evoTesla.deployTimer = 0;
+                evoTesla.isHidden = true;
+                const teslaEnemy = g.spawnUnit('enemy', knightCard, 9, 14, 11);
+                teslaEnemy.deployTimer = 3.0;
+                const hpBeforePop = teslaEnemy.hp;
+                g.update(0.05); // Tesla pops up & triggers pulse!
+                const hpAfterPop = teslaEnemy.hp;
+                const poppedAndStunned = !evoTesla.isHidden && hpAfterPop < hpBeforePop && teslaEnemy.stunTimer >= 0.4;
+                g.damageEntity(evoTesla, 99999); // Death triggers final pulse!
+                const evoTeslaOk = poppedAndStunned && teslaEnemy.hp < hpAfterPop;
+
+                // 4. Evo Mortar: +10% HP, faster hitSpeed & spawns Goblin at impact!
+                g.units = []; g.projectiles = [];
+                const mortarCard = CARD_DEFS.find(c => c.id === 'mortar');
+                const normMortar = g.spawnUnit('player', mortarCard, 6, 20, 11, { isEvolved: false });
+                const evoMortar = g.spawnUnit('player', mortarCard, 9, 20, 11, { isEvolved: true });
+                evoMortar.deployTimer = 0;
+                const mTarget = g.spawnUnit('enemy', giantCard, 9, 12, 11);
+                mTarget.deployTimer = 5.0;
+                g.performAttack(evoMortar, mTarget);
+                for (let s = 0; s < 35; s++) g.update(0.05);
+                const mortarGob = g.units.find(u => u.team === 'player' && u.def.id === 'goblin' && u.hp > 0);
+                const evoMortarOk = evoMortar.maxHp > normMortar.maxHp * 1.05 && evoMortar.def.hitSpeed < normMortar.def.hitSpeed && Boolean(mortarGob);
+
+                // 5. Evo Bomber: Bouncing Bomb bounces 2 more times forward (hits distant target behind initial target)!
+                g.units = []; g.projectiles = [];
+                const evoBomber = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'bomber'), 9, 20, 11, { isEvolved: true });
+                evoBomber.deployTimer = 0;
+                const bFront = g.spawnUnit('enemy', knightCard, 9, 16.5, 11);
+                const bBack = g.spawnUnit('enemy', knightCard, 9, 11.5, 11); // 5.0 tiles behind front -> hit by 2nd bounce!
+                bFront.deployTimer = 5.0;
+                bBack.deployTimer = 5.0;
+                const bBackHpBefore = bBack.hp;
+                g.performAttack(evoBomber, bFront);
+                const hasBouncesQueued = g.projectiles.some(p => p.bouncesLeft === 2);
+                for (let s = 0; s < 35; s++) g.update(0.05);
+                const evoBomberOk = hasBouncesQueued && bBack.hp < bBackHpBefore;
+
+                // 6. Evo Ice Spirit: schedules 2 extra Frost Blasts (3 total freezes)!
+                g.units = []; g.evoIceBlasts = [];
+                const evoIce = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'icespirit'), 9, 17.5, 11, { isEvolved: true });
+                evoIce.deployTimer = 0;
+                const iceDummy = g.spawnUnit('enemy', giantCard, 9, 16.5, 11);
+                iceDummy.deployTimer = 5.0;
+                const iceHpBefore = iceDummy.hp;
+                g.performAttack(evoIce, iceDummy);
+                const blastsQueued = g.evoIceBlasts.length === 2;
+                const iceHpAfter1 = iceDummy.hp;
+                for (let s = 0; s < 50; s++) g.update(0.05); // 2.5s -> blast 2 & blast 3 fire!
+                const evoIceSpiritOk = blastsQueued && g.evoIceBlasts.length === 0 && iceDummy.hp < iceHpAfter1 - 100 && iceDummy.freezeTimer > 0;
+
+                // 7. Evo Bats: Life Leech heals & overheals up to 200% max HP on bite!
+                g.units = [];
+                const evoBat = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'bats'), 9, 18, 11, { isEvolved: true });
+                evoBat.deployTimer = 0;
+                const batMaxHp = evoBat.maxHp;
+                const batPrey = g.spawnUnit('enemy', giantCard, 9, 17.2, 11);
+                g.performAttack(evoBat, batPrey);
+                g.performAttack(evoBat, batPrey);
+                const evoBatsOk = evoBat.hp > batMaxHp && evoBat.hp <= Math.round(batMaxHp * 2.0);
+
+                // 8. Evo Goblin Barrel: launches 2 barrels (real + mirrored Decoy Barrel spawning 3 evo_decoy_goblin)!
+                g.units = []; g.projectiles = [];
+                g.deployCard('player', CARD_DEFS.find(c => c.id === 'goblinbarrel'), 3.5, 13.5, 11, true);
+                const twoBarrelsInAir = g.projectiles.filter(p => p.kind === 'barrel').length === 2;
+                for (let s = 0; s < 55 && g.projectiles.length > 0; s++) g.update(0.05);
+                const realGobs = g.units.filter(u => u.team === 'player' && u.def.id === 'goblin' && u.hp > 0).length;
+                const decoyGobs = g.units.filter(u => u.team === 'player' && u.def.id === 'evo_decoy_goblin' && u.hp > 0).length;
+                const evoGoblinBarrelOk = twoBarrelsInAir && realGobs >= 3 && decoyGobs >= 3;
+
+                // 9. Evo Electro Dragon: Infinite Chain jumps 6 hops back & forth between 2 enemies!
+                g.units = []; g.effects = [];
+                const evoEdrag = g.spawnUnit('player', CARD_DEFS.find(c => c.id === 'electrodragon'), 9, 19, 11, { isEvolved: true });
+                evoEdrag.deployTimer = 0;
+                const ed1 = g.spawnUnit('enemy', giantCard, 8, 16, 11);
+                const ed2 = g.spawnUnit('enemy', giantCard, 10, 16, 11);
+                g.performAttack(evoEdrag, ed1);
+                const chainBolts = g.effects.filter(e => e.type === 'chain_bolt').length;
+                const evoElectroDragonOk = chainBolts === 6 && ed1.stunTimer > 0 && ed2.stunTimer > 0;
+
+                // 10. Evo Snowball: Rolling Avalanche carries enemy troop forward 4.5 tiles & slows 3.0s!
+                g.units = []; g.projectiles = []; g.evoSnowballs = [];
+                const sbVictim = g.spawnUnit('enemy', knightCard, 9, 16, 11);
+                sbVictim.deployTimer = 5.0;
+                const sbYBefore = sbVictim.gy;
+                g.deployCard('player', CARD_DEFS.find(c => c.id === 'snowball'), 9, 16, 11, true);
+                for (let s = 0; s < 45 && (g.projectiles.length > 0 || g.evoSnowballs.length > 0); s++) g.update(0.05);
+                const evoSnowballOk = sbVictim.gy <= sbYBefore - 3.0 && sbVictim.slowTimer >= 2.0;
+
+                g.running = false;
+                return {
+                    totalEvos: Object.keys(EVO_DEFS).length,
+                    allBatch2Defined,
+                    evoBuilding3DOk,
+                    decoyMeshCount,
+                    evoRoyalGiantOk,
+                    evoBarbariansOk,
+                    evoTeslaOk,
+                    evoMortarOk,
+                    evoBomberOk,
+                    evoIceSpiritOk,
+                    evoBatsOk,
+                    evoGoblinBarrelOk,
+                    evoElectroDragonOk,
+                    evoSnowballOk
+                };
+            }""")
+
+            self.assertEqual(res["totalEvos"], 20)
+            self.assertTrue(res["allBatch2Defined"])
+            self.assertTrue(res["evoBuilding3DOk"])
+            self.assertGreaterEqual(res["decoyMeshCount"], 14)
+            self.assertTrue(res["evoRoyalGiantOk"])
+            self.assertTrue(res["evoBarbariansOk"])
+            self.assertTrue(res["evoTeslaOk"])
+            self.assertTrue(res["evoMortarOk"])
+            self.assertTrue(res["evoBomberOk"])
+            self.assertTrue(res["evoIceSpiritOk"])
+            self.assertTrue(res["evoBatsOk"])
+            self.assertTrue(res["evoGoblinBarrelOk"])
+            self.assertTrue(res["evoElectroDragonOk"])
+            self.assertTrue(res["evoSnowballOk"])
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

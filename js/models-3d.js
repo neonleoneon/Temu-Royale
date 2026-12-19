@@ -527,6 +527,27 @@ export function buildBuilding3D(unit) {
     addPart(root, getCyl(1.04, 1.12, 0.14, 8), stoneMat, 0, 0.31, 0);
     addPart(root, getCyl(0.96, 1.0, 0.09, 8), teamMat, 0, 0.41, 0);
 
+    if (unit.isEvolved) {
+        const evoAuraRing = new THREE.Mesh(
+            new THREE.RingGeometry(1.22, 1.48, 24),
+            getMat(0xf0abfc, { emissive: 0xc026d3, emissiveIntensity: 1.55, transparent: true, opacity: 0.85, doubleSide: true, depthWrite: false })
+        );
+        evoAuraRing.rotation.x = -Math.PI / 2;
+        evoAuraRing.position.y = 0.06;
+        root.add(evoAuraRing);
+        root.userData.evoAuraRing = evoAuraRing;
+
+        const evoCrown = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.24, 0),
+            getMat(0xf5d0fe, { emissive: 0xd946ef, emissiveIntensity: 1.9, roughness: 0.15, metalness: 0.35 })
+        );
+        evoCrown.scale.set(0.85, 1.35, 0.85);
+        evoCrown.position.y = 2.65;
+        root.add(evoCrown);
+        root.userData.evoCrown = evoCrown;
+        root.userData.evoCrownBaseY = 2.65;
+    }
+
     const turret = new THREE.Group();
     turret.position.set(0, 0.44, 0);
 
@@ -1321,14 +1342,17 @@ export function buildTroop3D(unit) {
         return root;
     }
 
-    // --- H. AUTHENTIC CLASH ROYALE 3D GOBLINS (goblin, speargoblins, dartgoblin, goblinbrawler, goblingiant) ---
-    if (id === 'goblin' || id === 'speargoblins' || id === 'dartgoblin' || id === 'goblinbrawler' || id === 'goblingiant') {
+    // --- H. AUTHENTIC CLASH ROYALE 3D GOBLINS (goblin, evo_decoy_goblin, speargoblins, dartgoblin, goblinbrawler, goblingiant) ---
+    if (id === 'goblin' || id === 'evo_decoy_goblin' || id === 'speargoblins' || id === 'dartgoblin' || id === 'goblinbrawler' || id === 'goblingiant') {
+        const isDecoyGob = id === 'evo_decoy_goblin';
         const isBrawler = id === 'goblinbrawler';
         const isGobGiant = id === 'goblingiant';
         const isDart = id === 'dartgoblin';
         const isSpear = id === 'speargoblins';
-        const gSkin = getMat(0x4ade80, { roughness: 0.58, tex: 'scales', bumpScale: 0.03 });
-        const gDark = getMat(0x16a34a, { roughness: 0.65 });
+        const gSkin = isDecoyGob
+            ? getMat(0xc084fc, { emissive: 0x9333ea, emissiveIntensity: 0.6, roughness: 0.45 })
+            : getMat(0x4ade80, { roughness: 0.58, tex: 'scales', bumpScale: 0.03 });
+        const gDark = isDecoyGob ? getMat(0x7e22ce, { roughness: 0.55 }) : getMat(0x16a34a, { roughness: 0.65 });
         const eyeYel = getMat(0xfef08a, { emissive: 0xeab308, emissiveIntensity: 0.6 });
         const isHeavy = isBrawler || isGobGiant;
 

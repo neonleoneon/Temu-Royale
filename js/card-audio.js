@@ -1147,6 +1147,13 @@ export const CARD_AUDIO_PROFILES = {
             sfx.playWhoosh('16n', 2400, -9);
             cue(45, () => sfx.playChime('E5', '32n', -10));
         }
+    },
+    evo_decoy_goblin: {
+        attackStyle: 'dagger',
+        playSpawn(sfx) {
+            sfx.playSynth('E5', '32n', -11);
+            cue(45, () => sfx.playSynth('A5', '32n', -12));
+        }
     }
 };
 

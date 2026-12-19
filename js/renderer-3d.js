@@ -1475,6 +1475,21 @@ export class Arena3DRenderer {
             }
         }
 
+        // Evo Snowball giant rolling purple-ice snowball!
+        for (const sb of (game.evoSnowballs || [])) {
+            addFx(
+                new THREE.SphereGeometry(0.95, 14, 12),
+                getMat(0xe0f2fe, { emissive: 0xc084fc, emissiveIntensity: 0.95, roughness: 0.25, tex: 'ice' }),
+                sb.gx, 0.95, sb.gy, nowSec * 9 * (sb.dirY || -1), 0, 0
+            );
+            addSpellZone(sb.gx, sb.gy, sb.radius * 0.72, 0xc084fc, 0xe0f2fe, 0.45);
+        }
+
+        // Evo Ice Spirit pulsing Frost Mark rings
+        for (const ib of (game.evoIceBlasts || [])) {
+            addSpellZone(ib.gx, ib.gy, ib.radius * 0.65, 0x38bdf8, 0xf0abfc, 0.42);
+        }
+
         for (const gyz of game.graveyards) {
             const isSoul = Boolean(gyz.isSoulSummoning);
             addSpellZone(gyz.gx, gyz.gy, gyz.radius, isSoul ? 0x0f766e : 0x581c87, isSoul ? 0x5eead4 : 0xc084fc, 0.48);
