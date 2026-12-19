@@ -1,4 +1,4 @@
-import { GRID_W, GRID_H, RIVER_Y, BRIDGE_LEFT_X, BRIDGE_RIGHT_X } from './cards.js';
+import { GRID_W, GRID_H, RIVER_Y, BRIDGE_LEFT_X, BRIDGE_RIGHT_X, EVO_DEFS, getEvoCannonBarragePoints } from './cards.js';
 import { ARENA_THEMES, getArenaForTrophies } from './renderer-3d.js';
 
 export function attachRendererMethods(ClashGame) {
@@ -174,6 +174,29 @@ export function attachRendererMethods(ClashGame) {
                     ctx.beginPath();
                     ctx.arc(gx * ts, gy * ts, (card.radius || 0.65) * ts, 0, Math.PI * 2);
                     ctx.fill();
+
+                    // Evo Cannon Barrage: preview all 9 purple bomb landing zones while aiming!
+                    const evoSt = typeof this.getEvoCycleState === 'function' ? this.getEvoCycleState('player', card.id) : null;
+                    if (card.id === 'cannon' && evoSt && evoSt.ready) {
+                        const bRad = ((EVO_DEFS.cannon && EVO_DEFS.cannon.barrageRadius) || 2.0) * ts;
+                        const pts = getEvoCannonBarragePoints('player', gx, gy);
+                        for (const pt of pts) {
+                            const bx = pt.gx * ts;
+                            const by = pt.gy * ts;
+                            ctx.fillStyle = valid ? 'rgba(192, 38, 211, 0.22)' : 'rgba(239, 68, 68, 0.16)';
+                            ctx.strokeStyle = valid ? '#e879f9' : '#fca5a5';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.arc(bx, by, bRad, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                            // Inner bullseye dot + crosshair
+                            ctx.fillStyle = valid ? 'rgba(240, 171, 252, 0.85)' : 'rgba(252, 165, 165, 0.65)';
+                            ctx.beginPath();
+                            ctx.arc(bx, by, 4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
                 }
                 ctx.restore();
             }
@@ -659,6 +682,48 @@ export function attachRendererMethods(ClashGame) {
 
         // 13. True 3D Arcing Projectiles & Shots (with Ground Shadows, Dynamic Angles & Glowing Trails!)
         for (const p of this.projectiles) {
+            if (p.kind === 'evo_cannon_bomb') {
+                const bx = p.tx * ts;
+                const by = p.ty * ts;
+                const bRad = (p.radius || 2.0) * ts;
+                const prog = (p.delay || 0) > 0 ? 0 : Math.min(1, (p.elapsed || 0) / (p.fallDuration || 0.44));
+                ctx.save();
+                // Ground target ring + shrinking arrival ring
+                ctx.fillStyle = 'rgba(192, 38, 211, 0.18)';
+                ctx.strokeStyle = '#e879f9';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(bx, by, bRad, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(245, 208, 254, 0.85)';
+                ctx.beginPath();
+                ctx.arc(bx, by, Math.max(3, bRad * (1 - prog)), 0, Math.PI * 2);
+                ctx.stroke();
+                // Falling bomb plummeting straight down from above once its wave drops
+                if ((p.delay || 0) <= 0) {
+                    const dropY = by - (p.height || 0) * ts * 0.55;
+                    const grad = ctx.createLinearGradient(bx, dropY - ts * 2.2, bx, dropY);
+                    grad.addColorStop(0, 'rgba(217, 70, 239, 0)');
+                    grad.addColorStop(1, 'rgba(232, 121, 249, 0.9)');
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = Math.max(4, ts * 0.35);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(bx, dropY - ts * 2.2);
+                    ctx.lineTo(bx, dropY);
+                    ctx.stroke();
+                    ctx.fillStyle = '#3b0764';
+                    ctx.strokeStyle = '#f0abfc';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(bx, dropY, Math.max(6, ts * 0.36), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+                continue;
+            }
             const px = p.x * ts;
             const py = p.y * ts;
 
@@ -2709,7 +2774,37 @@ export function attachRendererMethods(ClashGame) {
                             '#ffffff'
                         );
                     }
+                    // Evo Cannon Barrage: show all 9 projected purple bomb drop zones on the 3D arena floor while aiming!
+                    const evoSt = typeof this.getEvoCycleState === 'function' ? this.getEvoCycleState('player', card.id) : null;
+                    if (card.id === 'cannon' && evoSt && evoSt.ready) {
+                        const bRad = (EVO_DEFS.cannon && EVO_DEFS.cannon.barrageRadius) || 2.0;
+                        const pts = getEvoCannonBarragePoints('player', gx, gy);
+                        for (const pt of pts) {
+                            drawProjectedRing(
+                                pt.gx, pt.gy, bRad,
+                                valid ? 'rgba(192, 38, 211, 0.22)' : 'rgba(239, 68, 68, 0.14)',
+                                valid ? '#e879f9' : '#fca5a5'
+                            );
+                            drawProjectedRing(
+                                pt.gx, pt.gy, 0.38,
+                                valid ? 'rgba(240, 171, 252, 0.72)' : 'rgba(252, 165, 165, 0.5)',
+                                valid ? '#f5d0fe' : '#fecaca',
+                                true
+                            );
+                        }
+                    }
                 }
+            }
+        }
+
+        // 1a. Evo Cannon Barrage in-flight bomb ground reticles (shrinking impact rings on 3D floor)
+        if (Array.isArray(this.projectiles) && this.projectiles.length > 0) {
+            for (const p of this.projectiles) {
+                if (p.kind !== 'evo_cannon_bomb') continue;
+                const bRad = p.radius || 2.0;
+                const prog = (p.delay || 0) > 0 ? 0 : Math.min(1, (p.elapsed || 0) / (p.fallDuration || 0.44));
+                drawProjectedRing(p.tx, p.ty, bRad, 'rgba(192, 38, 211, 0.18)', '#e879f9', true);
+                drawProjectedRing(p.tx, p.ty, Math.max(0.22, bRad * (1 - prog)), null, '#f5d0fe');
             }
         }
 

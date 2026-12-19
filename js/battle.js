@@ -18,6 +18,7 @@ import {
     EVO_LUMBERJACK_GHOST_DEF,
     EVO_DEFS,
     getEvoDef,
+    getEvoCannonBarragePoints,
     GRID_W,
     GRID_H,
     RIVER_Y,
@@ -1261,43 +1262,38 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
         }
-        // Evo Cannon: 9-bomb carpet-bombing Cannon Barrage across enemy side on deploy!
+        // Evo Cannon: 9-bomb carpet-bombing Cannon Barrage falling fast from high above!
         if (isEvolved && card.id === 'cannon') {
             const evoCan = getEvoDef('cannon') || {};
             const bDmg = Math.round((evoCan.barrageDmg || 215) * mult);
             const bTowerDmg = Math.round((evoCan.barrageTowerDmg || 72) * mult);
             const bRad = evoCan.barrageRadius || 2.0;
-            sfx.playSpellImpact('mortar_hit', gx);
+            sfx.playRangedShot('mortar', gx);
             if (typeof this.spawnFloatingText === 'function') {
                 this.spawnFloatingText(gx, gy - 0.9, '💥 KANONENHAGEL!', '#f0abfc');
             }
-            const xs = [3.5, 9.0, 14.5];
-            const ys = team === 'player' ? [14.5, 10.5, 6.5] : [17.5, 21.5, 25.5];
-            for (const bx of xs) {
-                for (const by of ys) {
-                    this.effects.push({
-                        type: 'explosion',
-                        gx: bx,
-                        gy: by,
-                        radius: 0.25,
-                        maxRadius: bRad,
-                        alpha: 0.95,
-                        color: '#c026d3'
-                    });
-                    for (const enemy of this.units) {
-                        if (enemy.team !== team && enemy.hp > 0 && !enemy.isHidden && Math.hypot(enemy.gx - bx, enemy.gy - by) <= bRad + enemy.def.radius) {
-                            this.damageEntity(enemy, bDmg);
-                            if (enemy.hp > 0 && enemy.def.type !== 'building' && (enemy.def.mass || 2) < 8) {
-                                enemy.gy = Math.max(0.8, Math.min(GRID_H - 0.8, enemy.gy + (team === 'player' ? -0.9 : 0.9)));
-                            }
-                        }
-                    }
-                    for (const t of this.towers) {
-                        if (!t.destroyed && t.team !== team && Math.hypot(t.gx - bx, t.gy - by) <= bRad + t.radius) {
-                            this.damageEntity(t, bTowerDmg);
-                        }
-                    }
-                }
+            const pts = getEvoCannonBarragePoints(team, gx, gy);
+            for (const pt of pts) {
+                this.projectiles.push({
+                    kind: 'evo_cannon_bomb',
+                    style: 'evo_cannon_bomb',
+                    isEvolved: true,
+                    team,
+                    x: pt.gx,
+                    y: pt.gy,
+                    tx: pt.gx,
+                    ty: pt.gy,
+                    row: pt.row,
+                    col: pt.col,
+                    delay: pt.delay,
+                    elapsed: 0,
+                    fallDuration: 0.44,
+                    startHeight: 16.0,
+                    height: 16.0,
+                    dmg: bDmg,
+                    towerDmg: bTowerDmg,
+                    radius: bRad
+                });
             }
         }
     },
@@ -3461,6 +3457,53 @@ export function attachBattleMethods(ClashGame) {
                         color: p.style === 'sparky' ? '#38bdf8' : (p.style === 'fireorb' ? '#fb923c' : '#e879f9')
                     });
                 }
+            }
+
+            // Evo Cannon Barrage Bomb: fast vertical sky-drop into target reticle, then purple splash explosion & knockback!
+            if (p.kind === 'evo_cannon_bomb') {
+                if ((p.delay || 0) > 0) {
+                    p.delay = Math.max(0, p.delay - dt);
+                    p.height = p.startHeight || 16.0;
+                    continue;
+                }
+                p.elapsed = (p.elapsed || 0) + dt;
+                const dur = p.fallDuration || 0.44;
+                const prog = Math.min(1, p.elapsed / dur);
+                const startH = p.startHeight || 16.0;
+                // Gravity-accelerated fast drop straight from above
+                p.height = Math.max(0, startH * (1 - prog * prog));
+                if (prog >= 1) {
+                    const bx = p.tx;
+                    const by = p.ty;
+                    const bRad = p.radius || 2.0;
+                    if (p.col === 1 || p.col === 0) {
+                        sfx.playSpellImpact('mortar_hit', bx);
+                    }
+                    this.effects.push({
+                        type: 'explosion',
+                        gx: bx,
+                        gy: by,
+                        radius: 0.25,
+                        maxRadius: bRad,
+                        alpha: 0.95,
+                        color: '#c026d3'
+                    });
+                    for (const enemy of this.units) {
+                        if (enemy.team !== p.team && enemy.hp > 0 && !enemy.isHidden && Math.hypot(enemy.gx - bx, enemy.gy - by) <= bRad + enemy.def.radius) {
+                            this.damageEntity(enemy, p.dmg);
+                            if (enemy.hp > 0 && enemy.def.type !== 'building' && (enemy.def.mass || 2) < 8) {
+                                enemy.gy = Math.max(0.8, Math.min(GRID_H - 0.8, enemy.gy + (p.team === 'player' ? -0.9 : 0.9)));
+                            }
+                        }
+                    }
+                    for (const t of this.towers) {
+                        if (!t.destroyed && t.team !== p.team && Math.hypot(t.gx - bx, t.gy - by) <= bRad + t.radius) {
+                            this.damageEntity(t, p.towerDmg);
+                        }
+                    }
+                    this.projectiles.splice(i, 1);
+                }
+                continue;
             }
 
             // Monk Pensive Protection: deflect ALL incoming enemy projectiles & spell projectiles (Fireball, Rocket, Arrows, Goblin Barrel, Snowball, etc.) right back at the enemy!

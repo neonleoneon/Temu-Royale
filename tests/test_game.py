@@ -3958,7 +3958,7 @@ class CrownArenaTests(unittest.TestCase):
         ctx, owns, page, errors, failed_local = self._open_game_page()
         try:
             res = page.evaluate("""async () => {
-                const { CARD_DEFS, EVO_DEFS, SKELETON_UNIT_DEF, EVO_LUMBERJACK_GHOST_DEF } = await import('./js/cards.js');
+                const { CARD_DEFS, EVO_DEFS, SKELETON_UNIT_DEF, EVO_LUMBERJACK_GHOST_DEF, getEvoCannonBarragePoints } = await import('./js/cards.js');
                 const { buildTroop3D, buildBuilding3D, buildProjectile3D } = await import('./js/models-3d.js');
                 const g = window.game;
                 g.dismissLoadingScreen(true);
@@ -3970,8 +3970,14 @@ class CrownArenaTests(unittest.TestCase):
                 ];
                 const totalEvos = Object.keys(EVO_DEFS).length;
                 const allBatch3Defined = batch3Ids.every(id => !!EVO_DEFS[id] && !!byId(id));
+                const allCyclesFollowElixirRule = Object.entries(EVO_DEFS).every(([id, evo]) => {
+                    const card = byId(id);
+                    if (!card) return false;
+                    const expectedCycles = card.cost <= 4 ? 2 : 1;
+                    return evo.cycles === expectedCycles;
+                });
 
-                // 1) Verify bespoke purple 3D Evolution parts (>= 5) for all 10 Batch-3 cards + ghost + boomerang projectile
+                // 1) Verify bespoke purple 3D Evolution parts (>= 5) for all 10 Batch-3 cards + ghost + boomerang & falling bomb projectiles
                 const batch3TroopIds = ['musketeer', 'executioner', 'lumberjack', 'hunter', 'witch', 'goblingiant', 'dartgoblin', 'infernodragon'];
                 const troopEvoParts = {};
                 for (const id of batch3TroopIds) {
@@ -3991,11 +3997,23 @@ class CrownArenaTests(unittest.TestCase):
                 const evoBoomerangProj = buildProjectile3D({ kind: 'boomerang', team: 'player', isEvolved: true });
                 let boomMeshes = 0;
                 if (evoBoomerangProj) evoBoomerangProj.traverse(c => { if (c.isMesh) boomMeshes++; });
-                const evoBoomerangProjOk = boomMeshes >= 3;
+                const evoCannonBombProj = buildProjectile3D({ kind: 'evo_cannon_bomb', team: 'player', isEvolved: true });
+                let bombMeshes = 0;
+                if (evoCannonBombProj) evoCannonBombProj.traverse(c => { if (c.isMesh) bombMeshes++; });
+                const evoBoomerangProjOk = boomMeshes >= 3 && bombMeshes >= 5;
                 const allBatch33DDesignsOk =
                     Object.values(troopEvoParts).every(c => c >= 5) &&
                     Object.values(buildingEvoParts).every(c => c >= 5) &&
                     evoBoomerangProjOk;
+
+                // Verify Evo Cannon barrage points helper (9 points, shifts cleanly with aim X)
+                const ptsCenter = getEvoCannonBarragePoints('player', 9, 22);
+                const ptsLeft = getEvoCannonBarragePoints('player', 5, 22);
+                const ptsRight = getEvoCannonBarragePoints('player', 13, 22);
+                const evoCannonPreviewOk =
+                    ptsCenter.length === 9 &&
+                    ptsLeft[0].gx < ptsCenter[0].gx &&
+                    ptsRight[0].gx > ptsCenter[0].gx;
 
                 // Start a clean match for mechanics verification
                 g.startMatch({ mode: 'solo' });
@@ -4005,12 +4023,39 @@ class CrownArenaTests(unittest.TestCase):
                 g.particles = [];
                 g.evoSparkZones = [];
 
-                // 1. Evo Cannon: 9-bomb Cannon Barrage across enemy side on deploy
-                const barrageDummy = g.spawnUnit('enemy', byId('knight'), 9, 10, 11);
+                // Render aim preview for Evo-ready Cannon (verifies 0 errors in 3D/2D preview path)
+                g.playerHand[0] = byId('cannon');
+                g.playerEvoCycles = g.playerEvoCycles || {};
+                g.playerEvoCycles.cannon = 2;
+                g.activePlayerEvos = new Set(['cannon']);
+                g.selectedCardIndex = 0;
+                g.pointerGrid = { gx: 9, gy: 22 };
+                g.render();
+                g.selectedCardIndex = null;
+                g.pointerGrid = null;
+
+                // 1. Evo Cannon: 9 falling sky-drop bombs plummet from above, then explode on impact!
+                const barrageDummy = g.spawnUnit('enemy', byId('knight'), ptsCenter[4].gx, ptsCenter[4].gy, 11);
+                barrageDummy.deployTimer = 3.0;
                 const barrageHpBefore = barrageDummy.hp;
                 g.deployCard('player', byId('cannon'), 9, 22, 11, true);
                 const evoCannon = g.units.find(e => e.team === 'player' && e.def.id === 'cannon' && e.isEvolved);
-                const evoCannonOk = !!(evoCannon && barrageDummy.hp < barrageHpBefore);
+                const bombsSpawned = g.projectiles.filter(p => p.kind === 'evo_cannon_bomb');
+                const spawnedHighNoInstantHit =
+                    bombsSpawned.length === 9 &&
+                    bombsSpawned.every(b => b.height >= 15.0) &&
+                    barrageDummy.hp === barrageHpBefore;
+                g.update(0.25); // Mid-fall: bombs should be actively descending!
+                g.render();
+                const midFallHeightDecreased = g.projectiles.some(p => p.kind === 'evo_cannon_bomb' && p.height < 15.0);
+                for (let i = 0; i < 12; i++) g.update(0.08); // All 9 bombs land & explode!
+                const evoCannonOk = !!(
+                    evoCannon &&
+                    spawnedHighNoInstantHit &&
+                    midFallHeightDecreased &&
+                    barrageDummy.hp < barrageHpBefore &&
+                    g.projectiles.filter(p => p.kind === 'evo_cannon_bomb').length === 0
+                );
 
                 // 2. Evo Musketeer: 3 Sniper Shots (long-range +80% dmg)
                 g.units = [];
@@ -4129,6 +4174,8 @@ class CrownArenaTests(unittest.TestCase):
                 return {
                     totalEvos,
                     allBatch3Defined,
+                    allCyclesFollowElixirRule,
+                    evoCannonPreviewOk,
                     troopEvoParts,
                     buildingEvoParts,
                     allBatch33DDesignsOk,
@@ -4147,8 +4194,10 @@ class CrownArenaTests(unittest.TestCase):
 
             self.assertEqual(res["totalEvos"], 30)
             self.assertTrue(res["allBatch3Defined"])
+            self.assertTrue(res["allCyclesFollowElixirRule"], "All Evos <=4 elixir must need 2 cycles and >=5 elixir must need 1 cycle")
+            self.assertTrue(res["evoCannonPreviewOk"], "Evo Cannon barrage preview coordinates failed")
             self.assertTrue(res["allBatch33DDesignsOk"], f"3D Evo parts: {res['troopEvoParts']} {res['buildingEvoParts']}")
-            self.assertTrue(res["evoCannonOk"], "Evo Cannon barrage failed")
+            self.assertTrue(res["evoCannonOk"], "Evo Cannon falling barrage failed")
             self.assertTrue(res["evoMusketeerOk"], "Evo Musketeer sniper shot failed")
             self.assertTrue(res["evoExecutionerOk"], "Evo Executioner close knockback/bonus dmg failed")
             self.assertTrue(res["evoLumberjackOk"], "Evo Lumberjack invincible ghost failed")

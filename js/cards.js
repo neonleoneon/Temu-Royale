@@ -2519,7 +2519,7 @@ export const EVO_DEFS = {
         name: 'Evo-Infernodrache',
         title: 'Dauer-Hitze',
         icon: '🔥',
-        cycles: 1,
+        cycles: 2,
         hpMult: 1.1,
         chargeKeepTime: 6.0,
         desc: '+10% HP & behält seine aufgeheizte Inferno-Strahlstufe 6 Sek. lang beim Zielwechsel!'
@@ -2529,12 +2529,43 @@ export const EVO_DEFS = {
         name: 'Evo-Koboldkäfig',
         title: 'Käfig-Falle',
         icon: '🛡️',
-        cycles: 1,
+        cycles: 2,
         trapRange: 3.0,
         trapDps: 165,
         desc: 'Zieht die nächste gegnerische Bodentruppe (3 Felder) in den Käfig & verprügelt sie darin!'
     }
 };
+
+/**
+ * Computes the exact 9 bomb drop coordinates for Evo Cannon's Cannon Barrage,
+ * shared by both the live placement aim preview and the actual falling bombs.
+ */
+export function getEvoCannonBarragePoints(team, gx, gy) {
+    const cx = Math.max(5.2, Math.min(GRID_W - 5.2, gx));
+    const xs = [cx - 4.5, cx, cx + 4.5];
+    const dir = team === 'player' ? -1 : 1;
+    const baseY = team === 'player'
+        ? Math.min(RIVER_Y - 1.2, Math.max(10.8, gy - 6.0))
+        : Math.max(RIVER_Y + 1.2, Math.min(GRID_H - 10.8, gy + 6.0));
+    const ys = [
+        Math.max(3.0, Math.min(GRID_H - 3.0, baseY)),
+        Math.max(3.0, Math.min(GRID_H - 3.0, baseY + dir * 3.8)),
+        Math.max(3.0, Math.min(GRID_H - 3.0, baseY + dir * 7.6))
+    ];
+    const points = [];
+    for (let row = 0; row < ys.length; row++) {
+        for (let col = 0; col < xs.length; col++) {
+            points.push({
+                gx: xs[col],
+                gy: ys[row],
+                row,
+                col,
+                delay: row * 0.11 + (col === 1 ? 0 : 0.035)
+            });
+        }
+    }
+    return points;
+}
 
 export const EVO_DECOY_GOBLIN_DEF = {
     id: 'evo_decoy_goblin',

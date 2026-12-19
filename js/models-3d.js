@@ -3085,6 +3085,17 @@ export function buildProjectile3D(p) {
         return g;
     }
 
+    if (p.kind === 'evo_cannon_bomb' || p.style === 'evo_cannon_bomb') {
+        // Evo Cannon Barrage Bomb: heavy purple-amethyst iron bomb with glowing magenta band & vertical sky-fall streak!
+        addPart(g, getSphere(0.42, 12, 10), getMat(0x2e1065, { metalness: 0.72, roughness: 0.22, tex: 'evo' }), 0, 0, 0);
+        addPart(g, getTorus(0.41, 0.08, 8, 16), getMat(0xe879f9, { emissive: 0xc026d3, emissiveIntensity: 1.9, roughness: 0.12 }), 0, 0, 0, Math.PI / 2, 0, 0, false);
+        addPart(g, getCyl(0.14, 0.16, 0.18, 8), getMat(0x6b21a8, { metalness: 0.8, roughness: 0.25 }), 0, 0.44, 0, 0, 0, 0, false);
+        // Glowing vertical meteor trail pointing upward (+Y) as the bomb plummets straight down from the sky!
+        addPart(g, getCone(0.32, 2.6, 8), getMat(0xd946ef, { emissive: 0xc026d3, emissiveIntensity: 2.2, transparent: true, opacity: 0.65, depthWrite: false }), 0, 1.55, 0, 0, 0, 0, false);
+        addPart(g, getCone(0.16, 1.8, 8), getMat(0xf5d0fe, { emissive: 0xf0abfc, emissiveIntensity: 2.6, transparent: true, opacity: 0.85, depthWrite: false }), 0, 1.15, 0, 0, 0, 0, false);
+        return g;
+    }
+
     if (p.style === 'cannonball' || p.style === 'orb') {
         // Cast-Iron 3D Cannonball (King Tower, Cannon, Royal Giant) + Glowing Ember Trail Cone!
         addPart(g, getSphere(0.29, 10, 8), getMat(0x1e293b, { metalness: 0.88, roughness: 0.25, tex: 'metal' }), 0, 0, 0);

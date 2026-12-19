@@ -1192,6 +1192,17 @@ export class Arena3DRenderer {
             },
             p => buildProjectile3D(p),
             (mesh, p) => {
+                if (p.kind === 'evo_cannon_bomb') {
+                    if ((p.delay || 0) > 0) {
+                        mesh.visible = false;
+                        return;
+                    }
+                    mesh.visible = true;
+                    mesh.position.set(p.tx, Math.max(0.35, p.height || 0), p.ty);
+                    mesh.rotation.set(0, nowSec * 14, 0);
+                    return;
+                }
+                mesh.visible = true;
                 const tx = p.targetUnit ? p.targetUnit.gx : (p.tx ?? p.x);
                 const ty = p.targetUnit ? p.targetUnit.gy : (p.ty ?? p.y);
                 let arcY = 1.15;
