@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (35 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (36 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,18 +79,26 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-19 — `v1.0.62`)
+## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.63`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.61`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 30 authentic Card Evolutions with bespoke purple 3D designs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Evo Cannon Aim Preview, Fast Falling Sky-Drop Bombs & Authentic Elixir-Based Evo Cycles (`v1.0.62`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
-    - **Evo Cannon Barrage Aim Preview (`getEvoCannonBarragePoints`)**: Aiming an Evo-ready Cannon now displays all **9 purple bomb landing target circles + bullseyes** on the arena (both 3D WebGL floor projection and 2D fallback) that dynamically shift with the Cannon's placement position and match the exact bomb drop spots.
-    - **Fast Sky-Falling Evo Cannon Bombs (`evo_cannon_bomb`)**: Deploying Evo Cannon now launches 9 staggered heavy purple amethyst barrage bombs (`startHeight = 16`, `fallDuration = 0.44s` with gravity acceleration) that visibly plummet fast from high above with glowing vertical magenta sky-streaks and shrinking ground impact reticles before exploding on impact with splash damage & knockback.
-    - **Universal Clash Royale Evo Cycle Rule**: Enforced across all 30 Evolutions in `EVO_DEFS` (`infernodragon` and `goblincage` updated to `2` cycles): every card costing **`<= 4` Elixir** requires **2 cycles**, and every card costing **`>= 5` Elixir** requires **1 cycle**.
-    - Verified with **35/35** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.62`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 30 Evolutions with Evo Cannon aim preview & sky-falling bombs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **10 More Card Evolutions (Batch 4 — 40 Evolutions Total) & Bespoke Purple 3D Designs (`v1.0.63`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer-3d.js`, `js/card-audio.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
+    - Added 10 new Evolutions to `EVO_DEFS` (total **40 Evolutions**), all strictly following the Clash Royale elixir cycle rule (`<= 4` Elixir = 2 cycles, `>= 5` Elixir = 1 cycle) and featuring bespoke royal-purple 3D Evolution designs (`evoPartCount >= 5`):
+      31. **Evo Baby Dragon (`babydragon`, 2 cycles — Rückenwind-Sturm)**: Every breath creates a `4.5`-tile Tailwind Gust (`+35%` ally speed, `-25%` enemy speed for `2.5s`); purple crest horns, tailwind collar & purple wings.
+      32. **Evo Royal Ghost (`royalghost`, 2 cycles — Geister-Garde)**: Breaking invisibility summons 2 spectral **Ghost Souldiers (`EVO_SOULDIER_DEF`)**; purple crown, amethyst pauldrons & spectral purple broadsword.
+      33. **Evo Royal Hogs (`royalhogs`, 1 cycle — Flug-Schweinchen)**: Start flying with purple winged helmets until first hit/building, crashing down with a `1.8`-tile purple Belly-Flop Splash; purple winged helmets & jet wings.
+      34. **Evo Skeleton Army (`skarmy`, 2 cycles — General-Garde)**: Spawns armored **General Gerry (`EVO_GENERAL_GERRY_DEF`)** in the center; while Gerry lives, fallen Evo Skarmy skeletons fight on for `2.5s` as invincible Ghost Skeletons.
+      35. **Evo Hog Rider (`hogrider`, 2 cycles — Donnerschlag)**: `+10%` HP; every hammer strike unleashes a `2.2`-tile purple Lightning Shockwave (`120` scaled dmg + `0.4s` stun); purple glowing mohawk, amethyst pauldrons & thunder-hammer.
+      36. **Evo Mini P.E.K.K.A (`minipekka`, 2 cycles — Pfannkuchen-Kraft)**: Every hit heals `+12%` max HP & stacks `+10%` bonus damage (up to 5 stacks); magenta visor, purple horns, crystal chest core & amethyst pauldrons.
+      37. **Evo Prince (`prince`, 1 cycle — Lanzen-Durchbruch)**: Charges `35%` faster & Charged Lance hits blast a `2.8`-tile purple shockwave with knockback; purple plumed jousting helm, amethyst horse barding & glowing crystal lance.
+      38. **Evo Fireball (`fireball`, 2 cycles — Meteor-Krater)**: Leaves a `3.0s` blazing purple Meteor Crater (`evoSparkZones`) dealing continuous burn DPS; purple obsidian meteor core & amethyst flame ring.
+      39. **Evo The Log (`thelog`, 2 cycles — Stachel-Walze)**: Rolls `30%` farther (`+25%` dmg) and triggers a `2.4`-tile purple Amethyst Spike-Burst at the end of its roll; purple bands & glowing magenta crystal spikes.
+      40. **Evo Inferno Tower (`infernotower`, 1 cycle — Doppel-Strahl)**: `+10%` HP & fires a simultaneous second split purple Inferno Beam (`65%` power) at a second enemy; amethyst spire collars & twin-ring magenta crystal eye.
+    - Verified with **36/36** automated Playwright + Node ESM syntax tests passing.
 
 ---
 
 ## 5. Open / Next Items
-- **More Card Evolutions (`Weitere Evolutionen`)**: Optional Batch 4 (e.g., Battle Ram, Royal Recruits, Drill, Baby Dragon, Furnace, Ram Rider).
+- **More Card Evolutions (`Weitere Evolutionen`)**: Optional Batch 5 (e.g., Golem, Princess, Electro Wizard, Rocket, Arrows, Sparky, Miner, Giant Skeleton, X-Bow, Bandit).
 - **Draft Mode (`Auswahl-Duell`)**: Pick-1-of-2 draft battles (solo & Online 1v1).
 - **Online 1v1 Multiplayer enhancements (optional)**: Optional TURN relay or Firebase Realtime DB fallback if players hit strict cellular/school NAT firewalls.

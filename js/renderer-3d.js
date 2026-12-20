@@ -1258,17 +1258,21 @@ export class Arena3DRenderer {
                 cyl.rotation.z = Math.PI / 2;
                 cyl.castShadow = true;
                 g.add(cyl);
-                const bandMat = getMat(0x334155, { metalness: 0.8, roughness: 0.35, tex: 'metal' });
+                const bandMat = lg.isEvolved
+                    ? getMat(0x7e22ce, { metalness: 0.78, roughness: 0.25, emissive: 0x6b21a8, emissiveIntensity: 0.75, tex: 'evo' })
+                    : getMat(0x334155, { metalness: 0.8, roughness: 0.35, tex: 'metal' });
                 for (const bx of [-1.2, 1.2]) {
                     const band = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.055, 6, 14), bandMat);
                     band.rotation.y = Math.PI / 2;
                     band.position.x = bx;
                     g.add(band);
                 }
-                const spikeMat = getMat(0xe2e8f0, { metalness: 0.88, roughness: 0.22 });
+                const spikeMat = lg.isEvolved
+                    ? getMat(0xf0abfc, { emissive: 0xd946ef, emissiveIntensity: 1.8, roughness: 0.15 })
+                    : getMat(0xe2e8f0, { metalness: 0.88, roughness: 0.22 });
                 for (let s = -1.45; s <= 1.45; s += 0.58) {
-                    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 5), spikeMat);
-                    sp.position.set(s, 0.5, 0);
+                    const sp = new THREE.Mesh(new THREE.ConeGeometry(lg.isEvolved ? 0.14 : 0.11, lg.isEvolved ? 0.48 : 0.36, 5), spikeMat);
+                    sp.position.set(s, lg.isEvolved ? 0.54 : 0.5, 0);
                     g.add(sp);
                 }
                 return g;

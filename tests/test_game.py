@@ -3643,7 +3643,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["evoCount"], 30)
+            self.assertEqual(res["evoCount"], 40)
             self.assertTrue(res["allEvosMatchCards"])
             self.assertEqual(res["evoSlotCount"], 2)
             self.assertEqual(res["champSlotCount"], 2)
@@ -3838,7 +3838,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalEvos"], 30)
+            self.assertEqual(res["totalEvos"], 40)
             self.assertTrue(res["allBatch2Defined"])
             self.assertTrue(res["evoBuilding3DOk"])
             self.assertGreaterEqual(res["decoyMeshCount"], 14)
@@ -4192,7 +4192,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalEvos"], 30)
+            self.assertEqual(res["totalEvos"], 40)
             self.assertTrue(res["allBatch3Defined"])
             self.assertTrue(res["allCyclesFollowElixirRule"], "All Evos <=4 elixir must need 2 cycles and >=5 elixir must need 1 cycle")
             self.assertTrue(res["evoCannonPreviewOk"], "Evo Cannon barrage preview coordinates failed")
@@ -4207,6 +4207,186 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["evoDartGoblinOk"], "Evo Dart Goblin poison cloud failed")
             self.assertTrue(res["evoInfernoDragonOk"], "Evo Inferno Dragon retained beam heat failed")
             self.assertTrue(res["evoGoblinCageOk"], "Evo Goblin Cage trap & pummel failed")
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_ten_more_card_evolutions_batch_4(self):
+        """Verify Batch 4 (10 more Card Evolutions -> 40 total): elixir-based cycles, bespoke purple 3D designs, and all 10 authentic Evo mechanics."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, EVO_DEFS, EVO_SOULDIER_DEF, EVO_GENERAL_GERRY_DEF } = await import('./js/cards.js');
+                const { buildTroop3D, buildBuilding3D, buildProjectile3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                const byId = (id) => CARD_DEFS.find(c => c.id === id);
+
+                const batch4Ids = [
+                    'babydragon', 'royalghost', 'royalhogs', 'skarmy', 'hogrider',
+                    'minipekka', 'prince', 'fireball', 'thelog', 'infernotower'
+                ];
+                const totalEvos = Object.keys(EVO_DEFS).length;
+                const allBatch4Defined = batch4Ids.every(id => !!EVO_DEFS[id] && !!byId(id));
+                const all40CyclesFollowElixirRule = Object.entries(EVO_DEFS).every(([id, evo]) => {
+                    const c = byId(id);
+                    return c && evo.cycles === (c.cost <= 4 ? 2 : 1);
+                });
+
+                // 1) Verify bespoke purple 3D Evolution designs (>= 5 parts) for all Batch-4 cards + sub-units + Evo Fireball
+                const batch4TroopIds = ['babydragon', 'royalghost', 'royalhogs', 'skarmy', 'hogrider', 'minipekka', 'prince'];
+                const troopEvoParts = {};
+                for (const id of batch4TroopIds) {
+                    const mesh = buildTroop3D({ def: byId(id), team: 'player', isEvolved: true });
+                    troopEvoParts[id] = mesh.userData.evoPartCount || 0;
+                }
+                troopEvoParts['evo_souldier'] = buildTroop3D({ def: EVO_SOULDIER_DEF, team: 'player', isEvolved: true }).userData.evoPartCount || 0;
+                troopEvoParts['evo_general_gerry'] = buildTroop3D({ def: EVO_GENERAL_GERRY_DEF, team: 'player', isEvolved: true }).userData.evoPartCount || 0;
+
+                const inferno3D = buildBuilding3D({ def: byId('infernotower'), team: 'player', isEvolved: true });
+                const infernoEvoParts = inferno3D.userData.evoPartCount || 0;
+                const evoFbProj = buildProjectile3D({ kind: 'fireball', isEvolved: true, team: 'player' });
+                let fbMeshes = 0;
+                if (evoFbProj) evoFbProj.traverse(c => { if (c.isMesh) fbMeshes++; });
+                const allBatch43DDesignsOk =
+                    Object.values(troopEvoParts).every(c => c >= 5) &&
+                    infernoEvoParts >= 5 &&
+                    fbMeshes >= 4;
+
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+
+                // 1. Evo Baby Dragon: Tailwind Gust speeds up allies (+35%) & slows enemies (-25%)
+                g.units = []; g.projectiles = [];
+                const evoBd = g.spawnUnit('player', byId('babydragon'), 9, 20, 11, { isEvolved: true });
+                const allyKnight = g.spawnUnit('player', byId('knight'), 9, 21.5, 11);
+                const enemyGiant = g.spawnUnit('enemy', byId('giant'), 9, 17, 11);
+                g.performAttack(evoBd, enemyGiant);
+                const evoBabyDragonOk = allyKnight.evoTailwindAllyTimer >= 2.0 && enemyGiant.evoTailwindEnemyTimer >= 2.0;
+
+                // 2. Evo Royal Ghost: breaking invisibility summons 2 spectral Ghost Souldiers
+                g.units = []; g.projectiles = [];
+                const evoGhost = g.spawnUnit('player', byId('royalghost'), 9, 20, 11, { isEvolved: true });
+                evoGhost.isHidden = true;
+                const ghostVictim = g.spawnUnit('enemy', byId('knight'), 9, 19, 11);
+                g.performAttack(evoGhost, ghostVictim);
+                const souldiers = g.units.filter(u => u.team === 'player' && u.def.id === 'evo_souldier');
+                const evoRoyalGhostOk = souldiers.length === 2;
+
+                // 3. Evo Royal Hogs: starts flying & crashes down with Belly-Flop Splash when hit
+                g.units = []; g.projectiles = [];
+                const evoHog = g.spawnUnit('player', byId('royalhogs'), 9, 20, 11, { isEvolved: true });
+                const hogNearby = g.spawnUnit('enemy', byId('knight'), 9, 19, 11);
+                const hogNearbyHpBefore = hogNearby.hp;
+                const startedFlying = evoHog.def.flying === true && evoHog.evoFlyingHog === true;
+                g.damageEntity(evoHog, 50);
+                const evoRoyalHogsOk = startedFlying && evoHog.def.flying === false && evoHog.evoFlyingHog === false && hogNearby.hp < hogNearbyHpBefore;
+
+                // 4. Evo Skarmy: spawns General Gerry; fallen Evo skeletons revive as invincible Ghost Skeletons while Gerry lives
+                g.units = []; g.projectiles = [];
+                g.deployCard('player', byId('skarmy'), 9, 22, 11, true);
+                const gerry = g.units.find(u => u.team === 'player' && u.def.id === 'evo_general_gerry');
+                const evoSkelly = g.units.find(u => u.team === 'player' && u.def.id === 'skarmy' && u.isEvolved);
+                let skellyRevived = false;
+                if (evoSkelly) {
+                    g.damageEntity(evoSkelly, 9999);
+                    skellyRevived = evoSkelly.isEvoGhostSkeleton === true && evoSkelly.hp > 0;
+                }
+                const evoSkarmyOk = !!(gerry && skellyRevived);
+
+                // 5. Evo Hog Rider: hammer strike unleashes Lightning Shockwave (splash + stun)
+                g.units = []; g.projectiles = [];
+                const evoHr = g.spawnUnit('player', byId('hogrider'), 9, 20, 11, { isEvolved: true });
+                const hrTarget = g.spawnUnit('enemy', byId('cannon'), 9, 19, 11);
+                const hrDefender = g.spawnUnit('enemy', byId('knight'), 10.2, 20, 11);
+                const hrDefHpBefore = hrDefender.hp;
+                g.performAttack(evoHr, hrTarget);
+                const evoHogRiderOk = hrDefender.hp < hrDefHpBefore && hrDefender.stunTimer >= 0.35;
+
+                // 6. Evo Mini P.E.K.K.A: heals +12% Max HP & stacks Pancake Power on hit
+                g.units = []; g.projectiles = [];
+                const evoMp = g.spawnUnit('player', byId('minipekka'), 9, 20, 11, { isEvolved: true });
+                evoMp.hp = Math.round(evoMp.maxHp * 0.5);
+                const mpHpBefore = evoMp.hp;
+                const mpTarget = g.spawnUnit('enemy', byId('giant'), 9, 19, 11);
+                g.performAttack(evoMp, mpTarget);
+                const evoMiniPekkaOk = evoMp.hp > mpHpBefore && evoMp.evoPancakeStacks === 1;
+
+                // 7. Evo Prince: Charged Lance Hit blasts nearby enemy ground troops with splash + knockback
+                g.units = []; g.projectiles = [];
+                const evoPrince = g.spawnUnit('player', byId('prince'), 9, 20, 11, { isEvolved: true });
+                evoPrince.isCharged = true;
+                const prPrimary = g.spawnUnit('enemy', byId('giant'), 9, 19, 11);
+                const prSide = g.spawnUnit('enemy', byId('knight'), 10.5, 19, 11);
+                const prSideHpBefore = prSide.hp;
+                const prSideYBefore = prSide.gy;
+                g.performAttack(evoPrince, prPrimary);
+                const evoPrinceOk = prSide.hp < prSideHpBefore && prSide.gy < prSideYBefore - 0.8;
+
+                // 8. Evo Fireball: leaves a 3.0s blazing purple Meteor Crater in evoSparkZones
+                g.units = []; g.projectiles = []; g.evoSparkZones = [];
+                g.deployCard('player', byId('fireball'), 9, 14, 11, true);
+                for (let i = 0; i < 30; i++) g.update(0.1);
+                const evoFireballOk = g.evoSparkZones.some(z => z.isCrater === true && z.team === 'player');
+
+                // 9. Evo The Log: rolls farther (>12.5 tiles), +25% dmg & triggers end Amethyst Spike-Burst
+                g.units = []; g.logs = [];
+                g.deployCard('player', byId('thelog'), 9, 22, 11, true);
+                const evoLogObj = g.logs[0];
+                const logExtraDist = evoLogObj && evoLogObj.isEvolved && evoLogObj.distLeft >= 13.0;
+                const endVictim = g.spawnUnit('enemy', byId('knight'), 9, 8.8, 11);
+                endVictim.deployTimer = 5.0;
+                const endVictimHpBefore = endVictim.hp;
+                for (let i = 0; i < 25; i++) g.update(0.1);
+                const evoTheLogOk = !!(logExtraDist && endVictim.hp < endVictimHpBefore);
+
+                // 10. Evo Inferno Tower: simultaneous second split purple Inferno Beam hits a second enemy
+                g.units = []; g.projectiles = [];
+                const evoInf = g.spawnUnit('player', byId('infernotower'), 9, 20, 11, { isEvolved: true });
+                const infT1 = g.spawnUnit('enemy', byId('giant'), 8.5, 17, 11);
+                const infT2 = g.spawnUnit('enemy', byId('knight'), 10.0, 17, 11);
+                const infT1Hp = infT1.hp;
+                const infT2Hp = infT2.hp;
+                g.performAttack(evoInf, infT1);
+                const evoInfernoTowerOk = infT1.hp < infT1Hp && infT2.hp < infT2Hp;
+
+                g.endMatch('player', true);
+
+                return {
+                    totalEvos,
+                    allBatch4Defined,
+                    all40CyclesFollowElixirRule,
+                    troopEvoParts,
+                    infernoEvoParts,
+                    allBatch43DDesignsOk,
+                    evoBabyDragonOk,
+                    evoRoyalGhostOk,
+                    evoRoyalHogsOk,
+                    evoSkarmyOk,
+                    evoHogRiderOk,
+                    evoMiniPekkaOk,
+                    evoPrinceOk,
+                    evoFireballOk,
+                    evoTheLogOk,
+                    evoInfernoTowerOk
+                };
+            }""")
+
+            self.assertEqual(res["totalEvos"], 40)
+            self.assertTrue(res["allBatch4Defined"])
+            self.assertTrue(res["all40CyclesFollowElixirRule"], "All 40 Evos must obey <=4 elixir -> 2 cycles, >=5 elixir -> 1 cycle")
+            self.assertTrue(res["allBatch43DDesignsOk"], f"Batch-4 3D Evo parts: {res['troopEvoParts']} inferno={res['infernoEvoParts']}")
+            self.assertTrue(res["evoBabyDragonOk"], "Evo Baby Dragon Tailwind Gust failed")
+            self.assertTrue(res["evoRoyalGhostOk"], "Evo Royal Ghost Souldier summon failed")
+            self.assertTrue(res["evoRoyalHogsOk"], "Evo Royal Hogs flying + Belly-Flop Crash failed")
+            self.assertTrue(res["evoSkarmyOk"], "Evo Skarmy General Gerry + Ghost Skeletons failed")
+            self.assertTrue(res["evoHogRiderOk"], "Evo Hog Rider Lightning Shockwave failed")
+            self.assertTrue(res["evoMiniPekkaOk"], "Evo Mini P.E.K.K.A Pancake Power failed")
+            self.assertTrue(res["evoPrinceOk"], "Evo Prince Charged Lance Shockwave failed")
+            self.assertTrue(res["evoFireballOk"], "Evo Fireball Meteor Crater failed")
+            self.assertTrue(res["evoTheLogOk"], "Evo The Log extra roll + Spike-Burst failed")
+            self.assertTrue(res["evoInfernoTowerOk"], "Evo Inferno Tower dual split beam failed")
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

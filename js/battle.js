@@ -16,6 +16,8 @@ import {
     EVO_WB_RUNNER_DEF,
     EVO_DECOY_GOBLIN_DEF,
     EVO_LUMBERJACK_GHOST_DEF,
+    EVO_SOULDIER_DEF,
+    EVO_GENERAL_GERRY_DEF,
     EVO_DEFS,
     getEvoDef,
     getEvoCannonBarragePoints,
@@ -669,6 +671,35 @@ export function attachBattleMethods(ClashGame) {
         }
     },
 
+    _triggerEvoRoyalHogCrash(hog) {
+        if (!hog || !hog.evoFlyingHog) return;
+        hog.evoFlyingHog = false;
+        if (hog.def) hog.def.flying = false;
+        const evoRh = getEvoDef('royalhogs') || {};
+        const cRad = evoRh.crashRadius || 1.8;
+        const cDmg = Math.round((evoRh.crashDmg || 155) * this.getStatMultiplier(hog.level || 1));
+        sfx.playSpellImpact('mortar_hit', hog.gx);
+        this.effects.push({
+            type: 'explosion',
+            gx: hog.gx,
+            gy: hog.gy,
+            radius: 0.25,
+            maxRadius: cRad,
+            alpha: 0.95,
+            color: '#c026d3'
+        });
+        for (const enemy of this.units) {
+            if (enemy.team !== hog.team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && Math.hypot(enemy.gx - hog.gx, enemy.gy - hog.gy) <= cRad + enemy.def.radius) {
+                this.damageEntity(enemy, cDmg, hog);
+            }
+        }
+        for (const t of this.towers) {
+            if (!t.destroyed && t.team !== hog.team && Math.hypot(t.gx - hog.gx, t.gy - hog.gy) <= cRad + t.radius) {
+                this.damageEntity(t, Math.round(cDmg * 0.65), hog);
+            }
+        }
+    },
+
     _triggerEvoTeslaPulse(unit) {
         if (!unit || !unit.isEvolved || !unit.def || unit.def.id !== 'tesla') return;
         const evoT = getEvoDef('tesla') || {};
@@ -794,16 +825,22 @@ export function attachBattleMethods(ClashGame) {
 
         if (card.type === 'spell_log') {
             sfx.playCardSpawn(card.id, spawnAudioOpts);
+            const isEvoLog = Boolean(isEvolved && card.id === 'thelog');
+            const evoLog = isEvoLog ? (getEvoDef('thelog') || {}) : null;
+            const logDmgMult = isEvoLog ? (evoLog.dmgMult || 1.25) : 1.0;
             this.logs.push({
                 team,
                 gx,
                 gy,
                 dir: team === 'player' ? -1 : 1,
                 width: card.width || 3.9,
-                distLeft: card.rollDistance || 10.1,
+                distLeft: (card.rollDistance || 10.1) + (isEvoLog ? (evoLog.extraDistance || 3.1) : 0),
                 speed: 7.5,
-                dmg: Math.round(card.dmg * mult),
-                towerDmg: Math.round(card.towerDmg * mult),
+                dmg: Math.round(card.dmg * mult * logDmgMult),
+                towerDmg: Math.round(card.towerDmg * mult * logDmgMult),
+                isEvolved: isEvoLog,
+                burstRadius: isEvoLog ? (evoLog.burstRadius || 2.4) : 0,
+                burstDmg: isEvoLog ? Math.round((evoLog.burstDmg || 145) * mult) : 0,
                 hitIds: new Set()
             });
             return;
@@ -814,10 +851,13 @@ export function attachBattleMethods(ClashGame) {
             const king = this.towers.find(t => t.team === team && t.kind === 'king');
             const isRocket = card.id === 'rocket';
             const isArrows = card.id === 'arrows';
+            const isEvoFireball = Boolean(isEvolved && card.id === 'fireball');
             this.projectiles.push({
                 kind: 'fireball',
                 isRocket,
                 isArrows,
+                isEvolved: isEvoFireball,
+                level,
                 team,
                 x: king.gx,
                 y: king.gy,
@@ -829,7 +869,7 @@ export function attachBattleMethods(ClashGame) {
                 dmg: Math.round(card.dmg * mult),
                 towerDmg: Math.round(card.towerDmg * mult),
                 radius: card.radius,
-                color: card.color || '#f97316'
+                color: isEvoFireball ? '#c026d3' : (card.color || '#f97316')
             });
             return;
         }
@@ -1296,6 +1336,16 @@ export function attachBattleMethods(ClashGame) {
                 });
             }
         }
+        // Evo Skeleton Army: spawns armored General Gerry in the center to rally Ghost Skeletons!
+        if (isEvolved && card.id === 'skarmy') {
+            const gerry = this.spawnUnit(team, EVO_GENERAL_GERRY_DEF, gx, gy, level, { isEvolved: true });
+            if (gerry) {
+                this.effects.push({ type: 'ring', gx, gy, radius: 0.2, maxRadius: 1.8, alpha: 0.95, color: '#c026d3' });
+                if (typeof this.spawnFloatingText === 'function') {
+                    this.spawnFloatingText(gx, gy - 0.9, '💀 GENERAL GERRY!', '#f0abfc');
+                }
+            }
+        }
     },
 
     spawnUnit(team, baseDef, gx, gy, level = 1, opts = {}) {
@@ -1304,8 +1354,10 @@ export function attachBattleMethods(ClashGame) {
         const mult = this.getStatMultiplier(level);
         const hpBonusMult = (evoDef && evoDef.hpMult) ? evoDef.hpMult : 1.0;
         const evoShieldScaled = (evoDef && evoDef.evoShieldHp) ? Math.round(evoDef.evoShieldHp * mult) : 0;
+        const isEvoFlyingHog = Boolean(isEvolved && baseDef.id === 'royalhogs');
         const scaledDef = {
             ...baseDef,
+            flying: isEvoFlyingHog ? true : Boolean(baseDef.flying),
             hp: Math.round((baseDef.hp || 100) * mult * hpBonusMult),
             dmg: Math.round((baseDef.dmg || 0) * mult),
             hitSpeed: Number(((baseDef.hitSpeed || 1.0) * ((evoDef && evoDef.hitSpeedMult) ? evoDef.hitSpeedMult : 1.0)).toFixed(2)),
@@ -1336,6 +1388,11 @@ export function attachBattleMethods(ClashGame) {
             evoTrappedUnit: null,
             evoTrappedBy: null,
             evoTrapTick: 0,
+            evoFlyingHog: isEvoFlyingHog,
+            evoPancakeStacks: 0,
+            evoTailwindAllyTimer: 0,
+            evoTailwindEnemyTimer: 0,
+            isEvoGhostSkeleton: false,
             isMoving: false,
             def: scaledDef,
             gx,
@@ -2394,6 +2451,33 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
             if (lg.distLeft <= 0 || lg.gy < 0.5 || lg.gy > GRID_H - 0.5) {
+                if (lg.isEvolved && lg.burstDmg > 0) {
+                    const bRad = lg.burstRadius || 2.4;
+                    sfx.playSpellImpact('mortar_hit', lg.gx);
+                    this.effects.push({
+                        type: 'explosion',
+                        gx: lg.gx,
+                        gy: lg.gy,
+                        radius: 0.3,
+                        maxRadius: bRad,
+                        alpha: 0.95,
+                        color: '#c026d3'
+                    });
+                    for (const u of this.units) {
+                        if (u.team !== lg.team && u.hp > 0 && !u.def.flying && Math.hypot(u.gx - lg.gx, u.gy - lg.gy) <= bRad + u.def.radius) {
+                            this.damageEntity(u, lg.burstDmg);
+                            if (u.def.type !== 'building') {
+                                u.gy = Math.max(1.0, Math.min(GRID_H - 1.0, u.gy + lg.dir * 1.1));
+                                u.stunTimer = Math.max(u.stunTimer, 0.25);
+                            }
+                        }
+                    }
+                    for (const t of this.towers) {
+                        if (!t.destroyed && t.team !== lg.team && Math.hypot(t.gx - lg.gx, t.gy - lg.gy) <= bRad + t.radius) {
+                            this.damageEntity(t, Math.round(lg.burstDmg * 0.4));
+                        }
+                    }
+                }
                 this.logs.splice(i, 1);
             }
         }
@@ -2978,7 +3062,10 @@ export function attachBattleMethods(ClashGame) {
             }
 
             if (u.evoRageTimer > 0) u.evoRageTimer = Math.max(0, u.evoRageTimer - dt);
-            const speedMult = (u.snareTimer > 0 ? 0.25 : 1.0) * (u.slowTimer > 0 ? 0.65 : 1.0) * ((isRaged(u.team, u.gx, u.gy) || u.bkPermanentRage || u.evoRageTimer > 0) ? 1.35 : 1.0);
+            if (u.evoTailwindAllyTimer > 0) u.evoTailwindAllyTimer = Math.max(0, u.evoTailwindAllyTimer - dt);
+            if (u.evoTailwindEnemyTimer > 0) u.evoTailwindEnemyTimer = Math.max(0, u.evoTailwindEnemyTimer - dt);
+            const tailwindMult = (u.evoTailwindAllyTimer > 0 ? 1.35 : 1.0) * (u.evoTailwindEnemyTimer > 0 ? 0.75 : 1.0);
+            const speedMult = (u.snareTimer > 0 ? 0.25 : 1.0) * (u.slowTimer > 0 ? 0.65 : 1.0) * ((isRaged(u.team, u.gx, u.gy) || u.bkPermanentRage || u.evoRageTimer > 0) ? 1.35 : 1.0) * tailwindMult;
             const lpRampMult = u.def.rampFireRate ? (1.0 + Math.min(2, u.lpRampStacks || 0) * 0.7) : 1.0;
             const atkSpeedMult = speedMult * (u.cloakTimer > 0 ? (u.def.abilitySpeedMult || 2.8) : 1.0) * lpRampMult;
             u.cooldown -= dt * atkSpeedMult;
@@ -3385,7 +3472,8 @@ export function attachBattleMethods(ClashGame) {
 
                 if (u.def.canCharge && !u.isCharged) {
                     u.chargeDist = (u.chargeDist || 0) + Math.hypot(u.gx - prevX, u.gy - prevY);
-                    if (u.chargeDist >= 3.0) {
+                    const reqChargeDist = (u.isEvolved && u.def.id === 'prince') ? (3.0 / 1.35) : 3.0;
+                    if (u.chargeDist >= reqChargeDist) {
                         u.isCharged = true;
                     }
                 }
@@ -3810,7 +3898,7 @@ export function attachBattleMethods(ClashGame) {
                         radius: 0.3,
                         maxRadius: p.radius,
                         alpha: 1,
-                        color: p.isArrows ? '#38bdf8' : (p.isRocket ? '#ef4444' : '#f97316')
+                        color: p.isArrows ? '#38bdf8' : (p.isRocket ? '#ef4444' : (p.isEvolved ? '#c026d3' : '#f97316'))
                     });
                     for (const u of this.units) {
                         if (u.team !== p.team && Math.hypot(u.gx - tx, u.gy - ty) <= p.radius + u.def.radius) {
@@ -3821,6 +3909,34 @@ export function attachBattleMethods(ClashGame) {
                         if (!t.destroyed && t.team !== p.team && Math.hypot(t.gx - tx, t.gy - ty) <= p.radius + t.radius) {
                             this.damageEntity(t, p.towerDmg);
                         }
+                    }
+                    // Evo Fireball: leaves a 3.0s blazing purple Meteor Crater dealing continuous burn DPS!
+                    if (p.isEvolved && !p.isRocket && !p.isArrows) {
+                        const evoFb = getEvoDef('fireball') || {};
+                        const fbMult = this.getStatMultiplier(p.level || 1);
+                        const cDur = evoFb.craterDuration || 3.0;
+                        if (!Array.isArray(this.evoSparkZones)) this.evoSparkZones = [];
+                        this.evoSparkZones.push({
+                            team: p.team,
+                            gx: tx,
+                            gy: ty,
+                            radius: evoFb.craterRadius || 2.6,
+                            timer: cDur,
+                            maxTimer: cDur,
+                            tickTimer: 0.1,
+                            dps: Math.round((evoFb.craterDps || 110) * fbMult),
+                            towerDps: Math.round((evoFb.craterDps || 110) * 0.35 * fbMult),
+                            isCrater: true
+                        });
+                        this.effects.push({
+                            type: 'ring',
+                            gx: tx,
+                            gy: ty,
+                            radius: 0.35,
+                            maxRadius: evoFb.craterRadius || 2.6,
+                            alpha: 1,
+                            color: '#e879f9'
+                        });
                     }
                     if (p.isRocket) {
                         this.effects.push({
@@ -4174,7 +4290,36 @@ export function attachBattleMethods(ClashGame) {
         // Inferno Tower, Inferno Dragon & Mighty Miner authentic 3-stage ramping heat damage!
         if (u.def.id === 'infernotower' || u.def.id === 'infernodragon' || u.def.isInferno) {
             const rampMult = u.beamTime >= 4.0 ? 9.5 : (u.beamTime >= 2.0 ? 3.0 : 1.0);
-            this.damageEntity(target, Math.round(u.def.dmg * rampMult), u);
+            const primaryBeamDmg = Math.round(u.def.dmg * rampMult);
+            this.damageEntity(target, primaryBeamDmg, u);
+            // Evo Inferno Tower: fires a second split purple Inferno Beam at a nearby second enemy (65% power)!
+            if (u.isEvolved && u.def.id === 'infernotower') {
+                const evoIt = getEvoDef('infernotower') || {};
+                let secondTarget = null;
+                let bestD = (u.def.range || 6.0) + 0.5;
+                for (const enemy of this.units) {
+                    if (enemy !== target && enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden) {
+                        const ed = Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) - enemy.def.radius - u.def.radius;
+                        if (ed <= bestD) {
+                            bestD = ed;
+                            secondTarget = enemy;
+                        }
+                    }
+                }
+                if (secondTarget) {
+                    const splitDmg = Math.round(primaryBeamDmg * (evoIt.splitBeamMult || 0.65));
+                    this.damageEntity(secondTarget, splitDmg, u);
+                    this.effects.push({
+                        type: 'lightning',
+                        x1: u.gx,
+                        y1: u.gy,
+                        x2: secondTarget.gx,
+                        y2: secondTarget.gy,
+                        alpha: 0.92,
+                        color: '#e879f9'
+                    });
+                }
+            }
             return;
         }
 
@@ -4698,8 +4843,34 @@ export function attachBattleMethods(ClashGame) {
                 stunOnHit: u.def.stunOnHit || 0,
                 slowOnHit: u.def.slowOnHit || 0,
                 curseOnHit: u.def.curseDuration || 0,
-                color: (isEvoPowerArcher || isEvoBomber) ? '#e879f9' : (u.def.projColor || '#fff')
+                color: (isEvoPowerArcher || isEvoBomber || (u.isEvolved && u.def.id === 'babydragon')) ? '#e879f9' : (u.def.projColor || '#fff')
             });
+
+            // Evo Baby Dragon: Tailwind Gust speeds up nearby allies (+35%) and slows nearby enemies (-25%) for 2.5s!
+            if (u.isEvolved && u.def.id === 'babydragon') {
+                const evoBd = getEvoDef('babydragon') || {};
+                const wRad = evoBd.windRadius || 4.5;
+                const wDur = evoBd.windDuration || 2.5;
+                this.effects.push({
+                    type: 'ring',
+                    gx: u.gx,
+                    gy: u.gy,
+                    radius: 0.4,
+                    maxRadius: wRad,
+                    alpha: 0.85,
+                    color: '#c084fc'
+                });
+                for (const other of this.units) {
+                    if (other.hp <= 0 || other.def.type === 'building') continue;
+                    if (Math.hypot(other.gx - u.gx, other.gy - u.gy) <= wRad) {
+                        if (other.team === u.team) {
+                            other.evoTailwindAllyTimer = Math.max(other.evoTailwindAllyTimer || 0, wDur);
+                        } else {
+                            other.evoTailwindEnemyTimer = Math.max(other.evoTailwindEnemyTimer || 0, wDur);
+                        }
+                    }
+                }
+            }
 
             if (secondTarget) {
                 this.projectiles.push({
@@ -4724,9 +4895,22 @@ export function attachBattleMethods(ClashGame) {
                 });
             }
         } else if (u.def.meleeSplashRadius) {
+            const wasHiddenAmbush = Boolean(u.def.stealthWhenIdle && u.isHidden);
             if (u.def.stealthWhenIdle) {
                 u.isHidden = false;
                 u.stealthDelay = 1.8;
+            }
+            // Evo Royal Ghost: breaking invisibility summons 2 spectral Ghost Souldiers!
+            if (wasHiddenAmbush && u.isEvolved && u.def.id === 'royalghost') {
+                const evoRg = getEvoDef('royalghost') || {};
+                const sCount = evoRg.souldierCount || 2;
+                for (let s = 0; s < sCount; s++) {
+                    const ox = (s === 0 ? -0.65 : 0.65);
+                    const sx = Math.max(0.8, Math.min(GRID_W - 0.8, u.gx + ox));
+                    const souldier = this.spawnUnit(u.team, EVO_SOULDIER_DEF, sx, u.gy, u.level || 1, { isEvolved: true });
+                    if (souldier) souldier.deployTimer = 0.15;
+                }
+                this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.25, maxRadius: 1.9, alpha: 0.95, color: '#c084fc' });
             }
             const isChargeHit = Boolean(u.def.canCharge && u.isCharged);
             const splashDmg = isChargeHit ? Math.round(u.def.dmg * 2) : u.def.dmg;
@@ -4840,7 +5024,64 @@ export function attachBattleMethods(ClashGame) {
                     });
                 }
             }
+            // Evo Mini P.E.K.K.A: Pancake Power boosts damage by +10% per stack (up to 5 stacks)!
+            if (u.isEvolved && u.def.id === 'minipekka') {
+                const evoMp = getEvoDef('minipekka') || {};
+                const stacks = u.evoPancakeStacks || 0;
+                if (stacks > 0) {
+                    finalMeleeDmg = Math.round(finalMeleeDmg * (1 + stacks * (evoMp.dmgStackPct || 0.1)));
+                }
+            }
             this.damageEntity(target, finalMeleeDmg, u);
+
+            // Evo Mini P.E.K.K.A: heals +12% Max HP & gains +1 Pancake Power stack on every hit!
+            if (u.isEvolved && u.def.id === 'minipekka' && u.hp > 0) {
+                const evoMp = getEvoDef('minipekka') || {};
+                const healAmt = Math.round(u.maxHp * (evoMp.healPct || 0.12));
+                u.hp = Math.min(u.maxHp, u.hp + healAmt);
+                u.evoPancakeStacks = Math.min(evoMp.maxStacks || 5, (u.evoPancakeStacks || 0) + 1);
+                this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.18, maxRadius: 1.1, alpha: 0.9, color: '#e879f9' });
+            }
+
+            // Evo Royal Hogs: crashing down from flight unleashes a purple Belly-Flop Splash!
+            if (u.evoFlyingHog) {
+                this._triggerEvoRoyalHogCrash(u);
+            }
+
+            // Evo Hog Rider: every hammer strike unleashes a purple Lightning Shockwave (splash dmg + 0.4s stun)!
+            if (u.isEvolved && u.def.id === 'hogrider') {
+                const evoHr = getEvoDef('hogrider') || {};
+                const sRad = evoHr.shockRadius || 2.2;
+                const sDmg = Math.round((evoHr.shockDmg || 120) * this.getStatMultiplier(u.level || 1));
+                const sStun = evoHr.shockStun || 0.4;
+                sfx.playZap(u.gx);
+                this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.25, maxRadius: sRad, alpha: 0.95, color: '#e879f9' });
+                for (const enemy of this.units) {
+                    if (enemy !== target && enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) <= sRad + enemy.def.radius) {
+                        this.damageEntity(enemy, sDmg, u);
+                        enemy.stunTimer = Math.max(enemy.stunTimer || 0, sStun);
+                    }
+                }
+            }
+
+            // Evo Prince: Charged Lance Hit unleashes a 2.8-tile purple Shockwave blast with knockback!
+            if (isChargeHit && u.isEvolved && u.def.id === 'prince') {
+                const evoPr = getEvoDef('prince') || {};
+                const cRad = evoPr.coneRadius || 2.8;
+                this.effects.push({ type: 'explosion', gx: target.gx, gy: target.gy, radius: 0.3, maxRadius: cRad, alpha: 0.95, color: '#c026d3' });
+                for (const enemy of this.units) {
+                    if (enemy !== target && enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying) {
+                        const ed = Math.hypot(enemy.gx - target.gx, enemy.gy - target.gy);
+                        if (ed <= cRad + enemy.def.radius) {
+                            this.damageEntity(enemy, finalMeleeDmg, u);
+                            if (enemy.hp > 0 && enemy.def.type !== 'building' && (enemy.def.mass || 2) < 9) {
+                                const pushDir = u.team === 'player' ? -1 : 1;
+                                enemy.gy = Math.max(1.0, Math.min(GRID_H - 1.0, enemy.gy + pushDir * 1.4));
+                            }
+                        }
+                    }
+                }
+            }
 
             // Evo Skeletons: Multiplying Skeletons — every melee hit clones a new Evo Skeleton (up to 8 per team)!
             if (u.isEvolved && u.def.id === 'skeletons') {
@@ -5047,8 +5288,28 @@ export function attachBattleMethods(ClashGame) {
             return;
         }
 
+        // Evo Royal Hogs: taking damage while airborne crashes them down with a purple Belly-Flop Splash!
+        if (target.evoFlyingHog && amount > 0) {
+            this._triggerEvoRoyalHogCrash(target);
+        }
+
         target.hp -= amount;
         if (target.hp <= 0) {
+            // Evo Skeleton Army: while friendly General Gerry is alive, fallen Evo Skarmy skeletons rise as invincible Ghost Skeletons for 2.5s!
+            if (target.isEvolved && target.def && target.def.id === 'skarmy' && !target.isEvoGhostSkeleton) {
+                const gerryAlive = this.units.some(g => g.team === target.team && g.hp > 0 && g.def && g.def.isSkarmyGeneral);
+                if (gerryAlive) {
+                    const evoSk = getEvoDef('skarmy') || {};
+                    target.isEvoGhostSkeleton = true;
+                    target.def.isInvulnerableGhost = true;
+                    target.hp = 99999;
+                    target.maxHp = 99999;
+                    target.lifetime = evoSk.ghostDuration || 2.5;
+                    target.maxLifetime = target.lifetime;
+                    this.effects.push({ type: 'ring', gx: target.gx, gy: target.gy, radius: 0.15, maxRadius: 0.9, alpha: 0.95, color: '#c084fc' });
+                    return;
+                }
+            }
             target.hp = 0;
             sfx.playUnitDeath(target.def ? target.def.id : '', target.gx);
 

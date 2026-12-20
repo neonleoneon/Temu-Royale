@@ -1161,6 +1161,20 @@ export const CARD_AUDIO_PROFILES = {
             sfx.playChime('D5', '16n', -9);
             cue(60, () => sfx.playWhoosh('16n', 2200, -10));
         }
+    },
+    evo_souldier: {
+        attackStyle: 'sword',
+        playSpawn(sfx) {
+            sfx.playChime('E5', '16n', -10);
+            cue(45, () => sfx.playWhoosh('16n', 2400, -12));
+        }
+    },
+    evo_general_gerry: {
+        attackStyle: 'sword',
+        playSpawn(sfx) {
+            sfx.playBrass('C4', '8n', -8);
+            cue(70, () => sfx.playChime('G5', '16n', -9));
+        }
     }
 };
 

@@ -2533,6 +2533,112 @@ export const EVO_DEFS = {
         trapRange: 3.0,
         trapDps: 165,
         desc: 'Zieht die nächste gegnerische Bodentruppe (3 Felder) in den Käfig & verprügelt sie darin!'
+    },
+    babydragon: {
+        cardId: 'babydragon',
+        name: 'Evo-Drachenbaby',
+        title: 'Rückenwind-Sturm',
+        icon: '🐉',
+        cycles: 2,
+        windRadius: 4.5,
+        windDuration: 2.5,
+        allySpeedMult: 1.35,
+        enemySpeedMult: 0.75,
+        desc: 'Jeder Feueratem erzeugt einen Rückenwind-Sturm (+35% Tempo für Verbündete, -25% für Gegner)!'
+    },
+    royalghost: {
+        cardId: 'royalghost',
+        name: 'Evo-Königsgeist',
+        title: 'Geister-Garde',
+        icon: '👻',
+        cycles: 2,
+        souldierCount: 2,
+        desc: 'Beschwört beim ersten Überraschungshieb aus der Unsichtbarkeit 2 spektrale Geister-Soldaten!'
+    },
+    royalhogs: {
+        cardId: 'royalhogs',
+        name: 'Evo-Königsschweinchen',
+        title: 'Flug-Schweinchen',
+        icon: '🐗',
+        cycles: 1,
+        crashRadius: 1.8,
+        crashDmg: 155,
+        desc: 'Starten fliegend mit lila Flügelhelmen und landen beim ersten Treffer/Gebäude mit Flächen-Bauchplatscher!'
+    },
+    skarmy: {
+        cardId: 'skarmy',
+        name: 'Evo-Skelettarmee',
+        title: 'General-Garde',
+        icon: '💀',
+        cycles: 2,
+        ghostDuration: 2.5,
+        desc: 'General Gerry führt die Armee an: Solange er lebt, kämpfen gefallene Skelette 2,5 Sek. als Geister weiter!'
+    },
+    hogrider: {
+        cardId: 'hogrider',
+        name: 'Evo-Schweinereiter',
+        title: 'Donnerschlag',
+        icon: '🔨',
+        cycles: 2,
+        hpMult: 1.1,
+        shockRadius: 2.2,
+        shockDmg: 120,
+        shockStun: 0.4,
+        desc: '+10% HP & jeder Hammerschlag entfesselt eine lila Donnerschockwelle (Flächenschaden + 0,4s Betäubung)!'
+    },
+    minipekka: {
+        cardId: 'minipekka',
+        name: 'Evo-Mini-P.E.K.K.A',
+        title: 'Pfannkuchen-Kraft',
+        icon: '🥞',
+        cycles: 2,
+        healPct: 0.12,
+        dmgStackPct: 0.1,
+        maxStacks: 5,
+        desc: 'Heilt +12% Max-HP bei jedem Treffer und stapelt +10% Bonusschaden (bis zu 5× Pfannkuchen-Power)!'
+    },
+    prince: {
+        cardId: 'prince',
+        name: 'Evo-Prinz',
+        title: 'Lanzen-Durchbruch',
+        icon: '🏇',
+        cycles: 1,
+        chargeSpeedBonus: 1.35,
+        coneRadius: 2.8,
+        desc: 'Lädt 35% schneller auf & sein Sturmangriff sprengt alle Gegner im 2,8-Felder-Radius mit Rückstoß!'
+    },
+    fireball: {
+        cardId: 'fireball',
+        name: 'Evo-Feuerball',
+        title: 'Meteor-Krater',
+        icon: '☄️',
+        cycles: 2,
+        craterRadius: 2.6,
+        craterDuration: 3.0,
+        craterDps: 110,
+        desc: 'Hinterlässt einen 3 Sek. glühenden lila Meteor-Krater mit kontinuierlichem Brandschaden!'
+    },
+    thelog: {
+        cardId: 'thelog',
+        name: 'Evo-Kampfholz',
+        title: 'Stachel-Walze',
+        icon: '🪵',
+        cycles: 2,
+        dmgMult: 1.25,
+        extraDistance: 3.1,
+        burstRadius: 2.4,
+        burstDmg: 145,
+        desc: 'Rollt 30% weiter (+25% Schaden) und sprengt am Ende eine lila Amethyst-Stachelwelle!'
+    },
+    infernotower: {
+        cardId: 'infernotower',
+        name: 'Evo-Infernoturm',
+        title: 'Doppel-Strahl',
+        icon: '🌋',
+        cycles: 1,
+        hpMult: 1.1,
+        splitBeamMult: 0.65,
+        desc: '+10% HP & feuert gleichzeitig einen zweiten lila Inferno-Strahl (65% Kraft) auf ein zweites Ziel!'
     }
 };
 
@@ -2608,6 +2714,50 @@ export const EVO_LUMBERJACK_GHOST_DEF = {
     isEvoUnit: true,
     isInvulnerableGhost: true,
     lifetime: 4.5,
+    splash: 0
+};
+
+export const EVO_SOULDIER_DEF = {
+    id: 'evo_souldier',
+    name: 'Geister-Soldat',
+    icon: '👻',
+    rarity: 'legendary',
+    type: 'troop',
+    color: '#c084fc',
+    deployTime: 0,
+    hp: 195,
+    dmg: 135,
+    hitSpeed: 1.1,
+    speed: 2.4,
+    range: 1.0,
+    radius: 0.34,
+    mass: 2,
+    flying: false,
+    targetType: 'ground',
+    isEvoUnit: true,
+    splash: 0
+};
+
+export const EVO_GENERAL_GERRY_DEF = {
+    id: 'evo_general_gerry',
+    name: 'General Gerry',
+    icon: '💀',
+    rarity: 'epic',
+    type: 'troop',
+    color: '#a855f7',
+    deployTime: 0.4,
+    hp: 340,
+    shieldHp: 240,
+    dmg: 110,
+    hitSpeed: 1.0,
+    speed: 2.2,
+    range: 0.95,
+    radius: 0.38,
+    mass: 3,
+    flying: false,
+    targetType: 'ground',
+    isEvoUnit: true,
+    isSkarmyGeneral: true,
     splash: 0
 };
 
