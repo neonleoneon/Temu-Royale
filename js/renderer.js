@@ -3074,7 +3074,7 @@ export function attachRendererMethods(ClashGame) {
             if (u.hasEvoFireShield && u.shieldHp > 0) {
                 drawProjectedRing(u.gx, u.gy, (u.def.radius || 0.45) * 2.35, 'rgba(249, 115, 22, 0.18)', '#f0abfc', true);
             }
-            const elev = u.def.flying ? 3.55 : (u.def.type === 'building' ? 2.55 : (u.isJumping ? 4.8 : Math.max(1.85, (u.def.radius || 0.42) * 3.5)));
+            const elev = u.def.flying ? 3.95 : (u.def.type === 'building' ? 2.55 : (u.isJumping ? 5.15 : Math.max(2.25, (u.def.radius || 0.42) * 4.35)));
             const pt = r3d.projectToScreen(u.gx, u.gy, elev);
             if (!pt) continue;
 

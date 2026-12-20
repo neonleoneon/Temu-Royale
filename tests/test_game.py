@@ -4603,6 +4603,77 @@ class CrownArenaTests(unittest.TestCase):
             if owns:
                 ctx.close()
 
+    def test_active_defensive_bot_ai_and_larger_3d_units(self):
+        """Verify Bot AI proactively pushes when player is idle, reacts quickly defensively, and 3D troops scale to 1.28x."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS } = await import('./js/cards.js');
+                const byId = id => CARD_DEFS.find(c => c.id === id);
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                g.startMatch('solo');
+                g.units = [];
+                g.projectiles = [];
+
+                // 1. Active Bot AI when player does nothing (even with medium troops, no win-con!)
+                g.aiHand = [byId('knight'), byId('musketeer'), byId('archers'), byId('valkyrie')];
+                g.aiElixir = 7.0;
+                const proactiveDecision = g.decideBotPlay();
+                const proactiveActiveOk = Boolean(proactiveDecision && proactiveDecision.card);
+
+                // 2. Defensive Bot AI: detects approaching win-con before river and accelerates reaction timer
+                g.units = [];
+                const hog = g.spawnUnit('player', byId('hogrider'), 4.5, 19.5, 11);
+                hog.deployTimer = 0;
+                g.aiHand = [byId('cannon'), byId('fireball'), byId('zap'), byId('archers')];
+                g.aiElixir = 5.0;
+                const earlyDefense = g.decideBotPlay();
+                const earlyDefenseOk = Boolean(earlyDefense && earlyDefense.card.id === 'cannon' && earlyDefense.reason === 'center_building_pull');
+
+                // Defensive urgency timer speed-up when player unit crosses near river
+                hog.gy = 15.0;
+                g.aiTimer = 1.0;
+                g.updateAI(0.2); // With 2.15x urgency speed, aiTimer drops by 0.43 -> <= 0.60
+                const urgencyBoostOk = g.aiTimer <= 0.60;
+
+                // 3. 3D Unit Visual Scale (1.28x for troops, 1.0x for buildings)
+                let troopScale = null;
+                let buildingScale = null;
+                if (g.renderer3D && g.use3D) {
+                    g.units = [];
+                    const kn = g.spawnUnit('player', byId('knight'), 9, 22, 11);
+                    const cn = g.spawnUnit('player', byId('cannon'), 9, 24, 11);
+                    g.renderer3D.render(g, 0.016);
+                    const knMesh = g.renderer3D.unitMeshes.get(kn.uid);
+                    const cnMesh = g.renderer3D.unitMeshes.get(cn.uid);
+                    troopScale = knMesh ? knMesh.scale.x : null;
+                    buildingScale = cnMesh ? cnMesh.scale.x : null;
+                }
+
+                g.endMatch('player', true);
+                return {
+                    proactiveActiveOk,
+                    proactiveReason: proactiveDecision ? proactiveDecision.reason : null,
+                    earlyDefenseOk,
+                    earlyDefenseReason: earlyDefense ? earlyDefense.reason : null,
+                    urgencyBoostOk,
+                    troopScale,
+                    buildingScale
+                };
+            }""")
+
+            self.assertTrue(res["proactiveActiveOk"], f"Bot stayed passive when player did nothing! reason={res['proactiveReason']}")
+            self.assertTrue(res["earlyDefenseOk"], f"Bot failed early defensive center pull! reason={res['earlyDefenseReason']}")
+            self.assertTrue(res["urgencyBoostOk"], "Bot did not accelerate aiTimer under urgent threat")
+            if res["troopScale"] is not None:
+                self.assertGreaterEqual(res["troopScale"], 1.25, f"Expected 3D troop scale >= 1.25, got {res['troopScale']}")
+                self.assertAlmostEqual(res["buildingScale"], 1.0, places=2)
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

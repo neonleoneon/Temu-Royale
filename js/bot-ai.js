@@ -244,43 +244,43 @@ export function getBotSkillProfile(trophies = 0, matchMode = 'solo') {
     }
     if (t < 400) {
         return {
-            skill: 0.4,
-            reactionMin: 1.55,
-            reactionMax: 2.65,
+            skill: 0.45,
+            reactionMin: 1.15,
+            reactionMax: 1.95,
             canKite: false,
             canCenterPull: true,
             canPunishOppositeLane: false,
             canKingActivate: false,
             canSpellFinish: true,
             canTankAndSpank: false,
-            mistakeRate: 0.22
+            mistakeRate: 0.18
         };
     }
     if (t < 1400) {
         return {
-            skill: 0.72,
-            reactionMin: 1.05,
-            reactionMax: 1.85,
+            skill: 0.75,
+            reactionMin: 0.78,
+            reactionMax: 1.42,
             canKite: true,
             canCenterPull: true,
             canPunishOppositeLane: true,
             canKingActivate: false,
             canSpellFinish: true,
             canTankAndSpank: true,
-            mistakeRate: 0.10
+            mistakeRate: 0.08
         };
     }
     return {
-        skill: 0.95,
-        reactionMin: 0.65,
-        reactionMax: 1.25,
+        skill: 0.96,
+        reactionMin: 0.48,
+        reactionMax: 0.95,
         canKite: true,
         canCenterPull: true,
         canPunishOppositeLane: true,
         canKingActivate: true,
         canSpellFinish: true,
         canTankAndSpank: true,
-        mistakeRate: 0.03
+        mistakeRate: 0.02
     };
 }
 
@@ -431,7 +431,7 @@ export function decideBotPlay(game) {
     if (affordable.length === 0) return null;
 
     const skillProfile = getBotSkillProfile(game.trophies, game.matchMode);
-    const playerUnits = game.units.filter(u => u.team === 'player' && u.hp > 0);
+    const playerUnits = game.units.filter(u => u.team === 'player' && u.hp > 0 && !u.isHidden);
     const botUnits = game.units.filter(u => u.team === 'enemy' && u.hp > 0);
     const playerTowers = game.towers.filter(t => t.team === 'player' && !t.destroyed);
     const botTowers = game.towers.filter(t => t.team === 'enemy' && !t.destroyed);
@@ -479,11 +479,12 @@ export function decideBotPlay(game) {
     }
 
     // =========================================================================
-    // 3. DEFENSIVE THREAT ANALYSIS (Player units crossing river or on bot side)
+    // 3. DEFENSIVE THREAT ANALYSIS (Player units approaching/crossing river or on bot side)
     // =========================================================================
     const threats = playerUnits.filter(u =>
-        u.gy < RIVER_Y + 3.2 ||
-        (u.def.range >= 6.5 && u.gy < RIVER_Y + 6.0) // X-Bow / Mortar / Princess at bridge
+        u.gy < RIVER_Y + 4.5 ||
+        (isWinConUnit(u) && u.gy < RIVER_Y + 6.5) ||
+        (u.def.range >= 6.5 && u.gy < RIVER_Y + 6.5) // X-Bow / Mortar / Princess at bridge
     );
 
     if (threats.length > 0) {
@@ -830,11 +831,16 @@ export function decideBotPlay(game) {
     }
 
     // =========================================================================
-    // 7. PROACTIVE MACRO PLAY (Avoid leaking elixir at 9+ & initiate attacks)
+    // 7. PROACTIVE MACRO PLAY (Actively pressure when player is idle & never leak!)
     // =========================================================================
-    // Patient elixir banking: don't spam cards at low elixir when arena is calm
-    const elixirThreshold = game.timeLeft <= 60 || game.overtime ? 7.2 : 8.4;
-    if (game.aiElixir < elixirThreshold && Math.random() < 0.72) {
+    const botHasActivePush = botUnits.some(u => u.def.type !== 'building');
+    const arenaIsQuiet = playerUnits.length === 0 && !botHasActivePush;
+    const elixirThreshold = (game.timeLeft <= 60 || game.overtime)
+        ? 5.5
+        : (arenaIsQuiet ? 6.0 : (botHasActivePush ? 7.2 : 6.4));
+
+    // Only hold elixir briefly at lower elixir; never stay passive at >= 7.5 elixir or on an empty board >= 6.5!
+    if (game.aiElixir < elixirThreshold && !(arenaIsQuiet && game.aiElixir >= 6.5) && Math.random() < 0.35) {
         return null;
     }
 
@@ -843,7 +849,7 @@ export function decideBotPlay(game) {
     const targetTower = game.towers.find(t => t.id === (lane === 'left' ? 'p_left' : 'p_right')) || playerTowers[0];
 
     // 7a. Heavy Beatdown Tank BEHIND King Tower! (Gives time to build elixir for support)
-    if (game.aiElixir >= 8.2) {
+    if (game.aiElixir >= 7.0) {
         const backTanks = affordable.filter(i =>
             HEAVY_TANKS.has(i.card.id) && i.card.id !== 'royalgiant'
         );
@@ -856,7 +862,7 @@ export function decideBotPlay(game) {
 
     // 7b. Siege Building (X-Bow / Mortar) at the bridge when lane is clear!
     const siegeItem = affordable.find(i => SIEGE_BUILDINGS.has(i.card.id));
-    if (siegeItem && game.aiElixir >= 6.5) {
+    if (siegeItem && game.aiElixir >= 6.0) {
         const siegeX = lane === 'left' ? 4.3 : 13.7;
         return { ...siegeItem, gx: siegeX, gy: RIVER_Y - 1.6, reason: 'siege_bridge' };
     }
@@ -884,8 +890,9 @@ export function decideBotPlay(game) {
         return { ...bridgePress, gx: deployX, gy: RIVER_Y - 1.4, reason: 'bridge_pressure' };
     }
 
-    // 7e. Safe Cycle / Split Behind King Tower (prevents leaking at 9.5+ elixir!)
-    if (game.aiElixir >= 9.0) {
+    // 7e. Proactive Cycle / Start Push Behind King Tower (keeps pressure up even without a win-con in hand!)
+    const proactiveCycleThreshold = arenaIsQuiet ? 6.0 : (botHasActivePush ? 7.8 : 6.8);
+    if (game.aiElixir >= proactiveCycleThreshold) {
         const splittable = affordable.find(i => SPLITTABLE_CYCLE_CARDS.has(i.card.id));
         if (splittable) {
             return { ...splittable, gx: 9.0, gy: 4.5, reason: 'split_cycle_back' };
@@ -899,18 +906,20 @@ export function decideBotPlay(game) {
         }
         // Passive defensive building in center if hand is all spells + buildings
         const bld = affordable.find(i => i.card.type === 'building');
-        if (bld) {
+        if (bld && game.aiElixir >= 7.5) {
             return { ...bld, gx: 9.0, gy: 10.8, reason: 'passive_center_building' };
         }
         // Last resort: cycle a cheap spell on enemy Princess Tower so we never leak at 10
-        const cheapSpell = affordable
-            .filter(i => isSpellCard(i.card) && i.card.id !== 'freeze' && i.card.id !== 'rage' && i.card.id !== 'tornado')
-            .sort((a, b) => a.card.cost - b.card.cost)[0];
-        if (cheapSpell && targetTower) {
-            if (cheapSpell.card.type === 'spell_log') {
-                return { ...cheapSpell, gx: targetTower.gx, gy: RIVER_Y - 0.7, reason: 'cycle_spell_tower' };
+        if (game.aiElixir >= 8.5) {
+            const cheapSpell = affordable
+                .filter(i => isSpellCard(i.card) && i.card.id !== 'freeze' && i.card.id !== 'rage' && i.card.id !== 'tornado')
+                .sort((a, b) => a.card.cost - b.card.cost)[0];
+            if (cheapSpell && targetTower) {
+                if (cheapSpell.card.type === 'spell_log') {
+                    return { ...cheapSpell, gx: targetTower.gx, gy: RIVER_Y - 0.7, reason: 'cycle_spell_tower' };
+                }
+                return { ...cheapSpell, gx: targetTower.gx, gy: targetTower.gy, reason: 'cycle_spell_tower' };
             }
-            return { ...cheapSpell, gx: targetTower.gx, gy: targetTower.gy, reason: 'cycle_spell_tower' };
         }
     }
 
@@ -1007,7 +1016,10 @@ export function attachBotAIMethods(ClashGame) {
         },
 
         updateAI(dt) {
-            this.aiTimer -= dt;
+            const hasUrgentThreat = this.units.some(u => u.team === 'player' && u.hp > 0 && !u.isHidden && u.gy < RIVER_Y + 2.5);
+            // Defensive urgency boost: snap into action much faster when a player push crosses the bridge!
+            const timerSpeed = (hasUrgentThreat && this.aiElixir >= 2.5) ? 2.15 : 1.0;
+            this.aiTimer -= dt * timerSpeed;
             if (this.aiTimer > 0) return;
 
             // Smart Champion ability activation (supports multiple active Champions on the field!)
@@ -1024,7 +1036,7 @@ export function attachBotAIMethods(ClashGame) {
             const decision = decideBotPlay(this);
 
             if (!decision) {
-                this.aiTimer = 0.45 + Math.random() * 0.35;
+                this.aiTimer = 0.25 + Math.random() * 0.22;
                 return;
             }
 
@@ -1040,8 +1052,8 @@ export function attachBotAIMethods(ClashGame) {
             this.aiHand[decision.idx] = this.aiNext;
             this.aiNext = this.aiDeck.shift();
 
-            // Faster follow-up if defending heavy push or sitting on high elixir
-            const urgencyFactor = this.aiElixir >= 7.5 ? 0.75 : 1.0;
+            // Faster follow-up if actively defending a threat or sitting on high elixir
+            const urgencyFactor = hasUrgentThreat ? 0.55 : (this.aiElixir >= 7.0 ? 0.72 : 1.0);
             this.aiTimer = (skillProfile.reactionMin + Math.random() * (skillProfile.reactionMax - skillProfile.reactionMin)) * urgencyFactor;
         }
     });

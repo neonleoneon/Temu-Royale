@@ -1059,6 +1059,7 @@ export class Arena3DRenderer {
             u => (u.def.type === 'building' ? buildBuilding3D(u) : buildTroop3D(u)),
             (mesh, u) => {
                 const isBuilding = u.def.type === 'building';
+                const unitVisualScale = isBuilding ? 1.0 : 1.28;
                 // Compute 3D elevation (flying units hover high, Mega Knight leaps in a real 3D parabolic arc!)
                 let yPos = 0;
                 if (u.def.flying) {
@@ -1067,13 +1068,16 @@ export class Arena3DRenderer {
                     yPos = Math.sin(u.jumpProgress * Math.PI) * 3.8;
                 }
                 mesh.position.set(u.gx, yPos, u.gy);
+                if (!u.evoGhostFading) {
+                    mesh.scale.setScalar(unitVisualScale);
+                }
 
-                // Keep ground selection ring glued to y=0 even for flying/jumping units!
+                // Keep ground selection ring glued to y=0 even for flying/jumping & scaled units!
                 if (mesh.userData.baseRing) {
-                    mesh.userData.baseRing.position.y = 0.04 - yPos;
+                    mesh.userData.baseRing.position.y = (0.04 - yPos) / unitVisualScale;
                 }
                 if (mesh.userData.chargeAura) {
-                    mesh.userData.chargeAura.position.y = 0.07 - yPos;
+                    mesh.userData.chargeAura.position.y = (0.07 - yPos) / unitVisualScale;
                     mesh.userData.chargeAura.visible = Boolean(u.isCharged);
                 }
                 if (mesh.userData.iceBlock) {
@@ -1086,7 +1090,7 @@ export class Arena3DRenderer {
                     }
                 }
                 if (mesh.userData.evoAuraRing) {
-                    mesh.userData.evoAuraRing.position.y = 0.06 - yPos;
+                    mesh.userData.evoAuraRing.position.y = (0.06 - yPos) / unitVisualScale;
                     const pulse = 1 + Math.sin(nowSec * 6 + u.uid) * 0.08;
                     mesh.userData.evoAuraRing.scale.set(pulse, pulse, 1);
                 }
@@ -1137,7 +1141,11 @@ export class Arena3DRenderer {
                     const fadeProg = 1 - Math.max(0, Math.min(1, (u.evoGhostFadeTimer || 0) / fadeMax));
                     const alpha = Math.max(0.02, (1 - fadeProg) * 0.85);
                     mesh.position.y += fadeProg * 1.15;
-                    mesh.scale.set(1 - fadeProg * 0.35, 1 + fadeProg * 0.28, 1 - fadeProg * 0.35);
+                    mesh.scale.set(
+                        unitVisualScale * (1 - fadeProg * 0.35),
+                        unitVisualScale * (1 + fadeProg * 0.28),
+                        unitVisualScale * (1 - fadeProg * 0.35)
+                    );
                     mesh.traverse(child => {
                         if (!child.isMesh || !child.material) return;
                         if (!child.userData._origMat) child.userData._origMat = child.material;

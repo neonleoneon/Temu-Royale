@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (37 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (38 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,14 +79,13 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.66`)
+## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.67`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.65`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 50 Evolutions with bespoke purple 3D designs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Authentic Evo Skeleton Army — Invisible Ghost Skeletons Tied to General Gerry (`v1.0.66`, `js/cards.js`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
-    - Fallen Evolved Skeleton Army skeletons now become **completely invisible & untargetable to enemy troops and towers (`isHidden: true`, `lifetime: null`)** and continue marching and attacking for as long as friendly **General Gerry (`evo_general_gerry`)** stays alive.
-    - The instant **General Gerry** dies, **all friendly Ghost Skeletons immediately vanish/die** with a purple dissipation ring.
-    - Friendly Ghost Skeletons render as translucent glowing purple ghosts (`opacity: 0.45` in 3D / `0.48` in 2D), while enemy Ghost Skeletons are completely invisible (`mesh.visible = false`, no HUD HP bar) — matching real Clash Royale.
-    - Verified with **37/37** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.66`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 50 Evolutions with bespoke purple 3D designs & authentic Evo Skarmy invisible Ghost Skeletons, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **More Active & Defensive Bot AI + Larger 3D Units (`v1.0.67`, `js/bot-ai.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
+    - **Bot AI (`js/bot-ai.js`)**: Made the bot proactively push/cycle when the player does nothing (lowered quiet-arena elixir threshold to `6.0`, eliminated passive waiting at `>= 6.5` elixir on an empty board, lowered back-tank & proactive troop cycle thresholds to `7.0` / `6.0`) and made defense noticeably sharper (earlier threat detection at `RIVER_Y + 4.5` / `6.5` for win-cons, ignored hidden/invisible units, `2.15×` defensive urgency timer acceleration when threats cross the bridge, faster `0.55×` defensive follow-ups, tighter skill reaction windows).
+    - **Larger 3D Units (`js/renderer-3d.js`, `js/renderer.js`)**: Scaled all non-building 3D troop meshes up by **`1.28×`** while preserving relative troop sizing, ground selection/aura ring world-Y alignment, and Evo ghost fade animation, plus raised projected 3D HP bar elevations cleanly above the taller units.
+    - Verified with **38/38** automated Playwright + Node ESM syntax tests passing.
 
 ---
 
