@@ -1131,6 +1131,30 @@ export class Arena3DRenderer {
                         }
                     });
                 }
+                // Evo Lumberjack Ghost quick fade-away dissipation animation when leaving the Rage zone!
+                if (u.evoGhostFading) {
+                    const fadeMax = u.evoGhostFadeMax || 0.55;
+                    const fadeProg = 1 - Math.max(0, Math.min(1, (u.evoGhostFadeTimer || 0) / fadeMax));
+                    const alpha = Math.max(0.02, (1 - fadeProg) * 0.85);
+                    mesh.position.y += fadeProg * 1.15;
+                    mesh.scale.set(1 - fadeProg * 0.35, 1 + fadeProg * 0.28, 1 - fadeProg * 0.35);
+                    mesh.traverse(child => {
+                        if (!child.isMesh || !child.material) return;
+                        if (!child.userData._origMat) child.userData._origMat = child.material;
+                        if (!child.userData._ghostFadeMat) {
+                            const fm = child.userData._origMat.clone();
+                            fm.transparent = true;
+                            fm.depthWrite = false;
+                            if (fm.emissive) {
+                                fm.emissive = new THREE.Color(0xd946ef);
+                                fm.emissiveIntensity = 1.1;
+                            }
+                            child.userData._ghostFadeMat = fm;
+                        }
+                        child.userData._ghostFadeMat.opacity = alpha;
+                        child.material = child.userData._ghostFadeMat;
+                    });
+                }
                 if (mesh.userData.infernoEye) {
                     mesh.userData.infernoEye.rotation.y = nowSec * 5;
                     const sc = u.beamTime >= 4 ? 1.32 : (u.beamTime >= 2 ? 1.15 : 1.0);

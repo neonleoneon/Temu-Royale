@@ -609,6 +609,13 @@ export function attachRendererMethods(ClashGame) {
                     ctx.arc(cx, drawY, r * 1.25, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.restore();
+                } else if (u.evoGhostFading) {
+                    const fadeMax = u.evoGhostFadeMax || 0.55;
+                    const fadeProg = 1 - Math.max(0, Math.min(1, (u.evoGhostFadeTimer || 0) / fadeMax));
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0.05, (1 - fadeProg) * 0.85);
+                    this.draw3DUnitModel(ctx, u, cx, drawY - fadeProg * ts * 0.9, r * (1 - fadeProg * 0.25), nowSec);
+                    ctx.restore();
                 } else {
                     this.draw3DUnitModel(ctx, u, cx, drawY, r, nowSec);
                 }

@@ -3189,6 +3189,29 @@ export function attachBattleMethods(ClashGame) {
                 u.evoTrappedBy = null;
             }
 
+            // Evo Lumberjack Ghost: stays alive ONLY while inside a friendly Rage zone; fades away quickly when leaving it!
+            if (u.def && u.def.requiresRageZone) {
+                if (u.evoGhostFading) {
+                    u.evoGhostFadeTimer = Math.max(0, (u.evoGhostFadeTimer || 0) - dt);
+                    u.isMoving = false;
+                    if (u.evoGhostFadeTimer <= 0) {
+                        u.hp = 0;
+                        this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.2, maxRadius: 1.25, alpha: 0.9, color: '#e879f9' });
+                    }
+                    continue;
+                }
+                if (!isRaged(u.team, u.gx, u.gy)) {
+                    const evoLj = getEvoDef('lumberjack') || {};
+                    const fadeDur = evoLj.ghostFadeDuration || 0.55;
+                    u.evoGhostFading = true;
+                    u.evoGhostFadeMax = fadeDur;
+                    u.evoGhostFadeTimer = fadeDur;
+                    u.isMoving = false;
+                    this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.15, maxRadius: 1.0, alpha: 0.85, color: '#d946ef' });
+                    continue;
+                }
+            }
+
             // Evo Goblin Giant (<50% HP): spawns a friendly Goblin every 1.8s behind him!
             if (u.isEvolved && u.def.id === 'goblingiant' && u.hp < u.maxHp * 0.5) {
                 u.evoGobSpawnTimer = (u.evoGobSpawnTimer || 0) - dt;
@@ -5562,13 +5585,16 @@ export function attachBattleMethods(ClashGame) {
                         this.damageEntity(t, rageTowerDmg);
                     }
                 }
-                // Evo Lumberjack: spawns an invincible Rage Ghost that keeps swinging & chasing enemies!
+                // Evo Lumberjack: spawns an invincible Rage Ghost that stays alive while inside ANY friendly Rage zone!
                 if (target.isEvolved) {
                     const ghost = this.spawnUnit(target.team, EVO_LUMBERJACK_GHOST_DEF, target.gx, target.gy, target.level || 1, { isEvolved: true });
                     if (ghost) {
                         const evoLj = getEvoDef('lumberjack') || {};
-                        ghost.lifetime = evoLj.ghostDuration || 4.5;
-                        ghost.maxLifetime = ghost.lifetime;
+                        ghost.lifetime = null;
+                        ghost.maxLifetime = null;
+                        ghost.evoGhostFading = false;
+                        ghost.evoGhostFadeMax = evoLj.ghostFadeDuration || 0.55;
+                        ghost.evoGhostFadeTimer = 0;
                         ghost.deployTimer = 0;
                     }
                     if (typeof this.spawnFloatingText === 'function') {

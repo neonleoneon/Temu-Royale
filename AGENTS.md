@@ -79,21 +79,12 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.63`)
+## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.64`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.62`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 30 Evolutions with Evo Cannon aim preview & sky-falling bombs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **10 More Card Evolutions (Batch 4 — 40 Evolutions Total) & Bespoke Purple 3D Designs (`v1.0.63`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/renderer-3d.js`, `js/card-audio.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
-    - Added 10 new Evolutions to `EVO_DEFS` (total **40 Evolutions**), all strictly following the Clash Royale elixir cycle rule (`<= 4` Elixir = 2 cycles, `>= 5` Elixir = 1 cycle) and featuring bespoke royal-purple 3D Evolution designs (`evoPartCount >= 5`):
-      31. **Evo Baby Dragon (`babydragon`, 2 cycles — Rückenwind-Sturm)**: Every breath creates a `4.5`-tile Tailwind Gust (`+35%` ally speed, `-25%` enemy speed for `2.5s`); purple crest horns, tailwind collar & purple wings.
-      32. **Evo Royal Ghost (`royalghost`, 2 cycles — Geister-Garde)**: Breaking invisibility summons 2 spectral **Ghost Souldiers (`EVO_SOULDIER_DEF`)**; purple crown, amethyst pauldrons & spectral purple broadsword.
-      33. **Evo Royal Hogs (`royalhogs`, 1 cycle — Flug-Schweinchen)**: Start flying with purple winged helmets until first hit/building, crashing down with a `1.8`-tile purple Belly-Flop Splash; purple winged helmets & jet wings.
-      34. **Evo Skeleton Army (`skarmy`, 2 cycles — General-Garde)**: Spawns armored **General Gerry (`EVO_GENERAL_GERRY_DEF`)** in the center; while Gerry lives, fallen Evo Skarmy skeletons fight on for `2.5s` as invincible Ghost Skeletons.
-      35. **Evo Hog Rider (`hogrider`, 2 cycles — Donnerschlag)**: `+10%` HP; every hammer strike unleashes a `2.2`-tile purple Lightning Shockwave (`120` scaled dmg + `0.4s` stun); purple glowing mohawk, amethyst pauldrons & thunder-hammer.
-      36. **Evo Mini P.E.K.K.A (`minipekka`, 2 cycles — Pfannkuchen-Kraft)**: Every hit heals `+12%` max HP & stacks `+10%` bonus damage (up to 5 stacks); magenta visor, purple horns, crystal chest core & amethyst pauldrons.
-      37. **Evo Prince (`prince`, 1 cycle — Lanzen-Durchbruch)**: Charges `35%` faster & Charged Lance hits blast a `2.8`-tile purple shockwave with knockback; purple plumed jousting helm, amethyst horse barding & glowing crystal lance.
-      38. **Evo Fireball (`fireball`, 2 cycles — Meteor-Krater)**: Leaves a `3.0s` blazing purple Meteor Crater (`evoSparkZones`) dealing continuous burn DPS; purple obsidian meteor core & amethyst flame ring.
-      39. **Evo The Log (`thelog`, 2 cycles — Stachel-Walze)**: Rolls `30%` farther (`+25%` dmg) and triggers a `2.4`-tile purple Amethyst Spike-Burst at the end of its roll; purple bands & glowing magenta crystal spikes.
-      40. **Evo Inferno Tower (`infernotower`, 1 cycle — Doppel-Strahl)**: `+10%` HP & fires a simultaneous second split purple Inferno Beam (`65%` power) at a second enemy; amethyst spire collars & twin-ring magenta crystal eye.
+  - All core systems (`v1.0.0`–`v1.0.63`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 40 Evolutions with bespoke purple 3D designs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Authentic Evo Lumberjack Ghost Rage-Bound Fade-Out & Evo Cannon Anywhere-Ahead Barrage Fix (`v1.0.64`, `js/cards.js`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
+    - **Evo Lumberjack Ghost (`requiresRageZone: true`)**: Removed fixed timer so the invincible Ghost stays alive **strictly while inside ANY friendly Rage zone** (his own dropped Rage or a fresh friendly Rage spell); the instant he leaves the Rage zone (or the Rage expires), he plays a **quick `0.55s` ghostly rise-and-fade dissipation animation** (in both 3D WebGL and 2D fallback) and disappears.
+    - **Evo Cannon Barrage Own-Side Targeting (`getEvoCannonBarragePoints`)**: Removed the artificial `RIVER_Y` clamp so the 9 falling bombs & live purple aim preview circles are anchored directly ahead of the Cannon's placement (`gy + dir * [2.5, 6.0, 9.5]`), allowing defensive Evo Cannons to bomb pushes on **your own side** of the arena as well as across the river.
     - Verified with **36/36** automated Playwright + Node ESM syntax tests passing.
 
 ---

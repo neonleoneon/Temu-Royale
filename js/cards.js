@@ -2469,8 +2469,8 @@ export const EVO_DEFS = {
         title: 'Wut-Geist',
         icon: '🪵',
         cycles: 2,
-        ghostDuration: 4.5,
-        desc: 'Hinterlässt beim Tod zusätzlich zum Wutzauber einen unbesiegbaren Wut-Geist, der weiterkämpft!'
+        ghostFadeDuration: 0.55,
+        desc: 'Hinterlässt beim Tod einen unbesiegbaren Wut-Geist, der solange lebt, wie er in einer Wut-Zone bleibt!'
     },
     hunter: {
         cardId: 'hunter',
@@ -2650,13 +2650,11 @@ export function getEvoCannonBarragePoints(team, gx, gy) {
     const cx = Math.max(5.2, Math.min(GRID_W - 5.2, gx));
     const xs = [cx - 4.5, cx, cx + 4.5];
     const dir = team === 'player' ? -1 : 1;
-    const baseY = team === 'player'
-        ? Math.min(RIVER_Y - 1.2, Math.max(10.8, gy - 6.0))
-        : Math.max(RIVER_Y + 1.2, Math.min(GRID_H - 10.8, gy + 6.0));
+    // Anchored directly ahead of the Cannon's placement — works on your OWN side AND across the river!
     const ys = [
-        Math.max(3.0, Math.min(GRID_H - 3.0, baseY)),
-        Math.max(3.0, Math.min(GRID_H - 3.0, baseY + dir * 3.8)),
-        Math.max(3.0, Math.min(GRID_H - 3.0, baseY + dir * 7.6))
+        Math.max(2.2, Math.min(GRID_H - 2.2, gy + dir * 2.5)),
+        Math.max(2.2, Math.min(GRID_H - 2.2, gy + dir * 6.0)),
+        Math.max(2.2, Math.min(GRID_H - 2.2, gy + dir * 9.5))
     ];
     const points = [];
     for (let row = 0; row < ys.length; row++) {
@@ -2713,7 +2711,8 @@ export const EVO_LUMBERJACK_GHOST_DEF = {
     targetType: 'ground',
     isEvoUnit: true,
     isInvulnerableGhost: true,
-    lifetime: 4.5,
+    requiresRageZone: true,
+    lifetime: null,
     splash: 0
 };
 

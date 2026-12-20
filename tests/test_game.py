@@ -4006,14 +4006,16 @@ class CrownArenaTests(unittest.TestCase):
                     Object.values(buildingEvoParts).every(c => c >= 5) &&
                     evoBoomerangProjOk;
 
-                // Verify Evo Cannon barrage points helper (9 points, shifts cleanly with aim X)
+                // Verify Evo Cannon barrage points helper (9 points, shifts cleanly with aim X, AND lands on own side when placed defensively!)
                 const ptsCenter = getEvoCannonBarragePoints('player', 9, 22);
                 const ptsLeft = getEvoCannonBarragePoints('player', 5, 22);
                 const ptsRight = getEvoCannonBarragePoints('player', 13, 22);
+                const ptsDefensive = getEvoCannonBarragePoints('player', 9, 25);
                 const evoCannonPreviewOk =
                     ptsCenter.length === 9 &&
                     ptsLeft[0].gx < ptsCenter[0].gx &&
-                    ptsRight[0].gx > ptsCenter[0].gx;
+                    ptsRight[0].gx > ptsCenter[0].gx &&
+                    ptsDefensive.some(pt => pt.gy > 16.5);
 
                 // Start a clean match for mechanics verification
                 g.startMatch({ mode: 'solo' });
@@ -4034,8 +4036,8 @@ class CrownArenaTests(unittest.TestCase):
                 g.selectedCardIndex = null;
                 g.pointerGrid = null;
 
-                // 1. Evo Cannon: 9 falling sky-drop bombs plummet from above, then explode on impact!
-                const barrageDummy = g.spawnUnit('enemy', byId('knight'), ptsCenter[4].gx, ptsCenter[4].gy, 11);
+                // 1. Evo Cannon: 9 falling sky-drop bombs plummet from above, then explode on impact (including on own side!)
+                const barrageDummy = g.spawnUnit('enemy', byId('knight'), ptsCenter[0].gx, ptsCenter[0].gy, 11);
                 barrageDummy.deployTimer = 3.0;
                 const barrageHpBefore = barrageDummy.hp;
                 g.deployCard('player', byId('cannon'), 9, 22, 11, true);
@@ -4084,19 +4086,33 @@ class CrownArenaTests(unittest.TestCase):
                     (closeHpBefore - closeVictim.hp) >= evoExec.def.dmg * 1.45 &&
                     closeVictim.gy < closeYBefore - 0.5;
 
-                // 4. Evo Lumberjack: drops Rage & spawns invincible Ghost on death
+                // 4. Evo Lumberjack: drops Rage & spawns invincible Ghost that lives ONLY inside Rage and fades away quickly when leaving it!
                 g.units = [];
                 g.projectiles = [];
+                g.rageZones = [];
                 const evoLj = g.spawnUnit('player', byId('lumberjack'), 9, 20, 11, { isEvolved: true });
                 g.damageEntity(evoLj, 99999);
                 const ghost = g.units.find(e => e.team === 'player' && e.def.id === 'evo_lumberjack_ghost');
                 let ghostInvincible = false;
+                let ghostAliveInRage = false;
+                let ghostFadesOnLeave = false;
+                let ghostGoneAfterFade = false;
                 if (ghost) {
                     const gHp = ghost.hp;
                     g.damageEntity(ghost, 9999);
                     ghostInvincible = ghost.hp === gHp && ghost.hp > 0;
+                    // Inside Rage zone: stays alive and not fading
+                    g.update(0.15);
+                    ghostAliveInRage = ghost.hp > 0 && !ghost.evoGhostFading;
+                    // Leave Rage zone: starts quick fade-away animation, renders cleanly, then disappears!
+                    ghost.gx = 15.0;
+                    g.update(0.1);
+                    ghostFadesOnLeave = ghost.evoGhostFading === true && ghost.evoGhostFadeTimer > 0 && ghost.hp > 0;
+                    g.render();
+                    for (let i = 0; i < 8; i++) g.update(0.1);
+                    ghostGoneAfterFade = ghost.hp <= 0 || !g.units.includes(ghost);
                 }
-                const evoLumberjackOk = !!(ghost && ghostInvincible);
+                const evoLumberjackOk = !!(ghost && ghostInvincible && ghostAliveInRage && ghostFadesOnLeave && ghostGoneAfterFade);
 
                 // 5. Evo Hunter: Snare Net roots & grounds flying enemy
                 g.units = [];
