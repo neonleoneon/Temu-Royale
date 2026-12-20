@@ -2639,6 +2639,122 @@ export const EVO_DEFS = {
         hpMult: 1.1,
         splitBeamMult: 0.65,
         desc: '+10% HP & feuert gleichzeitig einen zweiten lila Inferno-Strahl (65% Kraft) auf ein zweites Ziel!'
+    },
+    giant: {
+        cardId: 'giant',
+        name: 'Evo-Riese',
+        title: 'Wut-Spur',
+        icon: '🗿',
+        cycles: 1,
+        rageTrailInterval: 1.8,
+        rageRadius: 2.8,
+        rageDuration: 2.0,
+        desc: 'Unter 50% HP rastet er dauerhaft aus (+35% Tempo) und hinterlässt Wut-Pfützen für alle Verbündeten!'
+    },
+    elitebarbarians: {
+        cardId: 'elitebarbarians',
+        name: 'Evo-Elitebarbaren',
+        title: 'Wut-Speere',
+        icon: '⚔️',
+        cycles: 1,
+        spearRange: 5.5,
+        spearCooldown: 4.5,
+        spearDmg: 175,
+        rageRadius: 2.4,
+        rageDuration: 2.5,
+        desc: 'Werfen alle 4,5 Sek. einen lila Wut-Speer (5,5 Felder), der beim Einschlag eine Wut-Zone hinterlässt!'
+    },
+    electrogiant: {
+        cardId: 'electrogiant',
+        name: 'Evo-Elektro-Riese',
+        title: 'Schwächungs-Puls',
+        icon: '⚡',
+        cycles: 1,
+        pulseInterval: 3.0,
+        pulseRadius: 3.5,
+        pulseDmg: 95,
+        weakenPerStack: 0.1,
+        maxWeakenStacks: 3,
+        desc: 'Sendet alle 3 Sek. einen Schock-Puls (3,5 Felder), der gegnerische Truppen dauerhaft schwächt (-10% Schaden/Stapel)!'
+    },
+    minionhorde: {
+        cardId: 'minionhorde',
+        name: 'Evo-Lakaienhorde',
+        title: 'Geister-Schild',
+        icon: '🦇',
+        cycles: 1,
+        immuneDuration: 1.2,
+        desc: 'Der erste Treffer gegen jeden Lakaien aktiviert 1,2 Sek. Schadens-Immunität — überlebt Zauber & Flächenschaden!'
+    },
+    princess: {
+        cardId: 'princess',
+        name: 'Evo-Prinzessin',
+        title: 'Eis-Pfeile',
+        icon: '🏹',
+        cycles: 2,
+        frostEvery: 3,
+        frostRadius: 2.4,
+        frostDuration: 3.0,
+        frostDps: 52,
+        desc: 'Der 1. Schuss & jeder 3. Schuss danach feuert Eis-Pfeile, die Gegner verlangsamen & eine 3s Frostzone erzeugen!'
+    },
+    golem: {
+        cardId: 'golem',
+        name: 'Evo-Golem',
+        title: 'Beben-Koloss',
+        icon: '🪨',
+        cycles: 1,
+        hpMult: 1.1,
+        quakeInterval: 3.5,
+        quakeRadius: 3.0,
+        quakeDmg: 140,
+        deathBonusMult: 1.4,
+        desc: '+10% HP, löst alle 3,5 Sek. ein lila Kristallbeben mit Rückstoß aus & +40% Todesschaden!'
+    },
+    ewiz: {
+        cardId: 'ewiz',
+        name: 'Evo-Elektro-Magier',
+        title: 'Ketten-Blitz',
+        icon: '⚡',
+        cycles: 2,
+        chainRange: 3.5,
+        chainStun: 0.6,
+        desc: 'Seine Blitze springen auf ein zusätzliches 3. Ziel über (3,5 Felder) und betäuben 0,6 Sek.!'
+    },
+    sparky: {
+        cardId: 'sparky',
+        name: 'Evo-Funki',
+        title: 'Überladung',
+        icon: '🔋',
+        cycles: 1,
+        hitSpeedMult: 0.75,
+        plasmaRadius: 2.5,
+        plasmaDuration: 2.5,
+        plasmaDps: 135,
+        desc: 'Lädt 25% schneller auf & hinterlässt am Einschlag ein 2,5s lila Plasma-Feld mit Schockschaden!'
+    },
+    balloon: {
+        cardId: 'balloon',
+        name: 'Evo-Ballon',
+        title: 'Bomben-Regen',
+        icon: '🎈',
+        cycles: 1,
+        dropInterval: 2.2,
+        dropRadius: 2.0,
+        dropDmg: 195,
+        desc: 'Wirft während des Flugs alle 2,2 Sek. eine lila Mini-Bombe auf Bodentruppen unter sich ab!'
+    },
+    xbow: {
+        cardId: 'xbow',
+        name: 'Evo-X-Bogen',
+        title: 'Amethyst-Salve',
+        icon: '🏹',
+        cycles: 1,
+        hpMult: 1.1,
+        powerShotEvery: 6,
+        powerShotMult: 3.0,
+        powerSplash: 1.6,
+        desc: '+10% HP & jeder 6. Bolzen ist ein schwerer Amethyst-Bolzen (3× Schaden + Flächenschaden)!'
     }
 };
 

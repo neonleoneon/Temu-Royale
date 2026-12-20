@@ -3643,7 +3643,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["evoCount"], 40)
+            self.assertEqual(res["evoCount"], 50)
             self.assertTrue(res["allEvosMatchCards"])
             self.assertEqual(res["evoSlotCount"], 2)
             self.assertEqual(res["champSlotCount"], 2)
@@ -3838,7 +3838,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalEvos"], 40)
+            self.assertEqual(res["totalEvos"], 50)
             self.assertTrue(res["allBatch2Defined"])
             self.assertTrue(res["evoBuilding3DOk"])
             self.assertGreaterEqual(res["decoyMeshCount"], 14)
@@ -4208,7 +4208,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalEvos"], 40)
+            self.assertEqual(res["totalEvos"], 50)
             self.assertTrue(res["allBatch3Defined"])
             self.assertTrue(res["allCyclesFollowElixirRule"], "All Evos <=4 elixir must need 2 cycles and >=5 elixir must need 1 cycle")
             self.assertTrue(res["evoCannonPreviewOk"], "Evo Cannon barrage preview coordinates failed")
@@ -4389,7 +4389,7 @@ class CrownArenaTests(unittest.TestCase):
                 };
             }""")
 
-            self.assertEqual(res["totalEvos"], 40)
+            self.assertEqual(res["totalEvos"], 50)
             self.assertTrue(res["allBatch4Defined"])
             self.assertTrue(res["all40CyclesFollowElixirRule"], "All 40 Evos must obey <=4 elixir -> 2 cycles, >=5 elixir -> 1 cycle")
             self.assertTrue(res["allBatch43DDesignsOk"], f"Batch-4 3D Evo parts: {res['troopEvoParts']} inferno={res['infernoEvoParts']}")
@@ -4403,6 +4403,189 @@ class CrownArenaTests(unittest.TestCase):
             self.assertTrue(res["evoFireballOk"], "Evo Fireball Meteor Crater failed")
             self.assertTrue(res["evoTheLogOk"], "Evo The Log extra roll + Spike-Burst failed")
             self.assertTrue(res["evoInfernoTowerOk"], "Evo Inferno Tower dual split beam failed")
+            self._assert_clean(errors, failed_local)
+        finally:
+            if owns:
+                ctx.close()
+
+    def test_ten_more_card_evolutions_batch_5(self):
+        """Verify Batch 5 (10 more real Clash Royale Card Evolutions -> 50 total): elixir cycles, purple 3D designs, and all 10 Evo mechanics."""
+        ctx, owns, page, errors, failed_local = self._open_game_page()
+        try:
+            res = page.evaluate("""async () => {
+                const { CARD_DEFS, EVO_DEFS } = await import('./js/cards.js');
+                const { buildTroop3D, buildBuilding3D } = await import('./js/models-3d.js');
+                const g = window.game;
+                g.dismissLoadingScreen(true);
+                const byId = (id) => CARD_DEFS.find(c => c.id === id);
+
+                const batch5Ids = [
+                    'giant', 'elitebarbarians', 'electrogiant', 'minionhorde', 'princess',
+                    'golem', 'ewiz', 'sparky', 'balloon', 'xbow'
+                ];
+                const totalEvos = Object.keys(EVO_DEFS).length;
+                const allBatch5Defined = batch5Ids.every(id => !!EVO_DEFS[id] && !!byId(id));
+                const all50CyclesFollowElixirRule = Object.entries(EVO_DEFS).every(([id, evo]) => {
+                    const c = byId(id);
+                    return c && evo.cycles === (c.cost <= 4 ? 2 : 1);
+                });
+
+                // 1) Verify bespoke purple 3D Evolution designs (>= 5 parts) for all 10 Batch-5 cards
+                const batch5TroopIds = ['giant', 'elitebarbarians', 'electrogiant', 'minionhorde', 'princess', 'golem', 'ewiz', 'sparky', 'balloon'];
+                const troopEvoParts = {};
+                for (const id of batch5TroopIds) {
+                    const mesh = buildTroop3D({ def: byId(id), team: 'player', isEvolved: true });
+                    troopEvoParts[id] = mesh.userData.evoPartCount || 0;
+                }
+                const xbowEvoParts = buildBuilding3D({ def: byId('xbow'), team: 'player', isEvolved: true }).userData.evoPartCount || 0;
+                const allBatch53DDesignsOk =
+                    Object.values(troopEvoParts).every(c => c >= 5) &&
+                    xbowEvoParts >= 5;
+
+                g.startMatch({ mode: 'solo' });
+                g.aiTimer = 999;
+
+                // 1. Evo Giant: below 50% HP becomes enraged & leaves a friendly Rage puddle!
+                g.units = []; g.rageZones = [];
+                const evoGiant = g.spawnUnit('player', byId('giant'), 9, 20, 11, { isEvolved: true });
+                evoGiant.deployTimer = 0;
+                evoGiant.hp = Math.round(evoGiant.maxHp * 0.45);
+                evoGiant.evoGiantRageTimer = 0.05;
+                g.update(0.1);
+                const evoGiantOk = evoGiant.evoRageTimer > 1.5 && g.rageZones.some(r => r.team === 'player');
+
+                // 2. Evo Elite Barbarians: throws ranged Rage Spear leaving a friendly Rage puddle on impact!
+                g.units = []; g.projectiles = []; g.rageZones = [];
+                const evoEb = g.spawnUnit('player', byId('elitebarbarians'), 9, 20, 11, { isEvolved: true });
+                evoEb.deployTimer = 0;
+                evoEb.evoSpearCooldown = 0.01;
+                const ebTarget = g.spawnUnit('enemy', byId('giant'), 9, 16, 11);
+                ebTarget.deployTimer = 3.0;
+                g.update(0.05);
+                const spearFired = g.projectiles.some(p => p.isEvoRageSpear === true);
+                for (let i = 0; i < 15; i++) g.update(0.05);
+                const evoEliteBarbariansOk = spearFired && g.rageZones.some(r => r.team === 'player');
+
+                // 3. Evo Electro Giant: De-Leveling Electric Pulse weakens nearby enemy (-10% dmg/stack)!
+                g.units = []; g.projectiles = [];
+                const evoEg = g.spawnUnit('player', byId('electrogiant'), 9, 20, 11, { isEvolved: true });
+                evoEg.deployTimer = 0;
+                evoEg.evoPulseTimer = 0.05;
+                const egEnemy = g.spawnUnit('enemy', byId('knight'), 9, 18, 11);
+                egEnemy.deployTimer = 3.0;
+                g.update(0.1);
+                const weakenedStack = egEnemy.evoWeakenStacks >= 1;
+                const dummyAlly = g.spawnUnit('player', byId('giant'), 9, 24, 11);
+                const dummyHpBefore = dummyAlly.hp;
+                g.damageEntity(dummyAlly, 100, egEnemy);
+                const evoElectroGiantOk = weakenedStack && (dummyHpBefore - dummyAlly.hp) <= 90;
+
+                // 4. Evo Minion Horde: first hit is absorbed & grants 1.2s damage immunity!
+                g.units = []; g.projectiles = [];
+                const evoMinion = g.spawnUnit('player', byId('minionhorde'), 9, 20, 11, { isEvolved: true });
+                const minHpBefore = evoMinion.hp;
+                g.damageEntity(evoMinion, 9999);
+                const survivedFirstHit = evoMinion.hp === minHpBefore && evoMinion.evoImmuneTimer >= 1.0;
+                g.damageEntity(evoMinion, 9999);
+                const evoMinionHordeOk = survivedFirstHit && evoMinion.hp === minHpBefore;
+
+                // 5. Evo Princess: 1st shot fires Ice Arrows spawning a 3.0s Frost Zone in evoSparkZones!
+                g.units = []; g.projectiles = []; g.evoSparkZones = [];
+                const evoPr = g.spawnUnit('player', byId('princess'), 9, 24, 11, { isEvolved: true });
+                const prTarget = g.spawnUnit('enemy', byId('giant'), 9, 17, 11);
+                prTarget.deployTimer = 3.0;
+                g.performAttack(evoPr, prTarget);
+                for (let i = 0; i < 20; i++) g.update(0.05);
+                const evoPrincessOk = g.evoSparkZones.some(z => z.isFrostZone === true && z.team === 'player');
+
+                // 6. Evo Golem: Crystal Quake damages & knocks back nearby ground enemy!
+                g.units = []; g.projectiles = [];
+                const evoGolem = g.spawnUnit('player', byId('golem'), 9, 20, 11, { isEvolved: true });
+                evoGolem.deployTimer = 0;
+                evoGolem.evoGolemQuakeTimer = 0.05;
+                const goVictim = g.spawnUnit('enemy', byId('knight'), 9, 18.2, 11);
+                goVictim.deployTimer = 3.0;
+                const goHpBefore = goVictim.hp;
+                const goYBefore = goVictim.gy;
+                g.update(0.1);
+                const evoGolemOk = goVictim.hp < goHpBefore && goVictim.gy < goYBefore - 0.5;
+
+                // 7. Evo Electro Wizard: Chain Lightning jumps to a 3rd enemy & stuns it!
+                g.units = []; g.projectiles = [];
+                const evoEw = g.spawnUnit('player', byId('ewiz'), 9, 20, 11, { isEvolved: true });
+                const ew1 = g.spawnUnit('enemy', byId('giant'), 8.2, 17, 11);
+                const ew2 = g.spawnUnit('enemy', byId('giant'), 9.8, 17, 11);
+                const ew3 = g.spawnUnit('enemy', byId('knight'), 10.6, 16.5, 11);
+                const ew3HpBefore = ew3.hp;
+                g.performAttack(evoEw, ew1);
+                const evoEwizOk = ew3.hp < ew3HpBefore && ew3.stunTimer >= 0.55;
+
+                // 8. Evo Sparky: 25% faster charge & leaves a 2.5s purple Plasma Field!
+                g.units = []; g.projectiles = []; g.evoSparkZones = [];
+                const normSp = g.spawnUnit('player', byId('sparky'), 5, 22, 11, { isEvolved: false });
+                const evoSp = g.spawnUnit('player', byId('sparky'), 9, 22, 11, { isEvolved: true });
+                const spTarget = g.spawnUnit('enemy', byId('giant'), 9, 18, 11);
+                spTarget.deployTimer = 3.0;
+                g.performAttack(evoSp, spTarget);
+                for (let i = 0; i < 15; i++) g.update(0.05);
+                const evoSparkyOk = evoSp.def.hitSpeed < normSp.def.hitSpeed && g.evoSparkZones.some(z => z.isPlasma === true && z.team === 'player');
+
+                // 9. Evo Balloon: drops in-flight mini purple bomb damaging ground enemy underneath!
+                g.units = []; g.projectiles = [];
+                const evoBl = g.spawnUnit('player', byId('balloon'), 9, 20, 11, { isEvolved: true });
+                evoBl.deployTimer = 0;
+                evoBl.evoBalloonDropTimer = 0.05;
+                const blVictim = g.spawnUnit('enemy', byId('knight'), 9, 19.5, 11);
+                blVictim.deployTimer = 3.0;
+                const blHpBefore = blVictim.hp;
+                g.update(0.1);
+                const evoBalloonOk = blVictim.hp < blHpBefore;
+
+                // 10. Evo X-Bow: every 6th bolt deals 3x damage with 1.6-tile splash!
+                g.units = []; g.projectiles = [];
+                const evoXb = g.spawnUnit('player', byId('xbow'), 9, 20, 11, { isEvolved: true });
+                const xbTarget = g.spawnUnit('enemy', byId('giant'), 9, 14, 11);
+                evoXb.evoXbowShotCount = 5;
+                g.performAttack(evoXb, xbTarget);
+                const powerBolt = g.projectiles.find(p => p.isEvoPowerShot === true && p.splash >= 1.5 && p.dmg >= evoXb.def.dmg * 2.9);
+                const evoXbowOk = !!powerBolt;
+
+                g.endMatch('player', true);
+
+                return {
+                    totalEvos,
+                    allBatch5Defined,
+                    all50CyclesFollowElixirRule,
+                    troopEvoParts,
+                    xbowEvoParts,
+                    allBatch53DDesignsOk,
+                    evoGiantOk,
+                    evoEliteBarbariansOk,
+                    evoElectroGiantOk,
+                    evoMinionHordeOk,
+                    evoPrincessOk,
+                    evoGolemOk,
+                    evoEwizOk,
+                    evoSparkyOk,
+                    evoBalloonOk,
+                    evoXbowOk
+                };
+            }""")
+
+            self.assertEqual(res["totalEvos"], 50)
+            self.assertTrue(res["allBatch5Defined"])
+            self.assertTrue(res["all50CyclesFollowElixirRule"], "All 50 Evos must obey <=4 elixir -> 2 cycles, >=5 elixir -> 1 cycle")
+            self.assertTrue(res["allBatch53DDesignsOk"], f"Batch-5 3D Evo parts: {res['troopEvoParts']} xbow={res['xbowEvoParts']}")
+            self.assertTrue(res["evoGiantOk"], "Evo Giant Rage Trail failed")
+            self.assertTrue(res["evoEliteBarbariansOk"], "Evo Elite Barbarians Rage Spear failed")
+            self.assertTrue(res["evoElectroGiantOk"], "Evo Electro Giant De-Leveling Pulse failed")
+            self.assertTrue(res["evoMinionHordeOk"], "Evo Minion Horde brief immunity failed")
+            self.assertTrue(res["evoPrincessOk"], "Evo Princess Ice Arrows Frost Zone failed")
+            self.assertTrue(res["evoGolemOk"], "Evo Golem Crystal Quake failed")
+            self.assertTrue(res["evoEwizOk"], "Evo Electro Wizard Chain Lightning failed")
+            self.assertTrue(res["evoSparkyOk"], "Evo Sparky Overcharge + Plasma Field failed")
+            self.assertTrue(res["evoBalloonOk"], "Evo Balloon in-flight mini-bomb drop failed")
+            self.assertTrue(res["evoXbowOk"], "Evo X-Bow 6th-shot Amethyst Salvo failed")
             self._assert_clean(errors, failed_local)
         finally:
             if owns:

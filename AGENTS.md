@@ -58,7 +58,7 @@
 | `js/renderer.js` | `attachRendererMethods(ClashGame)`: drives `Arena3DRenderer` + `render3DHudOverlay()` (projected HP bars, shields, deploy clocks, placement rings & floating text) with themed 2D Canvas fallback |
 | `js/multiplayer.js` | `setupMultiplayer(game)`: zero-setup PeerJS WebRTC P2P 1v1 lobby engine (4-digit room codes, `?join=XXXX` invite links, STUN config, mirrored deploys, live emote sync, periodic tower/clock sync, authoritative match-end, live rematch, keep-alive & disconnect handling, plus `BroadcastChannel` local fallback and real-player Leaderboard capture) |
 | `js/persistence.js` | `setupCloudAndMultiplayer()`: `localStorage`, `sessionStorage`, `IndexedDB`, `window.name` save persistence (including `deckSlots`, `activeDeckSlot`, `claimedKingMilestones`, `eventState`, `dailyShopState`, `cardMastery`, `battleLog`, `hasCompletedNameSetup`); delegates multiplayer to `js/multiplayer.js` |
-| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (36 tests) |
+| `tests/test_game.py` | Automated Playwright (headless Chromium) + Node ESM syntax test suite (37 tests) |
 | `.github/workflows/test.yml` | GitHub Actions CI workflow running `tests/test_game.py` on every push & PR to `main` |
 
 ---
@@ -79,17 +79,25 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.64`)
+## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.65`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.63`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 40 Evolutions with bespoke purple 3D designs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **Authentic Evo Lumberjack Ghost Rage-Bound Fade-Out & Evo Cannon Anywhere-Ahead Barrage Fix (`v1.0.64`, `js/cards.js`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
-    - **Evo Lumberjack Ghost (`requiresRageZone: true`)**: Removed fixed timer so the invincible Ghost stays alive **strictly while inside ANY friendly Rage zone** (his own dropped Rage or a fresh friendly Rage spell); the instant he leaves the Rage zone (or the Rage expires), he plays a **quick `0.55s` ghostly rise-and-fade dissipation animation** (in both 3D WebGL and 2D fallback) and disappears.
-    - **Evo Cannon Barrage Own-Side Targeting (`getEvoCannonBarragePoints`)**: Removed the artificial `RIVER_Y` clamp so the 9 falling bombs & live purple aim preview circles are anchored directly ahead of the Cannon's placement (`gy + dir * [2.5, 6.0, 9.5]`), allowing defensive Evo Cannons to bomb pushes on **your own side** of the arena as well as across the river.
-    - Verified with **36/36** automated Playwright + Node ESM syntax tests passing.
+  - All core systems (`v1.0.0`–`v1.0.64`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 40 Evolutions with Rage-bound Evo Lumberjack Ghost fade-out & own-side Evo Cannon barrage, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **10 More Real Clash Royale Card Evolutions (Batch 5 — 50 Evolutions Total) & Bespoke Purple 3D Designs (`v1.0.65`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
+    - Added 10 new Evolutions to `EVO_DEFS` (total **50 Evolutions**), including **5 official 2026 Clash Royale Evolutions** (`giant`, `elitebarbarians`, `electrogiant`, `minionhorde`, `princess`) + 5 iconic Clash Royale cards (`golem`, `ewiz`, `sparky`, `balloon`, `xbow`), all obeying `<= 4` Elixir = 2 cycles / `>= 5` Elixir = 1 cycle and featuring bespoke royal-purple 3D designs (`evoPartCount >= 5`):
+      41. **Evo Giant (`giant`, 1 cycle — Wut-Spur, real Nov 2026 CR Evo)**: At `<= 50%` HP becomes permanently enraged (`+35%` speed/atk) and drops Rage puddles behind him every `1.8s`; purple hair crest, amethyst knuckledusters & glowing chest core.
+      42. **Evo Elite Barbarians (`elitebarbarians`, 1 cycle — Wut-Speere, real Aug 2026 CR Evo)**: Every `4.5s` throws a ranged Rage Spear (`5.5` tiles) leaving a Rage puddle on impact; purple Viking helm, glowing amethyst horns & pauldrons.
+      43. **Evo Electro Giant (`electrogiant`, 1 cycle — Schwächungs-Puls, real Oct 2026 CR Evo)**: Every `3.0s` emits a `3.5`-tile De-Leveling Electric Pulse weakening nearby enemy damage by `-10%` per stack (up to `-30%`); magenta steampunk goggles, purple Tesla halo & shoulder coils.
+      44. **Evo Minion Horde (`minionhorde`, 1 cycle — Geister-Schild, real Apr 2026 CR Evo)**: First incoming hit against each Minion is absorbed and grants `1.2s` of damage immunity; purple glowing horns, amethyst wings & spectral shield halo.
+      45. **Evo Princess (`princess`, 2 cycles — Eis-Pfeile, real Jun 2026 CR Evo)**: 1st shot and every 3rd shot afterward fires Ice Arrows slowing enemies and leaving a `3.0s` Frost Zone (`evoSparkZones`); purple frosted tiara, amethyst cape collar & ice crystal gem.
+      46. **Evo Golem (`golem`, 1 cycle — Beben-Koloss)**: `+10%` HP; `3.0`-tile Crystal Quake stomp every `3.5s` with knockback & `+40%` death explosion damage; amethyst brow crown, glowing chest crystal & purple fists.
+      47. **Evo Electro Wizard (`ewiz`, 2 cycles — Ketten-Blitz)**: Lightning chains to a 3rd enemy within `3.5` tiles with `0.6s` stun; blazing purple lightning hair, amethyst storm collar & shoulder sparks.
+      48. **Evo Sparky (`sparky`, 1 cycle — Überladung)**: Charges `25%` faster & leaves a `2.5s` purple Plasma Field at blast zone; purple armored chassis, glowing amethyst coil rings & magenta plasma orb.
+      49. **Evo Balloon (`balloon`, 1 cycle — Bomben-Regen)**: Drops mini purple bombs every `2.2s` while flying; royal-purple canopy, glowing skull emblem & purple aviator cap.
+      50. **Evo X-Bow (`xbow`, 1 cycle — Amethyst-Salve)**: `+10%` HP & every 6th bolt deals `3×` damage with `1.6`-tile splash; purple armored turret, amethyst bow limbs & glowing crystal bolt.
+    - Verified with **37/37** automated Playwright + Node ESM syntax tests passing.
 
 ---
 
 ## 5. Open / Next Items
-- **More Card Evolutions (`Weitere Evolutionen`)**: Optional Batch 5 (e.g., Golem, Princess, Electro Wizard, Rocket, Arrows, Sparky, Miner, Giant Skeleton, X-Bow, Bandit).
 - **Draft Mode (`Auswahl-Duell`)**: Pick-1-of-2 draft battles (solo & Online 1v1).
 - **Online 1v1 Multiplayer enhancements (optional)**: Optional TURN relay or Firebase Realtime DB fallback if players hit strict cellular/school NAT firewalls.

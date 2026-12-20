@@ -1393,6 +1393,16 @@ export function attachBattleMethods(ClashGame) {
             evoTailwindAllyTimer: 0,
             evoTailwindEnemyTimer: 0,
             isEvoGhostSkeleton: false,
+            evoGiantRageTimer: (isEvolved && baseDef.id === 'giant') ? 0.25 : 0,
+            evoSpearCooldown: (isEvolved && baseDef.id === 'elitebarbarians') ? 0.25 : 0,
+            evoPulseTimer: (isEvolved && baseDef.id === 'electrogiant') ? 1.2 : 0,
+            evoWeakenStacks: 0,
+            evoMinionShieldReady: Boolean(isEvolved && baseDef.id === 'minionhorde'),
+            evoImmuneTimer: 0,
+            evoPrincessShotCount: 0,
+            evoGolemQuakeTimer: (isEvolved && baseDef.id === 'golem') ? 1.5 : 0,
+            evoBalloonDropTimer: (isEvolved && baseDef.id === 'balloon') ? 1.2 : 0,
+            evoXbowShotCount: 0,
             isMoving: false,
             def: scaledDef,
             gx,
@@ -3212,6 +3222,140 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
 
+            if (u.evoImmuneTimer > 0) u.evoImmuneTimer = Math.max(0, u.evoImmuneTimer - dt);
+
+            // Evo Giant (<=50% HP): becomes enraged (+35% speed/atk) & leaves Rage puddles behind him!
+            if (u.isEvolved && u.def.id === 'giant' && u.hp <= u.maxHp * 0.5) {
+                const evoGi = getEvoDef('giant') || {};
+                u.evoRageTimer = Math.max(u.evoRageTimer || 0, 2.2);
+                u.evoGiantRageTimer = (u.evoGiantRageTimer || 0) - dt;
+                if (u.evoGiantRageTimer <= 0) {
+                    u.evoGiantRageTimer = evoGi.rageTrailInterval || 1.8;
+                    this.rageZones.push({
+                        team: u.team,
+                        gx: u.gx,
+                        gy: u.gy,
+                        radius: evoGi.rageRadius || 2.8,
+                        timer: evoGi.rageDuration || 2.0
+                    });
+                    this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.3, maxRadius: evoGi.rageRadius || 2.8, alpha: 0.85, color: '#d946ef' });
+                }
+            }
+
+            // Evo Elite Barbarians: throws a ranged Rage Spear (5.5 tiles) leaving a Rage puddle on impact!
+            if (u.isEvolved && u.def.id === 'elitebarbarians') {
+                u.evoSpearCooldown = (u.evoSpearCooldown || 0) - dt;
+                if (u.evoSpearCooldown <= 0) {
+                    const evoEb = getEvoDef('elitebarbarians') || {};
+                    const sRange = evoEb.spearRange || 5.5;
+                    let spearTarget = null;
+                    let bestSD = sRange;
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden) {
+                            const d = Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy);
+                            if (d <= bestSD) { bestSD = d; spearTarget = enemy; }
+                        }
+                    }
+                    if (!spearTarget) {
+                        for (const t of this.towers) {
+                            if (!t.destroyed && t.team !== u.team) {
+                                const d = Math.hypot(t.gx - u.gx, t.gy - u.gy);
+                                if (d <= bestSD + t.radius) { bestSD = d; spearTarget = t; }
+                            }
+                        }
+                    }
+                    if (spearTarget) {
+                        u.evoSpearCooldown = evoEb.spearCooldown || 4.5;
+                        sfx.playRangedShot('spear', u.gx);
+                        this.projectiles.push({
+                            kind: 'shot',
+                            style: 'spear',
+                            team: u.team,
+                            sourceUnit: u,
+                            isEvolved: true,
+                            isEvoRageSpear: true,
+                            rageRadius: evoEb.rageRadius || 2.4,
+                            rageDuration: evoEb.rageDuration || 2.5,
+                            level: u.level || 1,
+                            x: u.gx,
+                            y: u.gy,
+                            sx: u.gx,
+                            sy: u.gy,
+                            targetUnit: spearTarget,
+                            tx: spearTarget.gx,
+                            ty: spearTarget.gy,
+                            speed: 17,
+                            dmg: Math.round((evoEb.spearDmg || 175) * this.getStatMultiplier(u.level || 1)),
+                            splash: 0,
+                            stunOnHit: 0,
+                            slowOnHit: 0,
+                            color: '#e879f9'
+                        });
+                    }
+                }
+            }
+
+            // Evo Electro Giant: De-Leveling Electric Pulse weakens nearby enemy troops (-10% dmg/stack, up to 3 stacks)!
+            if (u.isEvolved && u.def.id === 'electrogiant') {
+                u.evoPulseTimer = (u.evoPulseTimer || 0) - dt;
+                if (u.evoPulseTimer <= 0) {
+                    const evoEg = getEvoDef('electrogiant') || {};
+                    u.evoPulseTimer = evoEg.pulseInterval || 3.0;
+                    const pRad = evoEg.pulseRadius || 3.5;
+                    const pDmg = Math.round((evoEg.pulseDmg || 95) * this.getStatMultiplier(u.level || 1));
+                    const maxSt = evoEg.maxWeakenStacks || 3;
+                    sfx.playZap(u.gx);
+                    this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.35, maxRadius: pRad, alpha: 0.95, color: '#e879f9' });
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) <= pRad + enemy.def.radius) {
+                            enemy.evoWeakenStacks = Math.min(maxSt, (enemy.evoWeakenStacks || 0) + 1);
+                            this.damageEntity(enemy, pDmg, u);
+                        }
+                    }
+                }
+            }
+
+            // Evo Golem: Crystal Quake stomp every 3.5s damaging & knocking back nearby ground enemies!
+            if (u.isEvolved && u.def.id === 'golem') {
+                u.evoGolemQuakeTimer = (u.evoGolemQuakeTimer || 0) - dt;
+                if (u.evoGolemQuakeTimer <= 0) {
+                    const evoGo = getEvoDef('golem') || {};
+                    u.evoGolemQuakeTimer = evoGo.quakeInterval || 3.5;
+                    const qRad = evoGo.quakeRadius || 3.0;
+                    const qDmg = Math.round((evoGo.quakeDmg || 140) * this.getStatMultiplier(u.level || 1));
+                    sfx.playSpellImpact('mortar_hit', u.gx);
+                    this.effects.push({ type: 'explosion', gx: u.gx, gy: u.gy, radius: 0.35, maxRadius: qRad, alpha: 0.92, color: '#c026d3' });
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) <= qRad + enemy.def.radius) {
+                            this.damageEntity(enemy, qDmg, u);
+                            if (enemy.hp > 0 && enemy.def.type !== 'building' && (enemy.def.mass || 2) < 9) {
+                                const ang = Math.atan2(enemy.gy - u.gy, enemy.gx - u.gx);
+                                enemy.gx = Math.max(0.8, Math.min(GRID_W - 0.8, enemy.gx + Math.cos(ang) * 1.1));
+                                enemy.gy = Math.max(0.8, Math.min(GRID_H - 0.8, enemy.gy + Math.sin(ang) * 1.1));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Evo Balloon: drops mini purple bombs every 2.2s while flying!
+            if (u.isEvolved && u.def.id === 'balloon') {
+                u.evoBalloonDropTimer = (u.evoBalloonDropTimer || 0) - dt;
+                if (u.evoBalloonDropTimer <= 0) {
+                    const evoBl = getEvoDef('balloon') || {};
+                    u.evoBalloonDropTimer = evoBl.dropInterval || 2.2;
+                    const dRad = evoBl.dropRadius || 2.0;
+                    const dDmg = Math.round((evoBl.dropDmg || 195) * this.getStatMultiplier(u.level || 1));
+                    sfx.playSpellImpact('mortar_hit', u.gx);
+                    this.effects.push({ type: 'explosion', gx: u.gx, gy: u.gy, radius: 0.25, maxRadius: dRad, alpha: 0.92, color: '#c026d3' });
+                    for (const enemy of this.units) {
+                        if (enemy.team !== u.team && enemy.hp > 0 && !enemy.isHidden && !enemy.def.flying && Math.hypot(enemy.gx - u.gx, enemy.gy - u.gy) <= dRad + enemy.def.radius) {
+                            this.damageEntity(enemy, dDmg, u);
+                        }
+                    }
+                }
+            }
+
             // Evo Goblin Giant (<50% HP): spawns a friendly Goblin every 1.8s behind him!
             if (u.isEvolved && u.def.id === 'goblingiant' && u.hp < u.maxHp * 0.5) {
                 u.evoGobSpawnTimer = (u.evoGobSpawnTimer || 0) - dt;
@@ -4033,14 +4177,59 @@ export function attachBattleMethods(ClashGame) {
                             radius: 0.3,
                             maxRadius: p.splash * 1.35,
                             alpha: 1,
-                            color: '#7dd3fc'
+                            color: p.isEvolved ? '#e879f9' : '#7dd3fc'
                         });
+                        if (p.isEvolved) {
+                            const evoSp = getEvoDef('sparky') || {};
+                            const spMult = this.getStatMultiplier(p.level || 1);
+                            const pDur = evoSp.plasmaDuration || 2.5;
+                            if (!Array.isArray(this.evoSparkZones)) this.evoSparkZones = [];
+                            this.evoSparkZones.push({
+                                team: p.team,
+                                gx: tx,
+                                gy: ty,
+                                radius: evoSp.plasmaRadius || 2.5,
+                                timer: pDur,
+                                maxTimer: pDur,
+                                tickTimer: 0.1,
+                                dps: Math.round((evoSp.plasmaDps || 135) * spMult),
+                                towerDps: Math.round((evoSp.plasmaDps || 135) * 0.35 * spMult),
+                                isPlasma: true
+                            });
+                        }
                     } else if (p.style === 'mortar_shell' || p.style === 'bomb') {
                         sfx.playSpellImpact('mortar_hit', tx);
                     } else if (p.style === 'iceshard') {
                         sfx.playSpellImpact('frost_nova', tx);
                     } else if (p.style === 'fireorb' || p.style === 'princess') {
-                        sfx.playSpellImpact('fireball', tx);
+                        sfx.playSpellImpact(p.isEvoFrostArrow ? 'frost_nova' : 'fireball', tx);
+                        if (p.isEvoFrostArrow) {
+                            const evoPr = getEvoDef('princess') || {};
+                            const prMult = this.getStatMultiplier(p.level || 1);
+                            const fDur = evoPr.frostDuration || 3.0;
+                            if (!Array.isArray(this.evoSparkZones)) this.evoSparkZones = [];
+                            this.evoSparkZones.push({
+                                team: p.team,
+                                gx: tx,
+                                gy: ty,
+                                radius: evoPr.frostRadius || 2.4,
+                                timer: fDur,
+                                maxTimer: fDur,
+                                tickTimer: 0.1,
+                                dps: Math.round((evoPr.frostDps || 52) * prMult),
+                                towerDps: Math.round((evoPr.frostDps || 52) * 0.35 * prMult),
+                                isFrostZone: true
+                            });
+                            this.effects.push({
+                                type: 'ring',
+                                gx: tx,
+                                gy: ty,
+                                radius: 0.3,
+                                maxRadius: evoPr.frostRadius || 2.4,
+                                alpha: 0.95,
+                                color: '#7dd3fc'
+                            });
+                        }
                     }
                     // Firecracker splits into a 5-spark piercing shrapnel cone behind impact!
                     if (p.style === 'firecracker') {
@@ -4183,6 +4372,18 @@ export function attachBattleMethods(ClashGame) {
                             dps: Math.round((evoDg.poisonDps || 98) * dgMult),
                             towerDps: Math.round((evoDg.poisonDps || 98) * 0.35 * dgMult)
                         });
+                    }
+                    // Evo Elite Barbarians Rage Spear: drops a friendly Rage zone on impact!
+                    if (p.isEvoRageSpear) {
+                        sfx.playSpellImpact('rage', tx);
+                        this.rageZones.push({
+                            team: p.team,
+                            gx: tx,
+                            gy: ty,
+                            radius: p.rageRadius || 2.4,
+                            timer: p.rageDuration || 2.5
+                        });
+                        this.effects.push({ type: 'ring', gx: tx, gy: ty, radius: 0.25, maxRadius: p.rageRadius || 2.4, alpha: 0.9, color: '#d946ef' });
                     }
                     if (p.style === 'lightning') {
                         sfx.playZap(tx);
@@ -4842,13 +5043,37 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
 
+            // Evo Princess: 1st shot and every 3rd shot afterward fires Ice Arrows (slow + 3.0s Frost Zone)!
+            let isEvoFrostArrow = false;
+            if (u.isEvolved && u.def.id === 'princess') {
+                u.evoPrincessShotCount = (u.evoPrincessShotCount || 0) + 1;
+                const fEvery = (getEvoDef('princess') && getEvoDef('princess').frostEvery) || 3;
+                if ((u.evoPrincessShotCount - 1) % fEvery === 0) {
+                    isEvoFrostArrow = true;
+                }
+            }
+            // Evo X-Bow: every 6th bolt is a heavy Amethyst Bolt (3x damage + 1.6-tile splash)!
+            let isEvoXbowPower = false;
+            let shotDmg = primaryDmg;
+            let shotSplash = u.def.splash || 0;
+            if (u.isEvolved && u.def.id === 'xbow') {
+                const evoXb = getEvoDef('xbow') || {};
+                u.evoXbowShotCount = (u.evoXbowShotCount || 0) + 1;
+                if (u.evoXbowShotCount % (evoXb.powerShotEvery || 6) === 0) {
+                    isEvoXbowPower = true;
+                    shotDmg = Math.round(primaryDmg * (evoXb.powerShotMult || 3.0));
+                    shotSplash = evoXb.powerSplash || 1.6;
+                }
+            }
+
             this.projectiles.push({
                 kind: 'shot',
                 style: projStyle,
                 team: u.team,
                 sourceUnit: u,
                 isEvolved: Boolean(u.isEvolved),
-                isEvoPowerShot: isEvoPowerArcher,
+                isEvoPowerShot: isEvoPowerArcher || isEvoXbowPower,
+                isEvoFrostArrow,
                 level: u.level || 1,
                 x: u.gx,
                 y: u.gy,
@@ -4861,12 +5086,12 @@ export function attachBattleMethods(ClashGame) {
                 bouncesLeft: isEvoBomber ? (evoBomberDef.bounces || 2) : 0,
                 bounceDist: isEvoBomber ? (evoBomberDef.bounceDist || 2.5) : 0,
                 speed: u.def.id === 'xbow' || u.def.id === 'dartgoblin' ? 22 : (u.def.id === 'mortar' || u.def.id === 'bombtower' ? 10.5 : (u.def.id === 'sparky' ? 18 : (isEvoPowerArcher ? 19 : 14))),
-                dmg: primaryDmg,
-                splash: u.def.splash || 0,
+                dmg: shotDmg,
+                splash: shotSplash,
                 stunOnHit: u.def.stunOnHit || 0,
-                slowOnHit: u.def.slowOnHit || 0,
+                slowOnHit: isEvoFrostArrow ? 2.5 : (u.def.slowOnHit || 0),
                 curseOnHit: u.def.curseDuration || 0,
-                color: (isEvoPowerArcher || isEvoBomber || (u.isEvolved && u.def.id === 'babydragon')) ? '#e879f9' : (u.def.projColor || '#fff')
+                color: (isEvoPowerArcher || isEvoBomber || isEvoXbowPower || isEvoFrostArrow || (u.isEvolved && u.def.id === 'babydragon')) ? '#e879f9' : (u.def.projColor || '#fff')
             });
 
             // Evo Baby Dragon: Tailwind Gust speeds up nearby allies (+35%) and slows nearby enemies (-25%) for 2.5s!
@@ -4914,8 +5139,40 @@ export function attachBattleMethods(ClashGame) {
                     splash: 0,
                     stunOnHit: u.def.stunOnHit || 0,
                     slowOnHit: 0,
-                    color: '#38bdf8'
+                    color: u.isEvolved ? '#e879f9' : '#38bdf8'
                 });
+            }
+
+            // Evo Electro Wizard: Chain Lightning jumps to a 3rd enemy within 3.5 tiles + 0.6s stun!
+            if (u.isEvolved && u.def.id === 'ewiz') {
+                const evoEw = getEvoDef('ewiz') || {};
+                const cRange = evoEw.chainRange || 3.5;
+                const cStun = evoEw.chainStun || 0.6;
+                const anchor = secondTarget || target;
+                let thirdTarget = null;
+                let bestD3 = cRange;
+                for (const other of this.units) {
+                    if (other !== target && other !== secondTarget && other.team !== u.team && other.hp > 0 && !other.isHidden) {
+                        const d3 = Math.hypot(other.gx - anchor.gx, other.gy - anchor.gy);
+                        if (d3 <= bestD3) {
+                            bestD3 = d3;
+                            thirdTarget = other;
+                        }
+                    }
+                }
+                if (thirdTarget) {
+                    this.damageEntity(thirdTarget, primaryDmg, u);
+                    thirdTarget.stunTimer = Math.max(thirdTarget.stunTimer || 0, cStun);
+                    this.effects.push({
+                        type: 'lightning',
+                        x1: anchor.gx,
+                        y1: anchor.gy,
+                        x2: thirdTarget.gx,
+                        y2: thirdTarget.gy,
+                        alpha: 1,
+                        color: '#e879f9'
+                    });
+                }
             }
         } else if (u.def.meleeSplashRadius) {
             const wasHiddenAmbush = Boolean(u.def.stealthWhenIdle && u.isHidden);
@@ -5213,6 +5470,19 @@ export function attachBattleMethods(ClashGame) {
         if (target.hp <= 0) return;
         if (target.def && target.def.isInvulnerableGhost) return; // Evo Lumberjack Ghost is invincible until Rage expires!
         if (target.gkDashActive || target.mmBurrowActive || target.isDashing) return; // Invulnerable mid-dash or underground!
+        // Evo Electro Giant De-Leveling Pulse: weakened attackers deal -10% damage per stack (up to -30%)!
+        if (attacker && attacker.evoWeakenStacks > 0 && amount > 0) {
+            const wMult = Math.max(0.5, 1 - attacker.evoWeakenStacks * 0.1);
+            amount = Math.max(1, Math.round(amount * wMult));
+        }
+        // Evo Minion Horde: brief 1.2s damage immunity triggered by first incoming hit!
+        if (target.evoImmuneTimer > 0) return;
+        if (target.evoMinionShieldReady && amount > 0) {
+            target.evoMinionShieldReady = false;
+            target.evoImmuneTimer = (getEvoDef('minionhorde') && getEvoDef('minionhorde').immuneDuration) || 1.2;
+            this.effects.push({ type: 'ring', gx: target.gx, gy: target.gy, radius: 0.15, maxRadius: 0.9, alpha: 0.95, color: '#e879f9' });
+            return;
+        }
         if (target.monkReflectTimer > 0) {
             amount = Math.max(1, Math.round(amount * 0.2));
         }
@@ -5509,7 +5779,9 @@ export function attachBattleMethods(ClashGame) {
                 const isIceNova = Boolean(target.def.deathSlowDuration);
                 sfx.playSpellImpact(isIceNova ? 'frost_nova' : 'mortar_hit', target.gx);
                 const bombRad = target.def.deathBombRadius || 2.2;
-                const bombDmg = target.deathBombDmg || target.def.deathBombDmg;
+                const rawBombDmg = target.deathBombDmg || target.def.deathBombDmg;
+                const golemEvoBonus = (target.isEvolved && target.def.id === 'golem') ? ((getEvoDef('golem') && getEvoDef('golem').deathBonusMult) || 1.4) : 1.0;
+                const bombDmg = Math.round(rawBombDmg * golemEvoBonus);
                 const hitsAir = Boolean(target.def.deathBombHitsAir);
                 const hitsTowers = Boolean(target.def.deathBombHitsTowers);
                 const isGolemBurst = target.def.id === 'golem' || target.def.id === 'golemite';
@@ -5520,7 +5792,7 @@ export function attachBattleMethods(ClashGame) {
                     radius: 0.3,
                     maxRadius: bombRad,
                     alpha: 0.95,
-                    color: isIceNova ? '#7dd3fc' : (isGolemBurst ? '#94a3b8' : '#f97316')
+                    color: isIceNova ? '#7dd3fc' : ((target.isEvolved && isGolemBurst) ? '#c026d3' : (isGolemBurst ? '#94a3b8' : '#f97316'))
                 });
                 this.effects.push({
                     type: 'ring',

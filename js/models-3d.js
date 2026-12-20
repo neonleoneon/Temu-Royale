@@ -869,24 +869,28 @@ export function buildBuilding3D(unit) {
         root.userData.teslaCoil = coil;
     } else if (id === 'xbow') {
         // Heavy siege oak turret + steel rail + recurve bow limbs + taut bowstring + winch gear + loaded glowing bolt!
-        addPart(turret, getBox(1.06, 0.36, 1.06), woodMat, 0, 0.24, 0);
-        addPart(turret, getBox(1.12, 0.12, 1.12), ironMat, 0, 0.42, 0);
+        addPart(turret, getBox(1.06, 0.36, 1.06), isEvoBld ? evoArmorMat : woodMat, 0, 0.24, 0);
+        addPart(turret, getBox(1.12, 0.12, 1.12), isEvoBld ? evoGlowMat : ironMat, 0, 0.42, 0);
         // Steel bolt track + bolt magazine side box
-        addPart(turret, getBox(0.34, 0.28, 1.62), ironMat, 0, 0.66, 0.16);
-        addPart(turret, getBox(0.28, 0.34, 0.48), woodDark, 0.36, 0.7, -0.14);
-        // Swept composite bow limbs with gold tips
-        addPart(turret, getBox(1.88, 0.16, 0.24), goldMat, 0, 0.72, 0.62);
-        addPart(turret, getBox(0.96, 0.16, 0.2), woodDark, -0.62, 0.72, 0.36, 0, 0.52, 0);
-        addPart(turret, getBox(0.96, 0.16, 0.2), woodDark, 0.62, 0.72, 0.36, 0, -0.52, 0);
-        // Taut glowing bowstring + loaded glowing team bolt
-        const stringMat = getMat(0xf8fafc, { emissive: 0xe2e8f0, emissiveIntensity: 0.7 });
+        addPart(turret, getBox(0.34, 0.28, 1.62), isEvoBld ? evoArmorMat : ironMat, 0, 0.66, 0.16);
+        addPart(turret, getBox(0.28, 0.34, 0.48), isEvoBld ? evoArmorMat : woodDark, 0.36, 0.7, -0.14);
+        // Swept composite bow limbs with gold/Evo-purple tips
+        addPart(turret, getBox(1.88, 0.16, 0.24), isEvoBld ? evoGlowMat : goldMat, 0, 0.72, 0.62);
+        addPart(turret, getBox(0.96, 0.16, 0.2), isEvoBld ? evoArmorMat : woodDark, -0.62, 0.72, 0.36, 0, 0.52, 0);
+        addPart(turret, getBox(0.96, 0.16, 0.2), isEvoBld ? evoArmorMat : woodDark, 0.62, 0.72, 0.36, 0, -0.52, 0);
+        // Taut glowing bowstring + loaded glowing team/Evo bolt
+        const stringMat = isEvoBld ? evoGlowMat : getMat(0xf8fafc, { emissive: 0xe2e8f0, emissiveIntensity: 0.7 });
         addPart(turret, getBox(0.96, 0.04, 0.04), stringMat, -0.45, 0.74, 0.02, 0, -0.35, 0, false);
         addPart(turret, getBox(0.96, 0.04, 0.04), stringMat, 0.45, 0.74, 0.02, 0, 0.35, 0, false);
-        addPart(turret, getCyl(0.05, 0.05, 1.12, 6), teamLight, 0, 0.84, 0.38, Math.PI / 2, 0, 0);
-        addPart(turret, getCone(0.11, 0.28, 5), steelMat, 0, 0.84, 0.98, Math.PI / 2, 0, 0);
-        // Rear brass winch wheel
-        addPart(turret, getCyl(0.26, 0.26, 0.16, 10), goldMat, 0, 0.62, -0.58, 0, 0, Math.PI / 2);
+        addPart(turret, getCyl(0.05, 0.05, 1.12, 6), isEvoBld ? evoGlowMat : teamLight, 0, 0.84, 0.38, Math.PI / 2, 0, 0);
+        addPart(turret, getCone(0.11, 0.28, 5), isEvoBld ? evoGlowMat : steelMat, 0, 0.84, 0.98, Math.PI / 2, 0, 0);
+        // Rear brass/Evo winch wheel
+        addPart(turret, getCyl(0.26, 0.26, 0.16, 10), isEvoBld ? evoArmorMat : goldMat, 0, 0.62, -0.58, 0, 0, Math.PI / 2);
         addPart(turret, getCyl(0.07, 0.07, 0.48, 6), steelMat, 0, 0.62, -0.58, 0, 0, Math.PI / 2);
+        if (isEvoBld) {
+            addPart(turret, getTorus(0.32, 0.05, 6, 14), evoGlowMat, 0, 0.84, 0.56, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 6;
+        }
     } else if (id === 'mortar') {
         // Heavy iron-bound timber baseplate + massive flared siege mortar barrel (with purple Evo armored bands!)
         addPart(turret, getBox(1.22, 0.3, 1.22), isEvoBld ? evoArmorMat : woodDark, 0, 0.2, 0);
@@ -1124,26 +1128,29 @@ export function buildTroop3D(unit) {
         addPart(body, getSphere(0.15, 6, 6), leatherMat, -0.44, 0.24, -0.22);
         // Pilot skeleton with aviator cap & goggles peeking out!
         addPart(body, getSphere(0.22, 10, 8), boneMat, 0, 0.72, 0.14);
-        addPart(body, getSphere(0.23, 8, 7), leatherMat, 0, 0.82, 0.12);
-        addPart(body, getTorus(0.07, 0.024, 6, 10), goldMat, -0.09, 0.76, 0.34, 0, 0, 0, false);
-        addPart(body, getTorus(0.07, 0.024, 6, 10), goldMat, 0.09, 0.76, 0.34, 0, 0, 0, false);
+        addPart(body, getSphere(0.23, 8, 7), isEvo ? evoCloth : leatherMat, 0, 0.82, 0.12);
+        addPart(body, getTorus(0.07, 0.024, 6, 10), isEvo ? evoGlow : goldMat, -0.09, 0.76, 0.34, 0, 0, 0, false);
+        addPart(body, getTorus(0.07, 0.024, 6, 10), isEvo ? evoGlow : goldMat, 0.09, 0.76, 0.34, 0, 0, 0, false);
         // Brass burner + glowing flame under balloon mouth
-        addPart(body, getCyl(0.18, 0.22, 0.18, 8), goldMat, 0, 1.05, 0);
-        addPart(body, getCone(0.15, 0.34, 7), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0, 1.28, 0, 0, 0, 0, false);
+        addPart(body, getCyl(0.18, 0.22, 0.18, 8), isEvo ? evoArmor : goldMat, 0, 1.05, 0);
+        addPart(body, getCone(0.15, 0.34, 7), isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.2 }), 0, 1.28, 0, 0, 0, 0, false);
         for (const [rx, rz] of [[-0.32, -0.32], [0.32, -0.32], [-0.32, 0.32], [0.32, 0.32]]) {
             addPart(body, getCyl(0.028, 0.028, 0.98, 5), woodMat, rx, 0.98, rz);
         }
         // Iconic multi-band stitched hot-air balloon canopy + skull emblem!
-        addPart(body, getSphere(1.12, 16, 14), getMat(tc.main, { roughness: 0.44, tex: 'cloth' }), 0, 2.16, 0);
-        addPart(body, getTorus(1.1, 0.09, 8, 20), goldMat, 0, 2.16, 0, Math.PI / 2, 0, 0);
-        addPart(body, getTorus(0.95, 0.075, 8, 18), teamLight, 0, 2.66, 0, Math.PI / 2, 0, 0);
-        addPart(body, getTorus(0.78, 0.07, 8, 16), teamLight, 0, 1.54, 0, Math.PI / 2, 0, 0);
-        // Front bone skull emblem on the balloon!
-        addPart(body, getSphere(0.24, 8, 8), boneMat, 0, 2.24, 1.04);
-        addPart(body, getBox(0.18, 0.12, 0.12), boneMat, 0, 2.04, 1.06);
-        // Hanging iron skull bomb with lit fuse underneath
-        addPart(body, getSphere(0.28, 10, 8), darkArmor, 0, -0.1, 0);
-        addPart(body, getSphere(0.1, 6, 6), getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.1 }), 0, -0.4, 0, 0, 0, 0, false);
+        addPart(body, getSphere(1.12, 16, 14), isEvo ? evoCloth : getMat(tc.main, { roughness: 0.44, tex: 'cloth' }), 0, 2.16, 0);
+        addPart(body, getTorus(1.1, 0.09, 8, 20), isEvo ? evoGlow : goldMat, 0, 2.16, 0, Math.PI / 2, 0, 0);
+        addPart(body, getTorus(0.95, 0.075, 8, 18), isEvo ? evoArmor : teamLight, 0, 2.66, 0, Math.PI / 2, 0, 0);
+        addPart(body, getTorus(0.78, 0.07, 8, 16), isEvo ? evoArmor : teamLight, 0, 1.54, 0, Math.PI / 2, 0, 0);
+        // Front bone/Evo-glow skull emblem on the balloon!
+        addPart(body, getSphere(0.24, 8, 8), isEvo ? evoGlow : boneMat, 0, 2.24, 1.04);
+        addPart(body, getBox(0.18, 0.12, 0.12), isEvo ? evoGlow : boneMat, 0, 2.04, 1.06);
+        // Hanging iron/Evo-purple skull bomb with lit fuse underneath
+        addPart(body, getSphere(0.28, 10, 8), isEvo ? evoArmor : darkArmor, 0, -0.1, 0);
+        addPart(body, getSphere(0.1, 6, 6), isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xf97316, emissiveIntensity: 2.1 }), 0, -0.4, 0, 0, 0, 0, false);
+        if (isEvo) {
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 6;
+        }
         body.scale.setScalar(scale * 0.72);
         return root;
     }
@@ -1247,18 +1254,19 @@ export function buildTroop3D(unit) {
     if (id === 'minion' || id === 'minionhorde' || id === 'megaminion' || id === 'bat' || id === 'bats') {
         const isBat = id === 'bat' || id === 'bats';
         const isMega = id === 'megaminion';
-        const mCol = isBat ? (isEvo ? 0x9333ea : 0x4c1d95) : (isMega ? 0x334155 : 0x3b82f6);
-        const mMat = getMat(mCol, { roughness: isMega ? 0.35 : 0.6, metalness: isMega ? 0.8 : 0.1, tex: isMega ? 'metal' : 'fur', emissive: isBat && isEvo ? 0x7e22ce : 0, emissiveIntensity: isBat && isEvo ? 0.55 : 0 });
+        const isEvoFlyer = isEvo && (isBat || id === 'minionhorde');
+        const mCol = isBat ? (isEvo ? 0x9333ea : 0x4c1d95) : (isMega ? 0x334155 : (isEvoFlyer ? 0x7e22ce : 0x3b82f6));
+        const mMat = getMat(mCol, { roughness: isMega ? 0.35 : 0.6, metalness: isMega ? 0.8 : 0.1, tex: isMega ? 'metal' : 'fur', emissive: isEvoFlyer ? 0x7e22ce : 0, emissiveIntensity: isEvoFlyer ? 0.55 : 0 });
         addPart(body, getSphere(0.32, 10, 8), mMat, 0, 0.52, 0);
         if (isMega) {
             addPart(body, getBox(0.56, 0.46, 0.48), steelMat, 0, 0.62, 0.04);
             addPart(body, getCone(0.1, 0.34, 5), goldMat, -0.24, 0.96, 0.05, 0, 0, 0.35);
             addPart(body, getCone(0.1, 0.34, 5), goldMat, 0.24, 0.96, 0.05, 0, 0, -0.35);
         } else {
-            addPart(body, getCone(0.08, isBat && isEvo ? 0.36 : 0.26, 5), isBat && isEvo ? evoGlow : mMat, -0.16, 0.84, 0.06, 0, 0, 0.25);
-            addPart(body, getCone(0.08, isBat && isEvo ? 0.36 : 0.26, 5), isBat && isEvo ? evoGlow : mMat, 0.16, 0.84, 0.06, 0, 0, -0.25);
+            addPart(body, getCone(0.08, isEvoFlyer ? 0.38 : 0.26, 5), isEvoFlyer ? evoGlow : mMat, -0.16, 0.84, 0.06, 0, 0, 0.25);
+            addPart(body, getCone(0.08, isEvoFlyer ? 0.38 : 0.26, 5), isEvoFlyer ? evoGlow : mMat, 0.16, 0.84, 0.06, 0, 0, -0.25);
         }
-        const eyeM = isBat && isEvo ? evoGlow : getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 1.5 });
+        const eyeM = isEvoFlyer ? evoGlow : getMat(0xfef08a, { emissive: 0xfacc15, emissiveIntensity: 1.5 });
         addPart(body, getSphere(0.065, 6, 6), eyeM, -0.12, 0.58, 0.28, 0, 0, 0, false);
         addPart(body, getSphere(0.065, 6, 6), eyeM, 0.12, 0.58, 0.28, 0, 0, 0, false);
         if (isBat && isEvo) {
@@ -1266,8 +1274,13 @@ export function buildTroop3D(unit) {
             addPart(body, getCone(0.04, 0.14, 4), evoGlow, -0.08, 0.42, 0.32, Math.PI, 0, 0, false);
             addPart(body, getCone(0.04, 0.14, 4), evoGlow, 0.08, 0.42, 0.32, Math.PI, 0, 0, false);
             root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 4;
+        } else if (id === 'minionhorde' && isEvo) {
+            // Evo Minion Horde: glowing purple spectral shield halo + amethyst collar crest!
+            addPart(body, getTorus(0.38, 0.045, 6, 14), evoGlow, 0, 0.52, 0, Math.PI / 2, 0, 0, false);
+            addPart(body, getCone(0.09, 0.26, 5), evoArmor, 0, 0.9, 0, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
         }
-        const wMat = isBat && isEvo ? evoArmor : getMat(isBat ? 0x1e1b4b : 0x1e293b, { roughness: 0.7, tex: 'cloth' });
+        const wMat = isEvoFlyer ? evoArmor : getMat(isBat ? 0x1e1b4b : 0x1e293b, { roughness: 0.7, tex: 'cloth' });
         const wL = new THREE.Group();
         wL.position.set(-0.24, 0.6, 0);
         addPart(wL, getBox(0.62, 0.05, 0.36), wMat, -0.32, 0, 0);
@@ -1282,30 +1295,33 @@ export function buildTroop3D(unit) {
 
     // --- B. SPARKY (Wheeled Tesla Siege Machine) ---
     if (id === 'sparky') {
-        addPart(body, getBox(1.12, 0.44, 1.48), woodMat, 0, 0.46, 0);
-        addPart(body, getBox(1.2, 0.14, 1.54), darkArmor, 0, 0.68, 0);
+        addPart(body, getBox(1.12, 0.44, 1.48), isEvo ? evoArmor : woodMat, 0, 0.46, 0);
+        addPart(body, getBox(1.2, 0.14, 1.54), isEvo ? evoGlow : darkArmor, 0, 0.68, 0);
         // Team stripe + brass rear power generator box
-        addPart(body, getBox(1.18, 0.12, 0.56), teamCloth, 0, 0.46, -0.35);
-        addPart(body, getBox(0.76, 0.42, 0.46), darkArmor, 0, 0.92, -0.44);
-        addPart(body, getCyl(0.18, 0.18, 0.12, 10), goldMat, -0.42, 0.88, -0.42, 0, 0, Math.PI / 2);
-        addPart(body, getCyl(0.18, 0.18, 0.12, 10), goldMat, 0.42, 0.88, -0.42, 0, 0, Math.PI / 2);
+        addPart(body, getBox(1.18, 0.12, 0.56), isEvo ? evoCloth : teamCloth, 0, 0.46, -0.35);
+        addPart(body, getBox(0.76, 0.42, 0.46), isEvo ? evoArmor : darkArmor, 0, 0.92, -0.44);
+        addPart(body, getCyl(0.18, 0.18, 0.12, 10), isEvo ? evoGlow : goldMat, -0.42, 0.88, -0.42, 0, 0, Math.PI / 2);
+        addPart(body, getCyl(0.18, 0.18, 0.12, 10), isEvo ? evoGlow : goldMat, 0.42, 0.88, -0.42, 0, 0, Math.PI / 2);
         // 4 heavy iron-rimmed spoked wheels with gold hubs
         for (const sx of [-0.66, 0.66]) {
             for (const sz of [-0.48, 0.48]) {
                 addPart(body, getCyl(0.32, 0.32, 0.16, 12), darkArmor, sx, 0.32, sz, 0, 0, Math.PI / 2);
-                addPart(body, getTorus(0.31, 0.045, 6, 12), steelMat, sx, 0.32, sz, 0, Math.PI / 2, 0);
-                addPart(body, getCyl(0.12, 0.12, 0.2, 8), goldMat, sx, 0.32, sz, 0, 0, Math.PI / 2);
+                addPart(body, getTorus(0.31, 0.045, 6, 12), isEvo ? evoArmor : steelMat, sx, 0.32, sz, 0, Math.PI / 2, 0);
+                addPart(body, getCyl(0.12, 0.12, 0.2, 8), isEvo ? evoGlow : goldMat, sx, 0.32, sz, 0, 0, Math.PI / 2);
             }
         }
-        // Triple stepped copper Tesla coil rings + crackling plasma orb + electric halo!
-        const copper = getMat(0xd97706, { metalness: 0.88, roughness: 0.22, tex: 'metal' });
-        const plasma = getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.2 });
+        // Triple stepped copper/Evo-purple Tesla coil rings + crackling plasma orb + electric halo!
+        const copper = isEvo ? evoArmor : getMat(0xd97706, { metalness: 0.88, roughness: 0.22, tex: 'metal' });
+        const plasma = isEvo ? evoGlow : getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.2 });
         addPart(body, getCyl(0.24, 0.38, 1.05, 12), copper, 0, 0.98, 0.24, Math.PI / 2.15, 0, 0);
-        addPart(body, getTorus(0.42, 0.065, 8, 16), goldMat, 0, 0.92, 0.12);
-        addPart(body, getTorus(0.36, 0.06, 8, 16), goldMat, 0, 0.98, 0.38);
-        addPart(body, getTorus(0.3, 0.055, 8, 16), goldMat, 0, 1.04, 0.62);
+        addPart(body, getTorus(0.42, 0.065, 8, 16), isEvo ? evoGlow : goldMat, 0, 0.92, 0.12);
+        addPart(body, getTorus(0.36, 0.06, 8, 16), isEvo ? evoGlow : goldMat, 0, 0.98, 0.38);
+        addPart(body, getTorus(0.3, 0.055, 8, 16), isEvo ? evoGlow : goldMat, 0, 1.04, 0.62);
         addPart(body, getSphere(0.34, 12, 10), plasma, 0, 1.1, 0.88);
-        addPart(body, getTorus(0.46, 0.045, 6, 16), getMat(0xe0f2fe, { emissive: 0x38bdf8, emissiveIntensity: 2.0 }), 0, 1.1, 0.88, 0.5, 0.6, 0, false);
+        addPart(body, getTorus(0.46, 0.045, 6, 16), isEvo ? evoGlow : getMat(0xe0f2fe, { emissive: 0x38bdf8, emissiveIntensity: 2.0 }), 0, 1.1, 0.88, 0.5, 0.6, 0, false);
+        if (isEvo) {
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 6;
+        }
         body.scale.setScalar(scale * 0.72);
         return root;
     }
@@ -1500,18 +1516,24 @@ export function buildTroop3D(unit) {
         addPart(body, getCone(0.14, 0.46, 5), crystMat, 0.68, 1.66, -0.04, -0.1, 0, -0.45);
 
         addPart(body, getBox(0.62, 0.5, 0.56), rockDark, 0, 1.44, 0.36);
-        addPart(body, getBox(0.66, 0.16, 0.32), rockMat, 0, 1.66, 0.42);
+        addPart(body, getBox(0.66, 0.16, 0.32), (isEvo && isBig) ? evoArmor : rockMat, 0, 1.66, 0.42);
         addPart(body, getBox(0.14, 0.09, 0.08), eyeMat, -0.16, 1.48, 0.64, 0, 0, 0, false);
         addPart(body, getBox(0.14, 0.09, 0.08), eyeMat, 0.16, 1.48, 0.64, 0, 0, 0, false);
+        if (isEvo && isBig) {
+            addPart(body, getCone(0.24, 0.92, 5), evoGlow, 0, 2.02, 0.32, 0.12, 0, 0, false);
+            addPart(body, getSphere(0.26, 8, 8), evoGlow, 0, 1.0, 0.48, 0, 0, 0, false);
+            addPart(body, getTorus(0.62, 0.08, 6, 14), evoArmor, 0, 1.15, 0.04, Math.PI / 2, 0, 0);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 6;
+        }
 
         const lArm = new THREE.Group();
         lArm.position.set(-0.78, 1.24, 0.08);
         addPart(lArm, getBox(0.36, 0.64, 0.36), rockMat, 0, -0.26, 0.08);
-        addPart(lArm, getBox(0.48, 0.46, 0.48), rockDark, 0, -0.7, 0.18);
+        addPart(lArm, getBox(0.48, 0.46, 0.48), (isEvo && isBig) ? evoArmor : rockDark, 0, -0.7, 0.18);
         const rArm = new THREE.Group();
         rArm.position.set(0.78, 1.24, 0.08);
         addPart(rArm, getBox(0.36, 0.64, 0.36), rockMat, 0, -0.26, 0.08);
-        addPart(rArm, getBox(0.48, 0.46, 0.48), rockDark, 0, -0.7, 0.18);
+        addPart(rArm, getBox(0.48, 0.46, 0.48), (isEvo && isBig) ? evoArmor : rockDark, 0, -0.7, 0.18);
         body.add(lArm, rArm);
         root.userData.leftArm = lArm;
         root.userData.rightArm = rArm;
@@ -2628,12 +2650,18 @@ export function buildTroop3D(unit) {
             root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
         }
     } else if (isEBarb) {
-        // Iconic ELITE BARBARIANS dark-iron horned Viking helmet + nose guard + fierce golden mustache!
+        // Iconic ELITE BARBARIANS dark-iron horned Viking helmet + nose guard + fierce golden mustache (Evo: purple helm, amethyst horns & rage crest!)
         const blonde = getMat(0xfacc15, { roughness: 0.62, tex: 'fur' });
-        addPart(body, getCyl(0.3, 0.32, 0.32, 10), darkArmor, 0, 1.54, 0);
-        addPart(body, getBox(0.08, 0.24, 0.08), steelMat, 0, 1.44, 0.28); // Nose guard
-        addPart(body, getCone(0.09, 0.38, 6), boneMat, -0.32, 1.66, 0.02, 0, 0, 0.62);
-        addPart(body, getCone(0.09, 0.38, 6), boneMat, 0.32, 1.66, 0.02, 0, 0, -0.62);
+        addPart(body, getCyl(0.3, 0.32, 0.32, 10), isEvo ? evoArmor : darkArmor, 0, 1.54, 0);
+        addPart(body, getBox(0.08, 0.24, 0.08), isEvo ? evoGlow : steelMat, 0, 1.44, 0.28); // Nose guard
+        addPart(body, getCone(0.09, isEvo ? 0.44 : 0.38, 6), isEvo ? evoGlow : boneMat, -0.32, 1.66, 0.02, 0, 0, 0.62);
+        addPart(body, getCone(0.09, isEvo ? 0.44 : 0.38, 6), isEvo ? evoGlow : boneMat, 0.32, 1.66, 0.02, 0, 0, -0.62);
+        if (isEvo) {
+            addPart(body, getSphere(0.11, 6, 6), evoGlow, 0, 1.62, 0.3, 0, 0, 0, false);
+            addPart(body, getBox(0.28, 0.2, 0.28), evoArmor, -0.44, 1.12, 0);
+            addPart(body, getBox(0.28, 0.2, 0.28), evoArmor, 0.44, 1.12, 0);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        }
         addPart(body, getBox(0.46, 0.13, 0.12), blonde, 0, 1.26, 0.27);
         addPart(body, getBox(0.1, 0.2, 0.1), blonde, -0.22, 1.18, 0.27);
         addPart(body, getBox(0.1, 0.2, 0.1), blonde, 0.22, 1.18, 0.27);
@@ -2668,18 +2696,32 @@ export function buildTroop3D(unit) {
             addPart(body, getBox(0.42, 0.1, 0.1), getMat(0x92400e, { tex: 'fur' }), 0, 1.28, 0.26);
         }
     } else if (isEGiant) {
-        // Electro Giant glowing blue steampunk goggles + huge blonde handlebar mustache!
-        const gogGlow = getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.2 });
-        addPart(body, getTorus(0.11, 0.035, 6, 12), goldMat, -0.12, 1.44, 0.29);
-        addPart(body, getTorus(0.11, 0.035, 6, 12), goldMat, 0.12, 1.44, 0.29);
+        // Electro Giant glowing steampunk goggles + huge blonde handlebar mustache (Evo: glowing magenta goggles, purple Tesla halo & amethyst shoulder coils!)
+        const gogGlow = isEvo ? evoGlow : getMat(0x7dd3fc, { emissive: 0x38bdf8, emissiveIntensity: 2.2 });
+        addPart(body, getTorus(0.11, 0.035, 6, 12), isEvo ? evoArmor : goldMat, -0.12, 1.44, 0.29);
+        addPart(body, getTorus(0.11, 0.035, 6, 12), isEvo ? evoArmor : goldMat, 0.12, 1.44, 0.29);
         addPart(body, getSphere(0.085, 6, 6), gogGlow, -0.12, 1.44, 0.29, 0, 0, 0, false);
         addPart(body, getSphere(0.085, 6, 6), gogGlow, 0.12, 1.44, 0.29, 0, 0, 0, false);
         addPart(body, getBox(0.52, 0.14, 0.14), getMat(0xf59e0b, { tex: 'fur' }), 0, 1.24, 0.29);
+        if (isEvo) {
+            addPart(body, getTorus(0.46, 0.055, 6, 16), evoGlow, 0, 1.72, 0, Math.PI / 2, 0, 0, false);
+            addPart(body, getCyl(0.16, 0.18, 0.44, 8), evoArmor, -0.48, 1.32, -0.2);
+            addPart(body, getCyl(0.16, 0.18, 0.44, 8), evoArmor, 0.48, 1.32, -0.2);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        }
     } else if (id === 'giant') {
-        // Giant ginger sideburns + bushy eyebrows!
+        // Giant ginger sideburns + bushy eyebrows (Evo Giant: full purple-band hair crest, glowing amethyst knuckledusters & purple shoulder straps!)
         const ginger = getMat(0xd97706, { tex: 'fur' });
         addPart(body, getBox(0.5, 0.28, 0.22), ginger, 0, 1.2, 0.22);
         addPart(body, getBox(0.46, 0.09, 0.1), ginger, 0, 1.52, 0.26);
+        if (isEvo) {
+            addPart(body, getSphere(0.32, 9, 8), evoCloth, 0, 1.62, -0.04);
+            addPart(body, getTorus(0.33, 0.055, 6, 14), evoGlow, 0, 1.56, 0, Math.PI / 2, 0, 0, false);
+            addPart(body, getBox(0.3, 0.24, 0.3), evoArmor, -0.52, 1.14, 0);
+            addPart(body, getBox(0.3, 0.24, 0.3), evoArmor, 0.52, 1.14, 0);
+            addPart(body, getSphere(0.18, 8, 8), evoGlow, 0, 0.96, 0.34, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        }
     } else if (id === 'royalgiant') {
         addPart(body, getCyl(0.32, 0.28, 0.26, 8), isEvo ? evoArmor : goldMat, 0, 1.66, 0);
         addPart(body, getCone(0.07, 0.22, 5), isEvo ? evoGlow : goldMat, 0, 1.88, 0.16);
@@ -2691,12 +2733,17 @@ export function buildTroop3D(unit) {
         }
         addPart(body, getBox(0.48, 0.22, 0.2), getMat(0x92400e, { tex: 'fur' }), 0, 1.22, 0.26);
     } else if (id === 'princess') {
-        // Iconic PRINCESS chestnut hair + gleaming 3-point golden tiara crown!
+        // Iconic PRINCESS chestnut hair + gleaming 3-point tiara crown (Evo: royal-purple frosted tiara, amethyst cape collar & ice crystal gem!)
         addPart(body, getSphere(0.31, 10, 8), getMat(0x78350f, { roughness: 0.55 }), 0, 1.46, -0.06);
-        addPart(body, getCyl(0.24, 0.21, 0.18, 8), goldMat, 0, 1.72, 0);
-        addPart(body, getCone(0.065, 0.2, 5), goldMat, 0, 1.88, 0.12);
-        addPart(body, getCone(0.055, 0.16, 5), goldMat, -0.14, 1.84, 0.06);
-        addPart(body, getCone(0.055, 0.16, 5), goldMat, 0.14, 1.84, 0.06);
+        addPart(body, getCyl(0.24, 0.21, 0.18, 8), isEvo ? evoArmor : goldMat, 0, 1.72, 0);
+        addPart(body, getCone(0.065, isEvo ? 0.26 : 0.2, 5), isEvo ? evoGlow : goldMat, 0, 1.88, 0.12);
+        addPart(body, getCone(0.055, 0.16, 5), isEvo ? evoGlow : goldMat, -0.14, 1.84, 0.06);
+        addPart(body, getCone(0.055, 0.16, 5), isEvo ? evoGlow : goldMat, 0.14, 1.84, 0.06);
+        if (isEvo) {
+            addPart(body, getTorus(0.34, 0.055, 6, 14), evoCloth, 0, 1.16, 0, Math.PI / 2, 0, 0);
+            addPart(body, getSphere(0.11, 7, 7), evoGlow, 0, 1.82, 0.22, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        }
     } else if (id === 'archers' || id === 'firecracker') {
         addPart(body, getSphere(0.31, 10, 8), getMat(isEvo ? 0xd946ef : 0xf472b6, { roughness: 0.52, tex: 'fur' }), 0, 1.46, -0.05);
         if (id === 'firecracker') {
@@ -2769,12 +2816,19 @@ export function buildTroop3D(unit) {
             root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
         }
     } else if (id === 'ewiz' || id === 'icewizard') {
-        const spCol = id === 'icewizard' ? 0xbae6fd : 0x38bdf8;
-        const eHair = getMat(spCol, { emissive: 0x0284c7, emissiveIntensity: 1.4 });
-        addPart(body, getCone(0.12, 0.5, 5), eHair, -0.3, 1.62, 0, 0, 0, 0.72);
-        addPart(body, getCone(0.12, 0.5, 5), eHair, 0.3, 1.62, 0, 0, 0, -0.72);
-        addPart(body, getCone(0.11, 0.44, 5), eHair, 0, 1.74, -0.04, -0.2, 0, 0);
+        const isEvoEw = Boolean(isEvo && id === 'ewiz');
+        const spCol = id === 'icewizard' ? 0xbae6fd : (isEvoEw ? 0xf0abfc : 0x38bdf8);
+        const eHair = isEvoEw ? evoGlow : getMat(spCol, { emissive: 0x0284c7, emissiveIntensity: 1.4 });
+        addPart(body, getCone(0.12, isEvoEw ? 0.6 : 0.5, 5), eHair, -0.3, 1.62, 0, 0, 0, 0.72);
+        addPart(body, getCone(0.12, isEvoEw ? 0.6 : 0.5, 5), eHair, 0.3, 1.62, 0, 0, 0, -0.72);
+        addPart(body, getCone(0.11, isEvoEw ? 0.54 : 0.44, 5), eHair, 0, 1.74, -0.04, -0.2, 0, 0);
         addPart(body, getBox(0.38, 0.11, 0.1), id === 'icewizard' ? eHair : getMat(0x451a03), 0, 1.28, 0.26);
+        if (isEvoEw) {
+            addPart(body, getTorus(0.35, 0.055, 6, 14), evoArmor, 0, 1.18, 0, Math.PI / 2, 0, 0);
+            addPart(body, getSphere(0.15, 7, 7), evoGlow, -0.4, 1.12, 0.06, 0, 0, 0, false);
+            addPart(body, getSphere(0.15, 7, 7), evoGlow, 0.4, 1.12, 0.06, 0, 0, 0, false);
+            root.userData.evoPartCount = (root.userData.evoPartCount || 0) + 5;
+        }
     } else if (isMotherWitch) {
         // Iconic MOTHER WITCH crooked pointed witch hat with gold buckle + long silver hair!
         const hatMat = getMat(0x3b0764, { tex: 'cloth', roughness: 0.65 });
