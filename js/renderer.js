@@ -616,6 +616,21 @@ export function attachRendererMethods(ClashGame) {
                     ctx.globalAlpha = Math.max(0.05, (1 - fadeProg) * 0.85);
                     this.draw3DUnitModel(ctx, u, cx, drawY - fadeProg * ts * 0.9, r * (1 - fadeProg * 0.25), nowSec);
                     ctx.restore();
+                } else if (u.isEvoGhostSkeleton) {
+                    if (u.team !== 'enemy') {
+                        ctx.save();
+                        ctx.globalAlpha = 0.48;
+                        this.draw3DUnitModel(ctx, u, cx, drawY, r, nowSec);
+                        ctx.restore();
+                        ctx.save();
+                        ctx.strokeStyle = '#c084fc';
+                        ctx.lineWidth = 1.8;
+                        ctx.setLineDash([3, 3]);
+                        ctx.beginPath();
+                        ctx.arc(cx, drawY, r * 1.15, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
                 } else {
                     this.draw3DUnitModel(ctx, u, cx, drawY, r, nowSec);
                 }
@@ -2871,7 +2886,7 @@ export function attachRendererMethods(ClashGame) {
         // 4. Projected Unit & Building HP Bars, Shields, Stealth Rings, Electro Field & Deploy Clocks
         const nowHudSec = performance.now() * 0.001;
         for (const u of this.units) {
-            if (u.hp <= 0) continue;
+            if (u.hp <= 0 || u.isEvoGhostSkeleton) continue;
             if (u.bkGrabActive && Array.isArray(u.bkGrabTargets)) {
                 const kingPt = r3d.projectToScreen(u.gx, u.gy, 1.45);
                 if (kingPt) {

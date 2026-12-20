@@ -4299,17 +4299,29 @@ class CrownArenaTests(unittest.TestCase):
                 g.damageEntity(evoHog, 50);
                 const evoRoyalHogsOk = startedFlying && evoHog.def.flying === false && evoHog.evoFlyingHog === false && hogNearby.hp < hogNearbyHpBefore;
 
-                // 4. Evo Skarmy: spawns General Gerry; fallen Evo skeletons revive as invincible Ghost Skeletons while Gerry lives
+                // 4. Evo Skarmy: spawns General Gerry; fallen Evo skeletons become INVISIBLE Ghost Skeletons until Gerry dies!
                 g.units = []; g.projectiles = [];
                 g.deployCard('player', byId('skarmy'), 9, 22, 11, true);
                 const gerry = g.units.find(u => u.team === 'player' && u.def.id === 'evo_general_gerry');
                 const evoSkelly = g.units.find(u => u.team === 'player' && u.def.id === 'skarmy' && u.isEvolved);
-                let skellyRevived = false;
-                if (evoSkelly) {
+                let skellyInvisibleGhost = false;
+                let enemyCannotSeeGhost = false;
+                let ghostDiesWithGerry = false;
+                if (gerry && evoSkelly) {
+                    g.units = [gerry, evoSkelly];
+                    gerry.gx = 3; gerry.gy = 28; // Far away so enemy Knight only sees nearby Ghost Skeleton
+                    evoSkelly.gx = 9; evoSkelly.gy = 20;
                     g.damageEntity(evoSkelly, 9999);
-                    skellyRevived = evoSkelly.isEvoGhostSkeleton === true && evoSkelly.hp > 0;
+                    skellyInvisibleGhost = evoSkelly.isEvoGhostSkeleton === true && evoSkelly.isHidden === true && evoSkelly.lifetime === null && evoSkelly.hp > 0;
+                    const blindKnight = g.spawnUnit('enemy', byId('knight'), 9, 19, 11);
+                    enemyCannotSeeGhost = g.findTarget(blindKnight) !== evoSkelly;
+                    g.render();
+                    // Kill General Gerry (break shield + kill HP): Ghost Skeleton must die immediately!
+                    g.damageEntity(gerry, 99999);
+                    g.damageEntity(gerry, 99999);
+                    ghostDiesWithGerry = gerry.hp <= 0 && evoSkelly.hp <= 0;
                 }
-                const evoSkarmyOk = !!(gerry && skellyRevived);
+                const evoSkarmyOk = !!(gerry && skellyInvisibleGhost && enemyCannotSeeGhost && ghostDiesWithGerry);
 
                 // 5. Evo Hog Rider: hammer strike unleashes Lightning Shockwave (splash + stun)
                 g.units = []; g.projectiles = [];

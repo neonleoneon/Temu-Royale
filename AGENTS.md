@@ -79,21 +79,13 @@
 
 ---
 
-## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.65`)
+## 4. Current Status (Last Updated: 2026-12-20 — `v1.0.66`)
 - **Completed**:
-  - All core systems (`v1.0.0`–`v1.0.64`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 40 Evolutions with Rage-bound Evo Lumberjack Ghost fade-out & own-side Evo Cannon barrage, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
-  - **10 More Real Clash Royale Card Evolutions (Batch 5 — 50 Evolutions Total) & Bespoke Purple 3D Designs (`v1.0.65`, `js/cards.js`, `js/battle.js`, `js/models-3d.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
-    - Added 10 new Evolutions to `EVO_DEFS` (total **50 Evolutions**), including **5 official 2026 Clash Royale Evolutions** (`giant`, `elitebarbarians`, `electrogiant`, `minionhorde`, `princess`) + 5 iconic Clash Royale cards (`golem`, `ewiz`, `sparky`, `balloon`, `xbow`), all obeying `<= 4` Elixir = 2 cycles / `>= 5` Elixir = 1 cycle and featuring bespoke royal-purple 3D designs (`evoPartCount >= 5`):
-      41. **Evo Giant (`giant`, 1 cycle — Wut-Spur, real Nov 2026 CR Evo)**: At `<= 50%` HP becomes permanently enraged (`+35%` speed/atk) and drops Rage puddles behind him every `1.8s`; purple hair crest, amethyst knuckledusters & glowing chest core.
-      42. **Evo Elite Barbarians (`elitebarbarians`, 1 cycle — Wut-Speere, real Aug 2026 CR Evo)**: Every `4.5s` throws a ranged Rage Spear (`5.5` tiles) leaving a Rage puddle on impact; purple Viking helm, glowing amethyst horns & pauldrons.
-      43. **Evo Electro Giant (`electrogiant`, 1 cycle — Schwächungs-Puls, real Oct 2026 CR Evo)**: Every `3.0s` emits a `3.5`-tile De-Leveling Electric Pulse weakening nearby enemy damage by `-10%` per stack (up to `-30%`); magenta steampunk goggles, purple Tesla halo & shoulder coils.
-      44. **Evo Minion Horde (`minionhorde`, 1 cycle — Geister-Schild, real Apr 2026 CR Evo)**: First incoming hit against each Minion is absorbed and grants `1.2s` of damage immunity; purple glowing horns, amethyst wings & spectral shield halo.
-      45. **Evo Princess (`princess`, 2 cycles — Eis-Pfeile, real Jun 2026 CR Evo)**: 1st shot and every 3rd shot afterward fires Ice Arrows slowing enemies and leaving a `3.0s` Frost Zone (`evoSparkZones`); purple frosted tiara, amethyst cape collar & ice crystal gem.
-      46. **Evo Golem (`golem`, 1 cycle — Beben-Koloss)**: `+10%` HP; `3.0`-tile Crystal Quake stomp every `3.5s` with knockback & `+40%` death explosion damage; amethyst brow crown, glowing chest crystal & purple fists.
-      47. **Evo Electro Wizard (`ewiz`, 2 cycles — Ketten-Blitz)**: Lightning chains to a 3rd enemy within `3.5` tiles with `0.6s` stun; blazing purple lightning hair, amethyst storm collar & shoulder sparks.
-      48. **Evo Sparky (`sparky`, 1 cycle — Überladung)**: Charges `25%` faster & leaves a `2.5s` purple Plasma Field at blast zone; purple armored chassis, glowing amethyst coil rings & magenta plasma orb.
-      49. **Evo Balloon (`balloon`, 1 cycle — Bomben-Regen)**: Drops mini purple bombs every `2.2s` while flying; royal-purple canopy, glowing skull emblem & purple aviator cap.
-      50. **Evo X-Bow (`xbow`, 1 cycle — Amethyst-Salve)**: `+10%` HP & every 6th bolt deals `3×` damage with `1.6`-tile splash; purple armored turret, amethyst bow limbs & glowing crystal bolt.
+  - All core systems (`v1.0.0`–`v1.0.65`, including 90 cards, 256×256 procedural PBR textures, 2 Purple Evo Slots + 2 Golden Champion Slots + Evolution Cycle System + 50 Evolutions with bespoke purple 3D designs, Match Loading Screen, all 9 live Champions, Tactical Bot AI, 12 Arenas & 31-milestone Trophy Road, King's Journey + Max Lv. 16 Cards + Exact Tower Levels 1–16) live and verified.
+  - **Authentic Evo Skeleton Army — Invisible Ghost Skeletons Tied to General Gerry (`v1.0.66`, `js/cards.js`, `js/battle.js`, `js/renderer-3d.js`, `js/renderer.js`, `js/version.js`, `index.html`, `tests/test_game.py`)**:
+    - Fallen Evolved Skeleton Army skeletons now become **completely invisible & untargetable to enemy troops and towers (`isHidden: true`, `lifetime: null`)** and continue marching and attacking for as long as friendly **General Gerry (`evo_general_gerry`)** stays alive.
+    - The instant **General Gerry** dies, **all friendly Ghost Skeletons immediately vanish/die** with a purple dissipation ring.
+    - Friendly Ghost Skeletons render as translucent glowing purple ghosts (`opacity: 0.45` in 3D / `0.48` in 2D), while enemy Ghost Skeletons are completely invisible (`mesh.visible = false`, no HUD HP bar) — matching real Clash Royale.
     - Verified with **37/37** automated Playwright + Node ESM syntax tests passing.
 
 ---

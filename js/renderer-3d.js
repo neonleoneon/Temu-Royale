@@ -1155,6 +1155,32 @@ export class Arena3DRenderer {
                         child.material = child.userData._ghostFadeMat;
                     });
                 }
+                // Evo Skarmy Ghost Skeletons: completely invisible to enemies; translucent glowing purple ghosts for owner!
+                if (u.isEvoGhostSkeleton) {
+                    if (u.team === 'enemy') {
+                        mesh.visible = false;
+                        return;
+                    }
+                    mesh.visible = true;
+                    mesh.traverse(child => {
+                        if (!child.isMesh || !child.material) return;
+                        if (!child.userData._origMat) child.userData._origMat = child.material;
+                        if (!child.userData._skarmyGhostMat) {
+                            const gm = child.userData._origMat.clone();
+                            gm.transparent = true;
+                            gm.opacity = 0.45;
+                            gm.depthWrite = false;
+                            if (gm.emissive) {
+                                gm.emissive = new THREE.Color(0xc084fc);
+                                gm.emissiveIntensity = 1.25;
+                            }
+                            child.userData._skarmyGhostMat = gm;
+                        }
+                        child.material = child.userData._skarmyGhostMat;
+                    });
+                } else {
+                    mesh.visible = true;
+                }
                 if (mesh.userData.infernoEye) {
                     mesh.userData.infernoEye.rotation.y = nowSec * 5;
                     const sc = u.beamTime >= 4 ? 1.32 : (u.beamTime >= 2 ? 1.15 : 1.0);

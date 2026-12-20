@@ -2571,8 +2571,7 @@ export const EVO_DEFS = {
         title: 'General-Garde',
         icon: '💀',
         cycles: 2,
-        ghostDuration: 2.5,
-        desc: 'General Gerry führt die Armee an: Solange er lebt, kämpfen gefallene Skelette 2,5 Sek. als Geister weiter!'
+        desc: 'General Gerry führt die Armee an: Solange er lebt, kämpfen gefallene Skelette unsichtbar als Geister weiter — stirbt er, verschwinden alle!'
     },
     hogrider: {
         cardId: 'hogrider',

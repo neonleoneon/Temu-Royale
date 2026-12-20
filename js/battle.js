@@ -3222,6 +3222,18 @@ export function attachBattleMethods(ClashGame) {
                 }
             }
 
+            // Evo Skarmy Ghost Skeletons: stay invisible to enemies & die immediately if friendly General Gerry is gone!
+            if (u.isEvoGhostSkeleton) {
+                const gerryAlive = this.units.some(g => g.team === u.team && g.hp > 0 && g.def && g.def.isSkarmyGeneral);
+                if (!gerryAlive) {
+                    u.hp = 0;
+                    u.isHidden = false;
+                    this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.15, maxRadius: 0.9, alpha: 0.85, color: '#e879f9' });
+                    continue;
+                }
+                u.isHidden = true;
+            }
+
             if (u.evoImmuneTimer > 0) u.evoImmuneTimer = Math.max(0, u.evoImmuneTimer - dt);
 
             // Evo Giant (<=50% HP): becomes enraged (+35% speed/atk) & leaves Rage puddles behind him!
@@ -5588,23 +5600,34 @@ export function attachBattleMethods(ClashGame) {
 
         target.hp -= amount;
         if (target.hp <= 0) {
-            // Evo Skeleton Army: while friendly General Gerry is alive, fallen Evo Skarmy skeletons rise as invincible Ghost Skeletons for 2.5s!
+            // Evo Skeleton Army: while friendly General Gerry is alive, fallen Evo Skarmy skeletons rise as INVISIBLE invincible Ghost Skeletons until Gerry dies!
             if (target.isEvolved && target.def && target.def.id === 'skarmy' && !target.isEvoGhostSkeleton) {
                 const gerryAlive = this.units.some(g => g.team === target.team && g.hp > 0 && g.def && g.def.isSkarmyGeneral);
                 if (gerryAlive) {
-                    const evoSk = getEvoDef('skarmy') || {};
                     target.isEvoGhostSkeleton = true;
+                    target.isHidden = true;
                     target.def.isInvulnerableGhost = true;
                     target.hp = 99999;
                     target.maxHp = 99999;
-                    target.lifetime = evoSk.ghostDuration || 2.5;
-                    target.maxLifetime = target.lifetime;
+                    target.lifetime = null;
+                    target.maxLifetime = null;
                     this.effects.push({ type: 'ring', gx: target.gx, gy: target.gy, radius: 0.15, maxRadius: 0.9, alpha: 0.95, color: '#c084fc' });
                     return;
                 }
             }
             target.hp = 0;
             sfx.playUnitDeath(target.def ? target.def.id : '', target.gx);
+
+            // Evo Skeleton Army: when General Gerry dies, ALL friendly Ghost Skeletons vanish immediately!
+            if (target.def && target.def.isSkarmyGeneral) {
+                for (const u of this.units) {
+                    if (u.team === target.team && u.isEvoGhostSkeleton && u.hp > 0) {
+                        u.hp = 0;
+                        u.isHidden = false;
+                        this.effects.push({ type: 'ring', gx: u.gx, gy: u.gy, radius: 0.15, maxRadius: 0.95, alpha: 0.9, color: '#e879f9' });
+                    }
+                }
+            }
 
             // Evo Tesla Death Pulse: fires a final 6.0-tile Electric Shockwave Pulse when destroyed!
             if (target.isEvolved && target.def && target.def.id === 'tesla') {
